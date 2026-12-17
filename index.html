@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <meta name="theme-color" content="#203449">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent">
+  <meta name="apple-mobile-web-app-title"
+    content="Mystic Academy">
+
+  <title>Mystic Academy</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+  <main id="app">
+
+    <section id="main-menu" class="screen active">
+
+      <div class="academy-emblem">✦</div>
+
+      <h1>MYSTIC ACADEMY</h1>
+
+      <p class="subtitle">
+        Твоя історія починається тут
+      </p>
+
+      <div class="menu-buttons">
+
+        <button id="new-game">
+          Нова гра
+        </button>
+
+        <button id="continue-game">
+          Продовжити
+        </button>
+
+        <button id="settings-button">
+          Налаштування
+        </button>
+
+      </div>
+
+      <p class="version">
+        Mystic Academy · Prototype 0.1
+      </p>
+
+    </section>
+
+    <section id="character-screen" class="screen">
+
+      <h2>Створення персонажа</h2>
+
+      <label for="hero-name">Ім'я</label>
+
+      <input id="hero-name"
+        type="text"
+        maxlength="24"
+        placeholder="Введи ім'я">
+
+      <label for="hero-gender">Персонаж</label>
+
+      <select id="hero-gender">
+        <option value="female">Жіночий</option>
+        <option value="male">Чоловічий</option>
+      </select>
+
+      <button id="create-character">
+        Розпочати пригоду
+      </button>
+
+      <button id="back-to-menu">
+        Назад
+      </button>
+
+    </section>
+
+    <section id="game-screen" class="screen">
+
+      <header id="game-header">
+
+        <div id="hero-profile">
+          <span id="player-name"></span>
+          <span id="player-level">Рівень 1</span>
+
+          <progress id="xp-progress"
+            value="0" max="100">
+          </progress>
+
+          <span id="xp-text">0 / 100 XP</span>
+        </div>
+
+        <div id="currencies">
+          <span>Ауріни:
+            <strong id="coins">100</strong>
+          </span>
+
+          <span>Кристали:
+            <strong id="crystals">0</strong>
+          </span>
+        </div>
+
+      </header>
+
+      <div id="game-world">
+
+        <h2 id="location-title">
+          Авреліон
+        </h2>
+
+        <div id="location-content">
+          Ласкаво просимо до Mystic Academy!
+        </div>
+
+      </div>
+
+      <nav id="game-navigation">
+
+        <button data-panel="map">Карта</button>
+
+        <button data-panel="lessons">Уроки</button>
+
+        <button data-panel="quests">Завдання</button>
+
+        <button data-panel="inventory">Сумка</button>
+
+        <button data-panel="profile">Герой</button>
+
+      </nav>
+
+    </section>
+
+    <section id="settings-screen" class="screen">
+
+      <h2>Налаштування</h2>
+
+      <label for="music-volume">Музика</label>
+
+      <input id="music-volume"
+        type="range" min="0" max="100" value="70">
+
+      <label for="sound-volume">Звуки</label>
+
+      <input id="sound-volume"
+        type="range" min="0" max="100" value="80">
+
+      <label for="graphics-quality">Графіка</label>
+
+      <select id="graphics-quality">
+        <option value="low">Економна</option>
+        <option value="medium">Середня</option>
+        <option value="high" selected>Висока</option>
+        <option value="ultra">Ультра</option>
+      </select>
+
+      <button id="save-settings">
+        Зберегти
+      </button>
+
+    </section>
+
+  </main>
+
+  <script src="./data.js" defer></script>
+  <script src="./game.js" defer></script>
+
+</body>
+</html>
