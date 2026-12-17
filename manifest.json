@@ -1,0 +1,20 @@
+
+{
+  "id": "./",
+  "name": "Mystic Academy",
+  "short_name": "Mystic Academy",
+  "description": "Магічний світ навчання, пригод та життя.",
+  "lang": "uk",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#142B25",
+  "theme_color": "#203449",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "prefer_related_applications": false
+}
