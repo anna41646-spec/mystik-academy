@@ -394,11 +394,11 @@ function renderCampus() {
  content.appendChild(map); addButton(content,'Карта Авреліону',renderAurelion);
 }
 function renderScene(content,id) {
- const scene=document.createElement('div'); scene.className='object-scene';
+ const scene=document.createElement('div'); scene.className='object-scene'; if(id==='library')scene.classList.add('library-art');
  const menu=document.createElement('div'); menu.className='object-menu'; menu.hidden=true;
  const items=id==='dormitory'?[['🛏','Ліжко',[['Відпочити',()=>{player.health=player.magic=player.stamina=100;advanceTime(60);alert('Сили відновлено.');}],['Спати до наступного ранку',()=>{nextMorning();player.health=player.magic=player.stamina=100;saveGame();}]]],['🪟','Вікно',[['Подивитися',()=>alert(calendarText())]]]]:id==='library'||id==='books_tower'?[['📖','Книга',[['Читати книгу',()=>alert('Ефір — первісна магічна енергія світу.')]]]]:id==='academy'||id==='teaching'?[['📚','Навчальна книга',[['Уроки',renderLessons]]]]:[['✦','Магічний предмет',[['Оглянути',()=>alert('Цей предмет ще потребує дослідження.')]]]];
  function object(symbol,name,actions,secret=false){
-  const b=document.createElement('button');b.type='button';b.className='scene-object'+(secret?' secret-object':'');b.textContent=symbol+(secret?'':' ◇');b.setAttribute('aria-label',name);
+  const b=document.createElement('button');b.type='button';b.className='scene-object'+(secret?' secret-object':'');b.textContent=id==='library'?(secret?'':'◇'):symbol+(secret?'':' ◇');b.setAttribute('aria-label',name);
   b.onclick=e=>{e.stopPropagation();menu.replaceChildren();addText(menu,name,'strong');for(const [label,action] of actions)addButton(menu,label,()=>{menu.hidden=true;action();});menu.hidden=false;};scene.appendChild(b);
  }
  for(const [symbol,name,actions] of items)object(symbol,name,actions);

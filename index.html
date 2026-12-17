@@ -16,7 +16,7 @@
   <title>Mystic Academy</title>
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=04">
 </head>
 
 <body>
@@ -50,7 +50,7 @@
       </div>
 
       <p class="version">
-        Mystic Academy · Prototype 0.2
+        Mystic Academy · Prototype 0.4
       </p>
 
     </section>
@@ -171,8 +171,8 @@
 
   </main>
 
-  <script src="./data.js" defer></script>
-  <script src="./game.js" defer></script>
+  <script src="./data.js?v=04" defer></script>
+  <script src="./game.js?v=04" defer></script>
 
 
 
@@ -180,7 +180,8 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker
-        .register("./sw.js")
+        .register("./sw.js", {updateViaCache: "none"})
+        .then(reg => reg.update())
         .catch(error => {
           console.error(
             "Service Worker error:",
