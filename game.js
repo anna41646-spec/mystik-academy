@@ -370,6 +370,42 @@ function renderMap() {
   });
 }
 
+// Campus navigation and contextual objects (v0.3).
+const CAMPUS = [
+ ['books_tower','Вежа живих книг',1,1,1,'📚'], ['teaching','Навчальне крило',1,2,1,'📖'], ['museum','Музей магії',2,3,1,'🏺'], ['astral','Астральна вежа',7,4,1,'✦'],
+ ['healer','Цілительське крило',1,1,2,'✚'], ['library','Бібліотека',1,2,2,'📚'], ['academy','Головний зал',1,3,2,'🏰'], ['dormitory','Гуртожиток',1,4,2,'🛏'],
+ ['ether','Вежа Ефіру',1,1,3,'◆'], ['dining','Їдальня',1,2,3,'🍽'], ['shop','Крамниця академії',1,3,3,'🛍'], ['rector','Вежа ректора',1,4,3,'♜'],
+ ['greenhouse','Оранжерея',2,1,4,'🌿'], ['arena','Магічна арена',3,2,4,'⚔'], ['workshop','Магічна майстерня',3,3,4,'⚒'], ['creatures','Центр магічних істот',5,4,4,'🐉'],
+ ['garden','Сад стихій',6,1,5,'🌳'], ['alchemy','Алхімічна лабораторія',4,2,5,'⚗'], ['dungeon','Підземелля',10,3,5,'🗝'], ['portals','Зала порталів',15,4,5,'◉']
+];
+for (const [id,name,level] of CAMPUS) {
+ if (!GAME_DATA.locations.some(l=>l.id===id)) GAME_DATA.locations.push({id,name,level});
+}
+function renderCampus() {
+ const content=clearContent('Територія Mystic Academy');
+ addText(content,'Обери будівлю або приміщення. Нижній ряд містить також підземні локації.');
+ const map=document.createElement('div'); map.className='campus-map';
+ for (const [id,name,level,x,y,symbol] of CAMPUS) {
+  const locked=player.level<level;
+  const b=addButton(map, symbol+' '+name+(locked?' · 🔒 '+level:''),()=>renderLocation(id),locked);
+  b.style.gridColumn=x; b.style.gridRow=y; b.classList.add('campus-building');
+  if(id===player.location) b.classList.add('current-building');
+ }
+ content.appendChild(map); addButton(content,'Карта Авреліону',renderAurelion);
+}
+function renderScene(content,id) {
+ const scene=document.createElement('div'); scene.className='object-scene';
+ const menu=document.createElement('div'); menu.className='object-menu'; menu.hidden=true;
+ const items=id==='dormitory'?[['🛏','Ліжко',[['Відпочити',()=>{player.health=player.magic=player.stamina=100;advanceTime(60);alert('Сили відновлено.');}],['Спати до наступного ранку',()=>{nextMorning();player.health=player.magic=player.stamina=100;saveGame();}]]],['🪟','Вікно',[['Подивитися',()=>alert(calendarText())]]]]:id==='library'||id==='books_tower'?[['📖','Книга',[['Читати книгу',()=>alert('Ефір — первісна магічна енергія світу.')]]]]:id==='academy'||id==='teaching'?[['📚','Навчальна книга',[['Уроки',renderLessons]]]]:[['✦','Магічний предмет',[['Оглянути',()=>alert('Цей предмет ще потребує дослідження.')]]]];
+ function object(symbol,name,actions,secret=false){
+  const b=document.createElement('button');b.type='button';b.className='scene-object'+(secret?' secret-object':'');b.textContent=symbol+(secret?'':' ◇');b.setAttribute('aria-label',name);
+  b.onclick=e=>{e.stopPropagation();menu.replaceChildren();addText(menu,name,'strong');for(const [label,action] of actions)addButton(menu,label,()=>{menu.hidden=true;action();});menu.hidden=false;};scene.appendChild(b);
+ }
+ for(const [symbol,name,actions] of items)object(symbol,name,actions);
+ if(id==='library')object('🖼','Стара картина',[['Оглянути',()=>{player.discoveredSecrets=player.discoveredSecrets||[];if(!player.discoveredSecrets.includes('library_picture'))player.discoveredSecrets.push('library_picture');saveGame();alert('За рамою помітний стародавній символ Ефіру.');}]],true);
+ scene.onclick=()=>{menu.hidden=true;};menu.onclick=e=>e.stopPropagation();scene.appendChild(menu);content.appendChild(scene);
+}
+
 function renderAurelion() {
 
   const content = clearContent("Авреліон");
@@ -379,7 +415,7 @@ function renderAurelion() {
     "Обери місце, яке хочеш відвідати."
   );
 
-  GAME_DATA.locations.forEach(location => {
+  GAME_DATA.locations.filter(location => location.id === "academy" || !CAMPUS.some(c=>c[0]===location.id)).forEach(location => {
 
     const locked = player.level < location.level;
 
@@ -388,7 +424,7 @@ function renderAurelion() {
       locked
         ? `${location.name} · рівень ${location.level}`
         : location.name,
-      () => renderLocation(location.id),
+      () => location.id === "academy" ? renderCampus() : renderLocation(location.id),
       locked
     );
   });
@@ -433,57 +469,12 @@ function renderLocation(id) {
     descriptions[id] || "Нова територія."
   );
 
-  if (id === "academy") {
-
-    if (!player.faculty) {
-      addButton(
-        content,
-        "Пройти вступ",
-        renderIntroduction
-      );
-    }
-
-    addButton(content, "Уроки", renderLessons);
-
-    addButton(
-      content,
-      "Особиста кімната",
-      () => renderLocation("dormitory")
-    );
+  if (CAMPUS.some(c=>c[0]===id)) {
+    renderScene(content,id);
+    if(id==='academy' && !player.faculty) addButton(content,'Пройти вступ',renderIntroduction);
+    addButton(content,'Карта академії',renderCampus);
   }
-
-  if (id === "dormitory") {
-
-    addButton(content, "Відпочити", () => {
-
-      player.health = 100;
-      player.magic = 100;
-      player.stamina = 100;
-      advanceTime(60);
-
-      saveGame();
-
-      alert("Сили відновлено.");
-    });
-
-    addButton(content, "Спати до наступного ранку", () => {
-      nextMorning();
-      player.health = player.magic = player.stamina = 100;
-      saveGame();
-    });
-
-    addButton(
-      content,
-      "Облаштування кімнати",
-      () => alert("Редактор кімнати ще розробляється.")
-    );
-  }
-
-  addButton(
-    content,
-    "Карта Авреліону",
-    renderAurelion
-  );
+  addButton(content,'Карта Авреліону',renderAurelion);
 
   saveGame();
 }
