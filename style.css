@@ -1,0 +1,304 @@
+
+:root {
+  --emerald: #294D40;
+  --royal-blue: #203449;
+  --gold: #C7A76C;
+  --parchment: #E9DFC8;
+  --bronze: #70523B;
+  --amethyst: #80649E;
+  --dark: #142B25;
+  --text: #302219;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: Georgia, serif;
+  color: var(--parchment);
+  background: var(--dark);
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  width: 100%;
+  min-height: 100dvh;
+  background: radial-gradient(
+    ellipse at top,
+    #354B60 0%,
+    #203449 45%,
+    #142B25 100%
+  );
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.screen {
+  display: none;
+  min-height: calc(
+    100dvh - env(safe-area-inset-top)
+    - env(safe-area-inset-bottom)
+  );
+  padding: 24px;
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+h1, h2 {
+  color: var(--gold);
+  text-align: center;
+  margin: 8px 0;
+  font-weight: normal;
+}
+
+h1 {
+  font-size: clamp(26px, 5vw, 48px);
+  letter-spacing: 4px;
+  text-shadow: 0 2px 8px #0008;
+}
+
+h2 {
+  font-size: 26px;
+}
+
+.academy-emblem {
+  color: var(--gold);
+  font-size: 56px;
+  text-shadow: 0 0 24px #C7A76C66;
+}
+
+.subtitle {
+  color: var(--parchment);
+  font-size: 16px;
+  text-align: center;
+  font-style: italic;
+  margin: 0 0 12px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, 100%);
+}
+
+button {
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--parchment);
+  background: linear-gradient(
+    180deg,
+    #36584B,
+    #203B31
+  );
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 24px;
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px #0003;
+  touch-action: manipulation;
+  transition: transform 0.15s,
+    background 0.15s;
+}
+
+button:active {
+  transform: scale(0.97);
+  background: #70523B;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.version {
+  font-size: 11px;
+  color: #B5B6AD;
+  letter-spacing: 1px;
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+label {
+  color: var(--gold);
+  font-size: 15px;
+}
+
+input[type="text"],
+select {
+  width: min(320px, 100%);
+  padding: 12px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: var(--parchment);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+input[type="range"] {
+  width: min(280px, 100%);
+  accent-color: var(--gold);
+}
+
+#character-screen,
+#settings-screen {
+  gap: 12px;
+}
+
+#game-screen.active {
+  padding: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+}
+
+#game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #142B25;
+  border-bottom: 1px solid var(--gold);
+}
+
+#hero-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#player-name {
+  font-size: 18px;
+  color: var(--gold);
+}
+
+#player-level,
+#xp-text {
+  font-size: 12px;
+}
+
+#xp-progress {
+  width: 130px;
+  height: 8px;
+  accent-color: var(--gold);
+}
+
+#currencies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+}
+
+#currencies strong {
+  color: var(--gold);
+}
+
+#game-world {
+  flex: 1;
+  min-height: 180px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(
+    ellipse at center,
+    #36584B,
+    #203449
+  );
+}
+
+#location-content {
+  margin: 16px auto;
+  max-width: 700px;
+  line-height: 1.6;
+}
+
+#game-navigation {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: #142B25;
+  border-top: 1px solid var(--gold);
+}
+
+#game-navigation button {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px;
+  font-size: clamp(10px, 2.4vw, 14px);
+  border-radius: 6px;
+}
+
+@media (orientation: landscape)
+and (max-height: 500px) {
+
+  .screen {
+    padding: 12px 24px;
+  }
+
+  .screen.active {
+    gap: 8px;
+  }
+
+  .academy-emblem {
+    font-size: 32px;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+
+  .menu-buttons {
+    gap: 8px;
+  }
+
+  button {
+    padding: 8px 18px;
+  }
+
+  #game-world {
+    min-height: 100px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
