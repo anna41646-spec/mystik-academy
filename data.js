@@ -3,7 +3,7 @@
 
 const GAME_DATA = {
 
-  title: "Mystic Academy",
+  title: "Ignarion Magic Academy",
   version: "0.2.0",
   language: "uk",
   maxLevel: 200,
@@ -224,7 +224,7 @@ const GAME_DATA = {
 
     {
       id: "academy",
-      name: "Mystic Academy",
+      name: "Ignarion Magic Academy",
       level: 1
     },
 

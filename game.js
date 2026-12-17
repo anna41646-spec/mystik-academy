@@ -378,20 +378,21 @@ const CAMPUS = [
  ['greenhouse','Оранжерея',2,1,4,'🌿'], ['arena','Магічна арена',3,2,4,'⚔'], ['workshop','Магічна майстерня',3,3,4,'⚒'], ['creatures','Центр магічних істот',5,4,4,'🐉'],
  ['garden','Сад стихій',6,1,5,'🌳'], ['alchemy','Алхімічна лабораторія',4,2,5,'⚗'], ['dungeon','Підземелля',10,3,5,'🗝'], ['portals','Зала порталів',15,4,5,'◉']
 ];
+CAMPUS.push(['flying_field','Поле польотів',1]);
 for (const [id,name,level] of CAMPUS) {
  if (!GAME_DATA.locations.some(l=>l.id===id)) GAME_DATA.locations.push({id,name,level});
 }
 function renderCampus() {
- const content=clearContent('Територія Mystic Academy');
- addText(content,'Обери будівлю або приміщення. Нижній ряд містить також підземні локації.');
- const map=document.createElement('div'); map.className='campus-map';
- for (const [id,name,level,x,y,symbol] of CAMPUS) {
-  const locked=player.level<level;
-  const b=addButton(map, symbol+' '+name+(locked?' · 🔒 '+level:''),()=>renderLocation(id),locked);
-  b.style.gridColumn=x; b.style.gridRow=y; b.classList.add('campus-building');
-  if(id===player.location) b.classList.add('current-building');
- }
- content.appendChild(map); addButton(content,'Карта Авреліону',renderAurelion);
+ const content=clearContent('Територія Ignarion Magic Academy');
+ addText(content,'Натисни на будівлю, щоб обрати локацію. Карту можна прокручувати горизонтально.');
+ const scroll=document.createElement('div');scroll.className='campus-scroll';
+ const map=document.createElement('div');map.className='illustrated-campus';
+ const img=document.createElement('img');img.src='./campus-v05.jpg';img.alt='Карта академії';map.appendChild(img);
+ const panel=document.createElement('div');panel.className='campus-selection';panel.setAttribute('aria-live','polite');
+ const choose=(ids,title)=>{panel.replaceChildren();addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,name+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}};
+ const spots=[['Головний корпус',42,7,33,31,['academy','teaching','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],['Обсерваторія',79,7,13,16,['astral']],['Оранжерея',19,23,19,23,['greenhouse']],['Арена',80,30,19,18,['arena']],['Поле польотів',56,43,23,13,['flying_field']],['Алхімія',1,38,19,21,['alchemy']],['Гуртожиток',1,63,29,25,['dormitory']],['Магічні істоти',69,60,29,15,['creatures']],['Магічний ліс',84,78,15,20,['forest']],['Центральна площа',38,43,15,15,['garden']]];
+ for(const [name,x,y,w,h,ids] of spots){const btn=document.createElement('button');btn.type='button';btn.className='campus-hotspot';btn.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%`;btn.setAttribute('aria-label',name);btn.innerHTML='<span aria-hidden="true">◇</span>';btn.onclick=()=>choose(ids,name);map.appendChild(btn);}
+ scroll.appendChild(map);content.append(scroll,panel);addButton(content,'Карта Авреліону',renderAurelion);
 }
 function renderScene(content,id) {
  const scene=document.createElement('div'); scene.className='object-scene'; if(id==='library')scene.classList.add('library-art');
@@ -485,7 +486,7 @@ function renderLessons() {
 
   addText(
     content,
-    "Навчальні дисципліни Mystic Academy."
+    "Навчальні дисципліни Ignarion Magic Academy."
   );
 
   if (!player.faculty) {
