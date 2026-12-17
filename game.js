@@ -62,10 +62,36 @@ function loadGame() {
   return true;
 }
 
+const MONTHS = ["березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня", "січня", "лютого"];
+const SEASONS = ["Весна", "Літо", "Осінь", "Зима"];
+function calendarText() {
+  const day = Math.floor(player.gameMinutes / 1440);
+  const month = Math.floor((day % 84) / 7);
+  const minute = player.gameMinutes % 1440;
+  return `${SEASONS[Math.floor(month / 3)]} · ${day % 7 + 1} ${MONTHS[month]} · Рік ${Math.floor(day / 84) + 1} · ${String(Math.floor(minute / 60)).padStart(2,"0")}:${String(minute % 60).padStart(2,"0")}`;
+}
+function advanceTime(minutes) {
+  if (!player || !Number.isSafeInteger(minutes) || minutes <= 0) return;
+  const before = Math.floor(player.gameMinutes / 1440);
+  player.gameMinutes += minutes;
+  const days = Math.floor(player.gameMinutes / 1440) - before;
+  if (!player.agingPaused || player.age < 18) {
+    player.ageDays += days;
+    player.age += Math.floor(player.ageDays / 84);
+    player.ageDays %= 84;
+  }
+  updateHeader();
+  saveGame();
+}
+function nextMorning() {
+  advanceTime(1440 - player.gameMinutes % 1440 + 480);
+}
+
 function updateHeader() {
   if (!player) return;
 
-  $("player-name").textContent = player.name;
+  $("player-name").textContent = player.name + " · " + player.age + " р.";
+  $("game-calendar").textContent = calendarText();
 
   $("player-level").textContent =
     "Рівень " + player.level;
@@ -433,10 +459,17 @@ function renderLocation(id) {
       player.health = 100;
       player.magic = 100;
       player.stamina = 100;
+      advanceTime(60);
 
       saveGame();
 
       alert("Сили відновлено.");
+    });
+
+    addButton(content, "Спати до наступного ранку", () => {
+      nextMorning();
+      player.health = player.magic = player.stamina = 100;
+      saveGame();
     });
 
     addButton(
@@ -559,6 +592,7 @@ function renderLesson(subject, index) {
         );
       }
 
+      advanceTime(45);
       renderLessons();
     });
   });
@@ -642,6 +676,12 @@ function renderProfile() {
   addText(content, player.name, "h3");
 
   addText(content, "Рівень: " + player.level);
+  addText(content, "Вік: " + player.age + " років");
+  if (player.age >= 18) {
+    addButton(content, player.agingPaused ? "Увімкнути старіння" : "Призупинити старіння", () => {
+      player.agingPaused = !player.agingPaused; saveGame(); renderProfile();
+    });
+  }
 
   addText(
     content,
@@ -729,8 +769,11 @@ function refreshMenu() {
 
   const saved = readStorage(SAVE_KEY);
 
-  $("continue-game").disabled =
-    !saved || typeof saved.name !== "string";
+  const hasSave = !!saved && typeof saved.name === "string";
+  const button = $("continue-game");
+  button.disabled = !hasSave;
+  button.hidden = !hasSave;
+  $("new-game").before(button);
 }
 
 function initializeGame() {

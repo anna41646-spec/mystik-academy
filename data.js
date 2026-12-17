@@ -4,7 +4,7 @@
 const GAME_DATA = {
 
   title: "Mystic Academy",
-  version: "0.1.0",
+  version: "0.2.0",
   language: "uk",
   maxLevel: 200,
 
@@ -14,6 +14,10 @@ const GAME_DATA = {
   },
 
   startingPlayer: {
+    age: 11,
+    gameMinutes: 480,
+    agingPaused: false,
+    ageDays: 0,
     level: 1,
     xp: 0,
     coins: 100,

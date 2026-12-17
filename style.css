@@ -302,3 +302,7 @@ and (max-height: 500px) {
     transition: none !important;
   }
 }
+
+#game-calendar { width:100%; text-align:center; color:var(--gold); padding:8px; font-size:13px; background:#27243c; border-radius:6px; }
+#continue-game[hidden] { display:none !important; }
+#continue-game:not([hidden]) { background:#C7A76C; color:#17152b; }
