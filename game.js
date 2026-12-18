@@ -392,9 +392,9 @@ function renderCampus() {
  const panel=document.createElement('div');panel.className='campus-selection';panel.setAttribute('aria-live','polite');
  const shapes=[
  ['Головний корпус',[[41.0,31.08],[41.6,17.05],[43.1,7.64],[44.5,17.76],[45.9,19.89],[47.2,15.45],[48.3,8.35],[49.5,17.94],[50.7,13.32],[51.9,8.7],[53.5,0.53],[54.9,10.3],[56.2,14.39],[57.8,12.26],[59.0,7.28],[60.8,1.24],[62.6,12.26],[64.1,17.41],[65.5,19.89],[67.4,19.54],[68.9,9.95],[70.6,16.87],[71.6,19.89],[71.6,32.33],[67.9,34.99],[57.2,35.52],[48.2,33.75]],['academy','teaching','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],
- ['Обсерваторія',[[78.6,19.72],[79.9,15.28],[80.7,11.55],[83.1,8.35],[84.6,7.46],[86.6,8.7],[88.8,9.24],[88.4,11.55],[87.6,13.32],[87.9,19.72]],['astral']],
+ ['Обсерваторія',[[79.8,20.0],[80.0,13.7],[81.0,10.5],[83.2,8.9],[83.7,7.6],[85.0,7.6],[85.8,9.0],[86.6,10.8],[88.3,9.2],[88.9,10.0],[88.1,12.0],[86.7,13.8],[87.6,15.2],[87.7,20.0],[85.0,20.7],[81.0,20.4]],['astral']],
  ['Оранжерея',[[19.0,41.74],[19.1,35.17],[20.4,31.62],[23.1,29.13],[26.3,27.71],[26.5,24.69],[28.1,22.38],[29.8,24.69],[30.5,27.71],[33.5,29.66],[35.5,32.68],[36.5,36.06],[36.2,42.63],[33.0,44.58],[24.5,43.69]],['greenhouse']],
- ['Арена',[[79.5,36.23],[81.3,33.75],[85.1,32.33],[90.6,32.68],[94.9,34.1],[97.3,37.3],[97.3,43.34],[96.0,46.0],[92.4,47.96],[86.8,47.96],[81.8,46.0],[79.7,43.34]],['arena']],
+ ['Арена',[[79.4,36.5],[80.4,34.8],[82.4,33.5],[85.2,32.5],[89.0,32.2],[92.5,32.8],[95.4,34.2],[97.1,36.4],[97.3,39.2],[97.1,43.8],[95.5,46.1],[92.4,47.5],[88.4,48.1],[84.5,47.4],[81.4,45.9],[79.6,43.5]],['arena']],
  ['Поле польотів',[[55,46],[67,42],[78,45],[91,51],[84,56],[68,55]],['flying_field']],
  ['Алхімія',[[1.2,55.06],[1.7,48.31],[4.3,45.12],[4.9,39.43],[6.3,39.08],[6.8,44.05],[7.9,42.81],[8.2,37.48],[9.6,37.3],[10.0,42.98],[12.5,41.92],[14.8,44.76],[16.8,43.87],[19.2,47.25],[19.7,54.17],[17.6,57.55],[10.0,58.97],[4.0,57.37]],['alchemy']],
  ['Гуртожиток',[[0.5,78.15],[2.4,72.65],[4.2,71.23],[4.6,67.14],[6.0,66.79],[6.6,70.52],[8.5,69.27],[9.1,64.3],[10.5,64.12],[11.2,68.56],[12.3,67.32],[12.4,62.88],[13.8,62.7],[14.5,67.67],[16.3,69.98],[17.9,68.92],[18.1,64.83],[19.6,64.83],[20.2,68.92],[22.0,69.8],[22.7,66.43],[24.0,66.43],[24.6,69.8],[26.4,68.92],[28.2,73.53],[28.2,83.66],[24.0,85.97],[14.9,89.88],[6.2,90.05],[0.9,85.26]],['dormitory']],
@@ -425,16 +425,16 @@ function renderCampus() {
  const back=addButton(content,'← Авреліон',renderAurelion);back.classList.add('campus-back');
  const close=()=>{panel.replaceChildren();if(selected)selected.classList.remove("selected");selected=null;glow.replaceChildren();};
  let scale=1,x=0,y=0,moved=false,points=new Map(),last=null;
- function paint(){const w=map.offsetWidth*scale,h=map.offsetHeight*scale; x=Math.min(Math.max(x,Math.min(0,scroll.clientWidth-w)),Math.max(0,(scroll.clientWidth-w)/2));y=Math.min(Math.max(y,Math.min(0,scroll.clientHeight-h)),Math.max(0,(scroll.clientHeight-h)/2));map.style.transform=`translate(${x}px,${y}px) scale(${scale})`;}
+ function paint(){const w=map.offsetWidth*scale,h=map.offsetHeight*scale; x=Math.max(Math.min(0,scroll.clientWidth-w),Math.min(0,x));y=Math.max(Math.min(0,scroll.clientHeight-h),Math.min(0,y));map.style.transform=`translate(${x}px,${y}px) scale(${scale})`;}
  function reset(){if(!scroll.isConnected||!img.naturalWidth)return;const w=Math.max(scroll.clientWidth,scroll.clientHeight*img.naturalWidth/img.naturalHeight);map.style.width=w+'px';scale=1;x=(scroll.clientWidth-w)/2;y=0;paint();}
  img.onload=reset;if(img.complete)requestAnimationFrame(reset);
  const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}reset();});observer.observe(scroll);
  function measure(){const a=[...points.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{...a[0],d:0};}
  scroll.addEventListener('pointerdown',e=>{if(e.target.closest('.campus-selection')){moved=false;return;}if(!points.size)moved=false;points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=measure();if(points.size>1)moved=true;});
- scroll.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=measure();if(!last)return;const dx=n.x-last.x,dy=n.y-last.y;if(Math.abs(dx)+Math.abs(dy)>2||points.size>1)moved=true;if(moved){try{scroll.setPointerCapture(e.pointerId)}catch{};if(n.d&&last.d){const r=scroll.getBoundingClientRect(),ns=Math.max(.35,Math.min(3,scale*n.d/last.d));x=n.x-r.left-(last.x-r.left-x)*ns/scale;y=n.y-r.top-(last.y-r.top-y)*ns/scale;scale=ns;}else{x+=dx;y+=dy;}paint();}last=n;});
+ scroll.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=measure();if(!last)return;const dx=n.x-last.x,dy=n.y-last.y;if(Math.abs(dx)+Math.abs(dy)>2||points.size>1)moved=true;if(moved){try{scroll.setPointerCapture(e.pointerId)}catch{};if(n.d&&last.d){const r=scroll.getBoundingClientRect(),ns=Math.max(1,Math.min(3,scale*n.d/last.d));x=n.x-r.left-(last.x-r.left-x)*ns/scale;y=n.y-r.top-(last.y-r.top-y)*ns/scale;scale=ns;}else{x+=dx;y+=dy;}paint();}last=n;});
  function end(e){points.delete(e.pointerId);last=points.size?measure():null;}
  scroll.addEventListener('pointerup',end);scroll.addEventListener('pointercancel',end);scroll.addEventListener('click',e=>{if(moved){e.stopPropagation();return;}if(!e.target.closest('button,.campus-zone,.campus-selection'))close();},true);
- scroll.addEventListener('wheel',e=>{e.preventDefault();const r=scroll.getBoundingClientRect(),ns=Math.max(.35,Math.min(3,scale*Math.exp(-e.deltaY*.002)));x=e.clientX-r.left-(e.clientX-r.left-x)*ns/scale;y=e.clientY-r.top-(e.clientY-r.top-y)*ns/scale;scale=ns;paint();},{passive:false});
+ scroll.addEventListener('wheel',e=>{e.preventDefault();const r=scroll.getBoundingClientRect(),ns=Math.max(1,Math.min(3,scale*Math.exp(-e.deltaY*.002)));x=e.clientX-r.left-(e.clientX-r.left-x)*ns/scale;y=e.clientY-r.top-(e.clientY-r.top-y)*ns/scale;scale=ns;paint();},{passive:false});
 
 }
 function renderScene(content,id) {

@@ -305,7 +305,7 @@ and (max-height: 500px) {
 
 #game-calendar { width:100%; text-align:center; color:var(--gold); padding:8px; font-size:13px; background:#27243c; border-radius:6px; }
 #continue-game[hidden] { display:none !important; }
-#continue-game:not([hidden]) { background:#C7A76C; color:#17152b; }
+
 
 .campus-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px;background:linear-gradient(145deg,#334b42,#182c30);border:1px solid #c7a76c;border-radius:12px}.campus-map .campus-building{margin:0!important;min-width:0;padding:8px 2px;font-size:11px;overflow-wrap:anywhere;min-height:75px;border:1px solid #b69a69;background:#343044;color:#f5e5c4}.campus-map .campus-building:disabled{opacity:.55}.campus-map .current-building{outline:2px solid #ffe2a0}.object-scene{position:relative;min-height:240px;display:flex;align-items:center;justify-content:space-around;gap:12px;background:linear-gradient(155deg,#494052,#211c32 70%,#685341);border:1px solid #c7a76c;border-radius:12px;margin:12px 0;padding:15px}.object-scene .scene-object{width:auto;min-width:52px;font-size:30px;background:transparent;border:0;color:#ffe1a0}.object-menu{position:absolute;left:8px;right:8px;bottom:8px;padding:10px;background:#17152b;border:1px solid #c7a76c;border-radius:10px;z-index:2}.object-menu[hidden]{display:none}.object-menu button{width:auto;max-width:100%;font-size:14px}.object-scene .secret-object{color:inherit}
 
