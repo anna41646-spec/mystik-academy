@@ -1,6 +1,6 @@
 /* Full-screen 2.5D library. Coordinates refer to the unchanged background. */
 const liveBackground = new Image(), liveIdle = new Image(), liveWalk = new Image();
-liveBackground.src='./live-library.png'; liveIdle.src='./hero-idle.png'; liveWalk.src='./hero-walk.png';
+liveBackground.src='./live-library-hd.jpg'; liveIdle.src='./hero-idle.png'; liveWalk.src='./hero-walk.png';
 function mountLiveLibrary(content){
  const host=document.createElement('section');host.className='live-library';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Картина</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  const c=host.querySelector('canvas'),ctx=c.getContext('2d'),bg=liveBackground,loading=host.querySelector('.live-loading');
