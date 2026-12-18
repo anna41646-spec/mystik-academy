@@ -404,11 +404,26 @@ function renderCampus() {
  ];
  const ns='http://www.w3.org/2000/svg';const overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 100 100');overlay.setAttribute('preserveAspectRatio','none');overlay.classList.add('campus-zones');map.appendChild(overlay);
  let selected=null;
- function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
+ const glow=document.createElementNS(ns,'g');glow.setAttribute('pointer-events','none');overlay.appendChild(glow);
+ function sunGlow(coords){
+   glow.replaceChildren();
+   const pts=coords.map(p=>p.join(',')).join(' ');
+   const defs=document.createElementNS(ns,'defs');
+   defs.innerHTML=`<filter id="sun-soft" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.85 1.4"/></filter><filter id="sun-core" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="0.24 0.42"/></filter><mask id="sun-outside" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="white"/><polygon points="${pts}" fill="black"/></mask>`;
+   glow.appendChild(defs);
+   const halo=document.createElementNS(ns,'g');halo.setAttribute('mask','url(#sun-outside)');halo.setAttribute('opacity','.93');
+   for(const [color,width,filter] of [['#ffd37b',3.2,'sun-soft'],['#fff5cf',1.25,'sun-core']]){const p=document.createElementNS(ns,'polygon');p.setAttribute('points',pts);p.setAttribute('fill','none');p.setAttribute('stroke',color);p.setAttribute('stroke-width',width);p.setAttribute('stroke-linejoin','round');p.setAttribute('filter',`url(#${filter})`);halo.appendChild(p);}
+   const rays=document.createElementNS(ns,'g');rays.setAttribute('filter','url(#sun-core)');
+   const cx=coords.reduce((a,p)=>a+p[0],0)/coords.length,cy=coords.reduce((a,p)=>a+p[1],0)/coords.length;
+   for(let i=0;i<coords.length;i++){const a=coords[i],b=coords[(i+1)%coords.length];const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*2));for(let j=0;j<n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-cx,y-cy)||1,l=.6+1.1*(.5+.5*Math.sin(i*17+j*9));const r=document.createElementNS(ns,'path');r.setAttribute('d',`M${x} ${y} L${x+(x-cx)/d*l} ${y+(y-cy)/d*l}`);r.setAttribute('stroke','#fff2bc');r.setAttribute('stroke-width','.22');r.setAttribute('opacity','.7');rays.appendChild(r);}}
+   halo.appendChild(rays);glow.appendChild(halo);
+ }
+
+ function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');sunGlow(zone.getAttribute('points').split(' ').map(p=>p.split(',').map(Number)));panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
  for(const [name,coords,ids] of shapes){const zone=document.createElementNS(ns,'polygon');zone.setAttribute('points',coords.map(p=>p.join(',')).join(' '));zone.setAttribute('tabindex','0');zone.setAttribute('role','button');zone.setAttribute('aria-label',name);zone.classList.add('campus-zone');const anchor=[(Math.min(...coords.map(p=>p[0]))+Math.max(...coords.map(p=>p[0])))/2,Math.max(...coords.map(p=>p[1]))];const activate=()=>choose(ids,name,zone,anchor);zone.onclick=()=>{if(!moved)activate()};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}};overlay.appendChild(zone);}
  map.appendChild(panel);scroll.appendChild(map);content.append(scroll);
  const back=addButton(content,'← Авреліон',renderAurelion);back.classList.add('campus-back');
- const close=()=>{panel.replaceChildren();if(selected)selected.classList.remove("selected");selected=null;};
+ const close=()=>{panel.replaceChildren();if(selected)selected.classList.remove("selected");selected=null;glow.replaceChildren();};
  let scale=1,x=0,y=0,moved=false,points=new Map(),last=null;
  function paint(){const w=map.offsetWidth*scale,h=map.offsetHeight*scale; x=Math.min(Math.max(x,Math.min(0,scroll.clientWidth-w)),Math.max(0,(scroll.clientWidth-w)/2));y=Math.min(Math.max(y,Math.min(0,scroll.clientHeight-h)),Math.max(0,(scroll.clientHeight-h)/2));map.style.transform=`translate(${x}px,${y}px) scale(${scale})`;}
  function reset(){if(!scroll.isConnected||!img.naturalWidth)return;const w=Math.max(scroll.clientWidth,scroll.clientHeight*img.naturalWidth/img.naturalHeight);map.style.width=w+'px';scale=1;x=(scroll.clientWidth-w)/2;y=0;paint();}
@@ -793,10 +808,13 @@ function refreshMenu() {
   const button = $("continue-game");
   button.disabled = !hasSave;
   button.hidden = !hasSave;
-  $("new-game").before(button);
+
 }
 
+let initialized = false;
 function initializeGame() {
+  if (initialized) return;
+  initialized = true;
 
   const savedSettings = readStorage(SETTINGS_KEY);
 
@@ -901,6 +919,7 @@ function initializeGame() {
   );
 
   window.addEventListener("pagehide", saveGame);
+  $("app").classList.add("ready");
 }
 
 document.addEventListener(

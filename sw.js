@@ -2,14 +2,14 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.2";
 
 const GAME_FILES = [
   "./",
   "./index.html",
-  "./style.css?v=06",
-  "./data.js?v=06",
-  "./game.js?v=06",
+  "./style.css?v=072",
+  "./data.js?v=072",
+  "./game.js?v=072",
   "./campus-v05.jpg",
   "./library.svg",
   "./manifest.json"
@@ -22,7 +22,7 @@ self.addEventListener("install", event => {
     caches.open(CACHE_NAME)
       .then(cache => {
 
-        return cache.addAll(GAME_FILES);
+        return cache.addAll(GAME_FILES.map(path => new Request(path, {cache: "reload"})));
 
       })
       .then(() => self.skipWaiting())

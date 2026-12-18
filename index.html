@@ -16,10 +16,11 @@
   <title>Ignarion Magic Academy</title>
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=06">
+  <link rel="stylesheet" href="./style.css?v=072">
 </head>
 
 <body>
+  <style>#app:not(.ready){visibility:hidden}.screen:not(.active){display:none!important}</style>
 
   <main id="app">
 
@@ -39,7 +40,7 @@
           Нова гра
         </button>
 
-        <button id="continue-game">
+        <button id="continue-game" hidden disabled>
           Продовжити
         </button>
 
@@ -50,7 +51,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.7.1
+        Ignarion Magic Academy · Prototype 0.7.2
       </p>
 
     </section>
@@ -171,24 +172,24 @@
 
   </main>
 
-  <script src="./data.js?v=06" defer></script>
-  <script src="./game.js?v=06" defer></script>
+  <script src="./data.js?v=072" defer></script>
+  <script src="./game.js?v=072" defer></script>
 
 
 
 <script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("./sw.js", {updateViaCache: "none"})
-        .then(reg => reg.update())
-        .catch(error => {
-          console.error(
-            "Service Worker error:",
-            error
-          );
-        });
+  if ('serviceWorker' in navigator) {
+    let reloading = false;
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloading) { reloading = true; location.reload(); }
     });
+    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(reg => {
+      const check = () => reg.update().catch(()=>{});
+      check();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      window.addEventListener('pageshow', check);
+    }).catch(console.warn);
   }
 </script>
 
