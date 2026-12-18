@@ -1,11 +1,11 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./live-library-iso.jpg','./hero-idle.png','./hero-walk.png'];
+const liveLibraryAssets = ['./live-library-hd.png','./hero-idle.png','./hero-walk.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: слідування</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  const c=host.querySelector('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';const ctx=c.getContext('2d'),loading=host.querySelector('.live-loading');
- let x=.79,y=.64,tx=x,ty=y,dir=0,follow=true,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
+ let x=.68,y=.69,tx=x,ty=y,dir=0,follow=true,z=.66,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
@@ -13,7 +13,7 @@ function mountLiveLibrary(content){
  const obstacles=[
  [[550,490],[704,429],[800,479],[650,552],[565,540]],
  [[1010,457],[1130,416],[1240,474],[1210,535],[1080,554],[1000,510]],
- [[790,530],[920,510],[975,555],[945,603],[850,625],[790,594]],
+ [[775,555],[920,540],[975,575],[965,612],[850,635],[775,610]],
  [[280,640],[390,606],[480,666],[470,715],[380,746],[290,700]],
  [[1100,705],[1260,645],[1385,703],[1370,760],[1210,810],[1100,775]],
  [[190,578],[270,548],[320,585],[310,635],[230,662],[190,625]],
@@ -29,6 +29,16 @@ function mountLiveLibrary(content){
  [[690,350],[765,335],[805,380],[770,410],[690,410]]
  ].map(norm);
  function valid(a,b){return [[0,0],[-.008,0],[.008,0],[0,-.012],[0,.012]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
+ let route=[];
+ function navigate(a,b){
+ const nx=100,ny=56, nodes=[], index=(i,j)=>j*nx+i;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)nodes.push({a:(i+.5)/nx,b:(j+.5)/ny,ok:valid((i+.5)/nx,(j+.5)/ny)});
+ const nearest=(a,b)=>{let best=-1,d=Infinity;nodes.forEach((p,i)=>{if(p.ok){let q=Math.hypot((p.a-a)*1.777,p.b-b);if(q<d){d=q;best=i}}});return best};
+ const start=nearest(x,y),goal=nearest(a,b);if(start<0||goal<0)return;
+ const queue=[start],parent=new Int32Array(nodes.length).fill(-1);parent[start]=start;
+ for(let k=0;k<queue.length;k++){let i=queue[k];if(i===goal)break;let col=i%nx,row=Math.floor(i/nx);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){let u=col+dx,v=row+dy;if(u<0||v<0||u>=nx||v>=ny)continue;let j=index(u,v);if(parent[j]>=0||!nodes[j].ok)continue;if(dx&&dy&&(!nodes[index(col+dx,row)].ok||!nodes[index(col,row+dy)].ok))continue;parent[j]=i;queue.push(j)}}
+ if(parent[goal]<0)return;route=[];for(let i=goal;i!==start;i=parent[i])route.unshift([nodes[i].a,nodes[i].b]);if(route.length){[tx,ty]=route.shift()}else{tx=x;ty=y}
+ }
  function clampPos(a,b){let px=x,py=y;const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/.003)),dx=(a-x)/n,dy=(b-y)/n;for(let i=0;i<n;i++){if(valid(px+dx,py+dy)){px+=dx;py+=dy;}else if(valid(px+dx,py)){px+=dx;}else if(valid(px,py+dy)){py+=dy;}else break;}return [px,py];}
 
  const objects=[
@@ -51,7 +61,7 @@ function mountLiveLibrary(content){
 
  const choice=document.createElement('div');choice.style.cssText='position:absolute;z-index:20;left:50%;top:22%;transform:translateX(-50%);background:#192a24ee;border:1px solid #c5a66b;border-radius:12px;padding:8px 12px;text-align:center;color:#f2e3c4;max-width:85%;display:none';
  const choiceTitle=document.createElement('strong'),choiceButton=document.createElement('button');choiceButton.textContent='⌕ Дослідити';choiceButton.style.cssText='display:block;margin:6px auto 0;min-height:44px;padding:8px 18px;background:#23352e;color:#f2e3c4;border:1px solid #c5a66b;border-radius:8px';choice.append(choiceTitle,choiceButton);host.append(choice);
- function selectShelf(o){selected=o;pending=null;tx=x;ty=y;choiceTitle.textContent=o.name;choice.style.display='block';}
+ function selectShelf(o){route=[];selected=o;pending=null;tx=x;ty=y;choiceTitle.textContent=o.name;choice.style.display='block';}
  function clearChoice(){selected=null;choice.style.display='none';}
  choiceButton.onclick=()=>{if(selected){const o=selected;choice.style.display='none';approach(o);}};
 
@@ -107,19 +117,24 @@ function mountLiveLibrary(content){
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  for(const img of [bg,liveIdle,liveWalk])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити бібліотеку. Поверніться та спробуйте ще раз.';};
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||modal)return;
+ if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a,b),moving=false;
- if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2((x-oldX)*1.7778,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y}if(manual){tx=x;ty=y}}
+ if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2((x-oldX)*1.7778,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let nx=W/2-x*bw,ny=H*.57-y*bh;ox+=(nx-ox)*Math.min(1,dt*12);oy+=(ny-oy)*Math.min(1,dt*12);dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.16,w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.125,w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
+ // Repaint foreground silhouettes when the hero stands behind them.
+ for(const [poly,depth] of foreground){if(y<depth/928){ctx.save();ctx.beginPath();poly.forEach(([a,b],i)=>{let xx=ox+a/1648*bw,yy=oy+b/928*bh;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.closePath();ctx.clip();ctx.drawImage(bg,ox,oy,bw,bh);ctx.restore()}}
  }
- const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
+ const feetCache=new Map();function feet(im,k,d){let key=im.src+':'+k+':'+d;if(feetCache.has(key))return feetCache.get(key);let a=document.createElement('canvas');a.width=448;a.height=560;let g=a.getContext('2d',{willReadFrequently:true});g.drawImage(im,k*448,d*560,448,560,0,0,448,560);let data=g.getImageData(0,0,448,560).data, bottom=559;outer:for(;bottom>0;bottom--)for(let i=0;i<448;i++)if(data[(bottom*448+i)*4+3]>100)break outer;let result=[224,bottom];feetCache.set(key,result);return result}
+ const foreground=[[[[795,420],[820,405],[865,410],[910,435],[925,480],[920,510],[970,540],[975,575],[965,612],[850,635],[775,610],[775,550],[810,525],[795,490]],635]];
+ const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
- c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){if(follow){follow=false;host.querySelector('[data-camera]').textContent='Камера: вільна';}ox=drag.ox+a;oy=drag.oy+b;dirty=true}};
- function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;let o=shelves.find(o=>{return inside(u,v,outlines[shelves.indexOf(o)])})||objects.filter(o=>!o.src).map(o=>[o,Math.hypot(p[0]-ox-o.u*bw,p[1]-oy-o.v*bh)]).sort((a,b)=>a[1]-b[1]).find(a=>a[1]<Math.max(24,bh*.045))?.[0];if(o){if(o.src)selectShelf(o);else{clearChoice();approach(o);}}else{clearChoice();pending=null;[tx,ty]=clampPos((p[0]-ox)/bw,(p[1]-oy)/bh)}}if(pointers.size<2)pinch=null;drag=null}
+ c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){let [bw,bh]=geometry();if(!follow){ox=drag.ox+a;oy=drag.oy+b;dirty=true}else if(!drag.last||Math.hypot(p[0]-drag.last[0],p[1]-drag.last[1])>W*.035){drag.last=p;clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}};
+ function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;let o=shelves.find(o=>{return inside(u,v,outlines[shelves.indexOf(o)])})||objects.filter(o=>!o.src).map(o=>[o,Math.hypot(p[0]-ox-o.u*bw,p[1]-oy-o.v*bh)]).sort((a,b)=>a[1]-b[1]).find(a=>a[1]<Math.max(24,bh*.045))?.[0];if(o){if(o.src)selectShelf(o);else{clearChoice();approach(o);}}else{clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}if(pointers.size<2)pinch=null;drag=null}
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
- const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
+ const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];tx=x;ty=y;stick.style.transform=''};
  const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderAurelion);bind('[data-campus]',renderCampus);bind('[data-book]',()=>approach(objects[0]));bind('[data-secret]',()=>approach(objects[1]));bind('[data-profile]',renderProfile);bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
  raf=requestAnimationFrame(paint);
