@@ -438,6 +438,7 @@ function renderCampus() {
 
 }
 function renderScene(content,id) {
+ if(id==='library') mountLiveLibrary(content);
  const scene=document.createElement('div'); scene.className='object-scene'; if(id==='library')scene.classList.add('library-art');
  const menu=document.createElement('div'); menu.className='object-menu'; menu.hidden=true;
  const items=id==='dormitory'?[['🛏','Ліжко',[['Відпочити',()=>{player.health=player.magic=player.stamina=100;advanceTime(60);alert('Сили відновлено.');}],['Спати до наступного ранку',()=>{nextMorning();player.health=player.magic=player.stamina=100;saveGame();}]]],['🪟','Вікно',[['Подивитися',()=>alert(calendarText())]]]]:id==='library'||id==='books_tower'?[['📖','Книга',[['Читати книгу',()=>alert('Ефір — первісна магічна енергія світу.')]]]]:id==='academy'||id==='teaching'?[['📚','Навчальна книга',[['Уроки',renderLessons]]]]:[['✦','Магічний предмет',[['Оглянути',()=>alert('Цей предмет ще потребує дослідження.')]]]];
