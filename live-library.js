@@ -1,9 +1,10 @@
 /* Full-screen 2.5D library. Coordinates refer to the unchanged background. */
-const liveBackground = new Image(), liveIdle = new Image(), liveWalk = new Image();
-liveBackground.src='./live-library-hd.jpg'; liveIdle.src='./hero-idle.png'; liveWalk.src='./hero-walk.png';
+// Scene assets are owned by each mounted scene, not by the global game.
+const liveLibraryAssets = ['./live-library-hd.jpg','./hero-idle.png','./hero-walk.png'];
 function mountLiveLibrary(content){
+ const [bg,liveIdle,liveWalk]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  const host=document.createElement('section');host.className='live-library';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Картина</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
- const c=host.querySelector('canvas'),ctx=c.getContext('2d'),bg=liveBackground,loading=host.querySelector('.live-loading');
+ const c=host.querySelector('canvas'),ctx=c.getContext('2d'),loading=host.querySelector('.live-loading');
  let x=.50,y=.91,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  const rows=[[.63,.555,.615],[.68,.49,.625],[.74,.41,.635],[.80,.34,.645],[.87,.29,.65],[.97,.28,.65]];
@@ -13,12 +14,16 @@ function mountLiveLibrary(content){
  function limit(bw,bh){ox=Math.min(0,Math.max(W-bw,ox));oy=Math.min(0,Math.max(H-bh,oy))}
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(2.5,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
- function paint(t){if(!host.isConnected)return;raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden)return;
+ let disposed=false;
+ function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,liveWalk]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
+ for(const img of [bg,liveIdle,liveWalk])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити бібліотеку. Поверніться та спробуйте ще раз.';};
+ function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden)return;
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a,b),moving=false;
  if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2(x-oldX,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y}if(manual){tx=x;ty=y}}
  let [bw,bh]=geometry();if(follow&&!pinch){let nx=W/2-x*bw,ny=H*.75-y*bh;ox+=(nx-ox)*Math.min(1,dt*12);oy+=(ny-oy)*Math.min(1,dt*12);dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(bg,ox,oy,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";const sx=-ox/s,sy=-oy/s,sw=Math.min(bg.naturalWidth-sx,W/s),sh=Math.min(bg.naturalHeight-sy,H/s);if(sw>0&&sh>0)ctx.drawImage(bg,sx,sy,sw,sh,0,0,sw*s,sh*s);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};

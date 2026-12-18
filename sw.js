@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.8.4";
+const CACHE_NAME = CACHE_PREFIX + "v0.8.5";
 
 const GAME_FILES = [
   "./",
@@ -12,10 +12,7 @@ const GAME_FILES = [
   "./game.js?v=082",
   "./campus-v05.jpg",
   "./library.svg",
-  "./live-library.js?v=084",
-  "./live-library-hd.jpg",
-  "./hero-idle.png",
-  "./hero-walk.png",
+  "./live-library.js?v=085",
   "./manifest.json"
 ];
 
@@ -77,7 +74,13 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
 
-    fetch(request, {cache: "no-cache"})
+    (async () => {
+      if (["live-library-hd.jpg", "hero-idle.png", "hero-walk.png"].includes(url.pathname.split("/").pop())) {
+        const cached = await (await caches.open(CACHE_NAME)).match(request);
+        if (cached) return cached;
+      }
+      return fetch(request, {cache: "no-cache"});
+    })()
 
       .then(async response => {
 
