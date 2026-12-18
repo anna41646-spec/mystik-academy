@@ -9,7 +9,7 @@ function mountLiveLibrary(content){
  const rows=[[.63,.555,.615],[.68,.49,.625],[.74,.41,.635],[.80,.34,.645],[.87,.29,.65],[.97,.28,.65]];
  function bounds(y){for(let i=1;i<rows.length;i++){if(y<=rows[i][0]){let a=rows[i-1],b=rows[i],t=(y-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}}return rows.at(-1).slice(1)}
  function clampPos(a,b){b=Math.max(.63,Math.min(.97,b));let [l,r]=bounds(b);return [Math.max(l,Math.min(r,a)),b]}
- function geometry(){let r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5),nw=Math.max(1,Math.round(r.width*d)),nh=Math.max(1,Math.round(r.height*d));if(c.width!==nw||c.height!==nh){c.width=nw;c.height=nh;dirty=true}W=nw;H=nh;s=Math.max(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941))*z;return [(bg.naturalWidth||1672)*s,(bg.naturalHeight||941)*s]}
+ function geometry(){let r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,3),nw=Math.max(1,Math.round(r.width*d)),nh=Math.max(1,Math.round(r.height*d));if(c.width!==nw||c.height!==nh){c.width=nw;c.height=nh;dirty=true}W=nw;H=nh;s=Math.max(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941))*z;return [(bg.naturalWidth||1672)*s,(bg.naturalHeight||941)*s]}
  function limit(bw,bh){ox=Math.min(0,Math.max(W-bw,ox));oy=Math.min(0,Math.max(H-bh,oy))}
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(2.5,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
@@ -18,7 +18,7 @@ function mountLiveLibrary(content){
  if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2(x-oldX,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y}if(manual){tx=x;ty=y}}
  let [bw,bh]=geometry();if(follow&&!pinch){let nx=W/2-x*bw,ny=H*.75-y*bh;ox+=(nx-ox)*Math.min(1,dt*12);oy+=(ny-oy)*Math.min(1,dt*12);dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.drawImage(bg,ox,oy,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(bg,ox,oy,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
