@@ -1,10 +1,10 @@
 /* Full-screen 2.5D library. Coordinates refer to the unchanged background. */
-const liveBackground = new Image(), liveAtlas = new Image();
-liveBackground.src='./live-library.png'; liveAtlas.src='./live-sprites.png';
+const liveBackground = new Image(), liveIdle = new Image(), liveWalk = new Image();
+liveBackground.src='./live-library.png'; liveIdle.src='./hero-idle.png'; liveWalk.src='./hero-walk.png';
 function mountLiveLibrary(content){
  const host=document.createElement('section');host.className='live-library';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Картина</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
- const c=host.querySelector('canvas'),ctx=c.getContext('2d'),bg=liveBackground,atlas=liveAtlas,loading=host.querySelector('.live-loading');
- let x=.50,y=.91,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
+ const c=host.querySelector('canvas'),ctx=c.getContext('2d'),bg=liveBackground,loading=host.querySelector('.live-loading');
+ let x=.50,y=.91,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  const rows=[[.63,.555,.615],[.68,.49,.625],[.74,.41,.635],[.80,.34,.645],[.87,.29,.65],[.97,.28,.65]];
  function bounds(y){for(let i=1;i<rows.length;i++){if(y<=rows[i][0]){let a=rows[i-1],b=rows[i],t=(y-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}}return rows.at(-1).slice(1)}
@@ -15,10 +15,10 @@ function mountLiveLibrary(content){
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(2.5,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  function paint(t){if(!host.isConnected)return;raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden)return;
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a,b),moving=false;
- if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2(x-oldX,y-oldY)*4/Math.PI)+8)%8;walk+=dt*8;dirty=true}else if(!manual){tx=x;ty=y}if(manual){tx=x;ty=y}}
+ if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2(x-oldX,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y}if(manual){tx=x;ty=y}}
  let [bw,bh]=geometry();if(follow&&!pinch){let nx=W/2-x*bw,ny=H*.75-y*bh;ox+=(nx-ox)*Math.min(1,dt*12);oy+=(ny-oy)*Math.min(1,dt*12);dirty=true}limit(bw,bh);
- if(!bg.complete||!bg.naturalWidth||!atlas.complete||!atlas.naturalWidth)return; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.drawImage(bg,ox,oy,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.75;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=moving&&dir===0?8+Math.floor(walk)%8:dir;ctx.drawImage(atlas,(k%4)*384,Math.floor(k/4)*512,384,512,px-w/2,py-h,w,h);
+ if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
+ ctx.drawImage(bg,ox,oy,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*(.10+.32*(y-.60)/.37),w=h*.8;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;ctx.drawImage(moving?liveWalk:liveIdle,k*448,dir*560,448,560,px-w/2,py-h,w,h);
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};

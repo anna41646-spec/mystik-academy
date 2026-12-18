@@ -329,7 +329,7 @@ and (max-height: 500px) {
 .campus-zone.selected{fill:transparent;stroke:transparent;filter:none;outline:none}
 
 .live-library{position:relative;width:100%;margin:8px 0;color:#ead8ad}.live-library canvas{display:block;width:100%;height:min(55vh,420px);min-height:180px;background:#17130f;touch-action:none;border-radius:8px}.live-tools{display:flex;gap:4px;flex-wrap:wrap}.live-tools button,.live-joy button{padding:5px 10px;min-height:30px;font-size:12px}.live-joy{position:absolute;bottom:30px;left:12px;text-align:center;background:#17130f88;border-radius:12px;touch-action:none}.live-joy[hidden]{display:none}.live-library small{display:block;font-size:11px}
-/* v0.8.1 full viewport scene */
+/* v0.8.2 full viewport scene */
 #game-screen.library-full.active{position:fixed;inset:0;height:100dvh;min-height:0;overflow:hidden;background:#17130f;display:block}
 .library-full #game-header,.library-full #game-calendar,.library-full #game-navigation,.library-full #location-title{display:none}
 .library-full #game-world,.library-full #location-content{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-width:none;padding:0;margin:0;overflow:hidden}

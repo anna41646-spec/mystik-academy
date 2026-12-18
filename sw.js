@@ -2,19 +2,20 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.8.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.8.2";
 
 const GAME_FILES = [
   "./",
   "./index.html",
-  "./style.css?v=081",
-  "./data.js?v=081",
-  "./game.js?v=081",
+  "./style.css?v=082",
+  "./data.js?v=082",
+  "./game.js?v=082",
   "./campus-v05.jpg",
   "./library.svg",
-  "./live-library.js?v=081",
+  "./live-library.js?v=082",
   "./live-library.png",
-  "./live-sprites.png",
+  "./hero-idle.png",
+  "./hero-walk.png",
   "./manifest.json"
 ];
 
