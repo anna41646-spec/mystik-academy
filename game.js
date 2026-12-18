@@ -390,22 +390,35 @@ function renderCampus() {
  const map=document.createElement('div');map.className='illustrated-campus';
  const img=document.createElement('img');img.src='./campus-v05.jpg';img.alt='Карта академії';map.appendChild(img);
  const panel=document.createElement('div');panel.className='campus-selection';panel.setAttribute('aria-live','polite');
- const choose=(ids,title)=>{panel.replaceChildren();addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,name+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}};
- const spots=[['Головний корпус',42,7,33,31,['academy','teaching','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],['Обсерваторія',79,7,13,16,['astral']],['Оранжерея',19,23,19,23,['greenhouse']],['Арена',80,30,19,18,['arena']],['Поле польотів',56,43,23,13,['flying_field']],['Алхімія',1,38,19,21,['alchemy']],['Гуртожиток',1,63,29,25,['dormitory']],['Магічні істоти',69,60,29,15,['creatures']],['Магічний ліс',84,78,15,20,['forest']],['Центральна площа',38,43,15,15,['garden']]];
- for(const [name,x,y,w,h,ids] of spots){const btn=document.createElement('button');btn.type='button';btn.className='campus-hotspot';btn.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%`;btn.setAttribute('aria-label',name);btn.innerHTML='<span aria-hidden="true">◇</span>';btn.onclick=()=>{if(!moved)choose(ids,name)};map.appendChild(btn);}
- scroll.appendChild(map);content.append(scroll,panel);
+ const shapes=[
+ ['Головний корпус',[[41,31],[41,14],[43,6],[46,19],[49,8],[52,10],[54,0],[56,12],[59,6],[61,2],[64,17],[68,16],[70,8],[72,19],[72,34],[41,34]],['academy','teaching','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],
+ ['Обсерваторія',[[79,20],[80,11],[84,7],[89,9],[90,20]],['astral']],
+ ['Оранжерея',[[19,42],[19,32],[25,28],[26,24],[30,24],[31,28],[36,32],[37,43]],['greenhouse']],
+ ['Арена',[[79,36],[83,32],[92,32],[97,36],[98,45],[93,49],[83,47],[79,43]],['arena']],
+ ['Поле польотів',[[55,46],[67,42],[78,45],[91,51],[84,56],[68,55]],['flying_field']],
+ ['Алхімія',[[1,54],[2,46],[5,43],[5,38],[10,37],[11,43],[15,43],[20,49],[19,57],[9,59]],['alchemy']],
+ ['Гуртожиток',[[1,84],[1,74],[5,68],[6,64],[10,64],[12,68],[15,62],[19,65],[21,69],[25,68],[29,75],[28,86],[15,89],[4,88]],['dormitory']],
+ ['Магічні істоти',[[68,72],[69,64],[75,62],[80,59],[85,64],[91,63],[96,67],[96,74],[83,75]],['creatures']],
+ ['Магічний ліс',[[80,88],[83,79],[88,75],[94,78],[98,85],[98,96],[84,96]],['forest']],
+ ['Центральна площа',[[35,54],[40,50],[42,43],[49,43],[51,51],[55,54],[51,59],[39,59]],['garden']]
+ ];
+ const ns='http://www.w3.org/2000/svg';const overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 100 100');overlay.setAttribute('preserveAspectRatio','none');overlay.classList.add('campus-zones');map.appendChild(overlay);
+ let selected=null;
+ function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
+ for(const [name,coords,ids] of shapes){const zone=document.createElementNS(ns,'polygon');zone.setAttribute('points',coords.map(p=>p.join(',')).join(' '));zone.setAttribute('tabindex','0');zone.setAttribute('role','button');zone.setAttribute('aria-label',name);zone.classList.add('campus-zone');const anchor=[(Math.min(...coords.map(p=>p[0]))+Math.max(...coords.map(p=>p[0])))/2,Math.max(...coords.map(p=>p[1]))];const activate=()=>choose(ids,name,zone,anchor);zone.onclick=()=>{if(!moved)activate()};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}};overlay.appendChild(zone);}
+ map.appendChild(panel);scroll.appendChild(map);content.append(scroll);
  const back=addButton(content,'← Авреліон',renderAurelion);back.classList.add('campus-back');
- const close=()=>panel.replaceChildren();
+ const close=()=>{panel.replaceChildren();if(selected)selected.classList.remove("selected");selected=null;};
  let scale=1,x=0,y=0,moved=false,points=new Map(),last=null;
  function paint(){const w=map.offsetWidth*scale,h=map.offsetHeight*scale; x=Math.min(Math.max(x,Math.min(0,scroll.clientWidth-w)),Math.max(0,(scroll.clientWidth-w)/2));y=Math.min(Math.max(y,Math.min(0,scroll.clientHeight-h)),Math.max(0,(scroll.clientHeight-h)/2));map.style.transform=`translate(${x}px,${y}px) scale(${scale})`;}
  function reset(){if(!scroll.isConnected||!img.naturalWidth)return;const w=Math.max(scroll.clientWidth,scroll.clientHeight*img.naturalWidth/img.naturalHeight);map.style.width=w+'px';scale=1;x=(scroll.clientWidth-w)/2;y=0;paint();}
  img.onload=reset;if(img.complete)requestAnimationFrame(reset);
  const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}reset();});observer.observe(scroll);
  function measure(){const a=[...points.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{...a[0],d:0};}
- scroll.addEventListener('pointerdown',e=>{if(!points.size)moved=false;points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=measure();if(points.size>1)moved=true;});
+ scroll.addEventListener('pointerdown',e=>{if(e.target.closest('.campus-selection')){moved=false;return;}if(!points.size)moved=false;points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=measure();if(points.size>1)moved=true;});
  scroll.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=measure();if(!last)return;const dx=n.x-last.x,dy=n.y-last.y;if(Math.abs(dx)+Math.abs(dy)>2||points.size>1)moved=true;if(moved){try{scroll.setPointerCapture(e.pointerId)}catch{};if(n.d&&last.d){const r=scroll.getBoundingClientRect(),ns=Math.max(.35,Math.min(3,scale*n.d/last.d));x=n.x-r.left-(last.x-r.left-x)*ns/scale;y=n.y-r.top-(last.y-r.top-y)*ns/scale;scale=ns;}else{x+=dx;y+=dy;}paint();}last=n;});
  function end(e){points.delete(e.pointerId);last=points.size?measure():null;}
- scroll.addEventListener('pointerup',end);scroll.addEventListener('pointercancel',end);scroll.addEventListener('click',e=>{if(moved){e.stopPropagation();return;}if(!e.target.closest('button'))close();},true);
+ scroll.addEventListener('pointerup',end);scroll.addEventListener('pointercancel',end);scroll.addEventListener('click',e=>{if(moved){e.stopPropagation();return;}if(!e.target.closest('button,.campus-zone,.campus-selection'))close();},true);
  scroll.addEventListener('wheel',e=>{e.preventDefault();const r=scroll.getBoundingClientRect(),ns=Math.max(.35,Math.min(3,scale*Math.exp(-e.deltaY*.002)));x=e.clientX-r.left-(e.clientX-r.left-x)*ns/scale;y=e.clientY-r.top-(e.clientY-r.top-y)*ns/scale;scale=ns;paint();},{passive:false});
 
 }
