@@ -32,8 +32,8 @@ function mountLiveLibrary(content){
  [[480,385],[570,360],[615,410],[590,450],[490,470]],
  [[690,350],[765,335],[805,380],[770,410],[690,410]]
  ].map(norm);
- function valid(a,b){return [[0,0],[-.008,0],[.008,0],[0,-.012],[0,.012]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
- let route=[];
+ function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
+ let route=[],lookX=0,lookY=0;
  function navigate(a,b){
  const nx=100,ny=56, nodes=[], index=(i,j)=>j*nx+i;
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)nodes.push({a:(i+.5)/nx,b:(j+.5)/ny,ok:valid((i+.5)/nx,(j+.5)/ny)});
@@ -125,9 +125,9 @@ function mountLiveLibrary(content){
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a,b),moving=false;
  if(n>.001){let speed=.16*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){dir=(Math.round(Math.atan2((x-oldX)*1.7778,y-oldY)*4/Math.PI)+8)%8;walk+=dt/0.11;dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
- let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let nx=W/2-x*bw,ny=H*.57-y*bh;ox+=(nx-ox)*Math.min(1,dt*12);oy+=(ny-oy)*Math.min(1,dt*12);dirty=true}limit(bw,bh);
+ let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.105,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.147,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
  // Repaint foreground silhouettes when the hero stands behind them.
  for(const [poly,depth] of foreground){if(y<depth/928){ctx.save();ctx.beginPath();poly.forEach(([a,b],i)=>{let xx=ox+a/1648*bw,yy=oy+b/928*bh;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.closePath();ctx.clip();ctx.drawImage(bg,ox,oy,bw,bh);ctx.restore()}}
  }
@@ -141,6 +141,6 @@ function mountLiveLibrary(content){
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
  const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];tx=x;ty=y;stick.style.transform=''};
- const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderAurelion);bind('[data-campus]',renderCampus);bind('[data-book]',()=>approach(objects[0]));bind('[data-secret]',()=>approach(objects[1]));bind('[data-profile]',renderProfile);bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
+ const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;lookX=0;lookY=0;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderAurelion);bind('[data-campus]',renderCampus);bind('[data-book]',()=>approach(objects[0]));bind('[data-secret]',()=>approach(objects[1]));bind('[data-profile]',renderProfile);bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
  raf=requestAnimationFrame(paint);
 }
