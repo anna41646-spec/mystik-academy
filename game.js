@@ -185,11 +185,12 @@ function createPlayer() {
 }
 
 function clearContent(title) {
-  $("game-screen").classList.remove("campus-full");
+  $("game-screen").classList.remove("campus-full", "library-full");
   $("location-title").textContent = title;
 
   const content = $("location-content");
   content.replaceChildren();
+  window.scrollTo(0,0);
 
   return content;
 }
@@ -438,7 +439,7 @@ function renderCampus() {
 
 }
 function renderScene(content,id) {
- if(id==='library') mountLiveLibrary(content);
+ if(id==='library'){ mountLiveLibrary(content); return; }
  const scene=document.createElement('div'); scene.className='object-scene'; if(id==='library')scene.classList.add('library-art');
  const menu=document.createElement('div'); menu.className='object-menu'; menu.hidden=true;
  const items=id==='dormitory'?[['🛏','Ліжко',[['Відпочити',()=>{player.health=player.magic=player.stamina=100;advanceTime(60);alert('Сили відновлено.');}],['Спати до наступного ранку',()=>{nextMorning();player.health=player.magic=player.stamina=100;saveGame();}]]],['🪟','Вікно',[['Подивитися',()=>alert(calendarText())]]]]:id==='library'||id==='books_tower'?[['📖','Книга',[['Читати книгу',()=>alert('Ефір — первісна магічна енергія світу.')]]]]:id==='academy'||id==='teaching'?[['📚','Навчальна книга',[['Уроки',renderLessons]]]]:[['✦','Магічний предмет',[['Оглянути',()=>alert('Цей предмет ще потребує дослідження.')]]]];
@@ -451,6 +452,8 @@ function renderScene(content,id) {
  scene.onclick=()=>{menu.hidden=true;};menu.onclick=e=>e.stopPropagation();scene.appendChild(menu);content.appendChild(scene);
 }
 
+const campusPreload = new Image();
+campusPreload.src = "./campus-v05.jpg";
 function renderAurelion() {
 
   const content = clearContent("Авреліон");
@@ -493,6 +496,13 @@ function renderLocation(id) {
   player.location = id;
 
   const content = clearContent(location.name);
+
+  if(id === "library") {
+    $("game-screen").classList.add("library-full");
+    mountLiveLibrary(content);
+    saveGame();
+    return;
+  }
 
   const descriptions = {
     academy:
