@@ -1,37 +1,21 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./live-library-hd.png','./hero-idle.png','./hero-walk.png'];
+const liveLibraryAssets = ['./library-new.png','./hero-idle.png','./hero-walk.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
+ const furniture=[{"src": "./furniture-01.png", "x": 0.76, "y": 0.82, "w": 0.22, "rx": 0.11, "ry": 0.075}, {"src": "./furniture-02.png", "x": 0.15, "y": 0.8, "w": 0.17, "rx": 0.085, "ry": 0.065}, {"src": "./furniture-03.png", "x": 0.34, "y": 0.7, "w": 0.125, "rx": 0.055, "ry": 0.05}, {"src": "./furniture-04.png", "x": 0.49, "y": 0.53, "w": 0.19, "rx": 0.09, "ry": 0.045}, {"src": "./furniture-05.png", "x": 0.57, "y": 0.89, "w": 0.052, "rx": 0.025, "ry": 0.025}, {"src": "./furniture-06.png", "x": 0.57, "y": 0.53, "w": 0.027, "rx": 0, "ry": 0}, {"src": "./furniture-07.png", "x": 0.64, "y": 0.65, "w": 0.065, "rx": 0.028, "ry": 0.03}, {"src": "./furniture-08.png", "x": 0.22, "y": 0.52, "w": 0.085, "rx": 0.025, "ry": 0.025}, {"src": "./furniture-09.png", "x": 0.09, "y": 0.65, "w": 0.075, "rx": 0.035, "ry": 0.035}, {"src": "./furniture-10.png", "x": 0.89, "y": 0.7, "w": 0.077, "rx": 0.03, "ry": 0.035}, {"src": "./furniture-11.png", "x": 0.43, "y": 0.9, "w": 0.065, "rx": 0.028, "ry": 0.03}]; furniture.forEach(o=>{o.im=new Image();o.im.src=o.src;});
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: слідування</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  host.style.touchAction="none"; host.style.zIndex="100";
  for(const name of ["gesturestart","gesturechange","gestureend"])host.addEventListener(name,e=>e.preventDefault(),{passive:false});
  host.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
  const ui=document.createElement("style");ui.textContent=`.live-library .live-tools{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;left:8px!important;right:8px!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;z-index:5!important}.live-library .live-tools button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-actions{position:absolute!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;max-width:65%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:4px!important;z-index:5!important}.live-library .live-actions button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-joystick{position:absolute!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:clamp(72px,22vw,110px)!important;height:clamp(72px,22vw,110px)!important;z-index:5!important;touch-action:none!important}`;host.append(ui);
  const c=host.querySelector('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';const ctx=c.getContext('2d'),loading=host.querySelector('.live-loading');
- let x=.64,y=.77,tx=x,ty=y,dir=0,follow=true,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
+ let x=.55,y=.79,tx=x,ty=y,dir=0,follow=true,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
- const floor=norm([[65,585],[180,525],[350,450],[540,395],[730,365],[880,360],[1040,380],[1190,425],[1400,500],[1580,635],[1490,700],[1280,800],[1100,850],[980,805],[790,900],[590,835],[480,790],[350,815],[180,730],[65,660]]);
- const obstacles=[
- [[550,490],[704,429],[800,479],[650,552],[565,540]],
- [[1010,457],[1130,416],[1240,474],[1210,535],[1080,554],[1000,510]],
- [[775,555],[920,540],[975,575],[965,612],[850,635],[775,610]],
- [[280,640],[390,606],[480,666],[470,715],[380,746],[290,700]],
- [[1100,705],[1260,645],[1385,703],[1370,760],[1210,810],[1100,775]],
- [[190,578],[270,548],[320,585],[310,635],[230,662],[190,625]],
- [[1420,630],[1490,610],[1535,650],[1520,710],[1450,735],[1410,690]],
- [[490,700],[550,690],[570,760],[530,785],[480,760]],
- [[560,745],[635,725],[655,800],[620,835],[565,810]],
- [[70,540],[120,520],[155,580],[135,650],[85,635]],
- [[120,590],[175,575],[190,655],[150,680],[115,655]],
- [[1480,520],[1570,535],[1610,610],[1570,650],[1490,610]],
- [[1060,335],[1190,345],[1240,390],[1190,420],[1070,390]],
- [[250,445],[355,415],[410,465],[395,510],[285,545],[245,510]],
- [[480,385],[570,360],[615,410],[590,450],[490,470]],
- [[690,350],[765,335],[805,380],[770,410],[690,410]]
- ].map(norm);
+ const floor=[[.025,.66],[.39,.46],[.42,.46],[.96,.68],[.98,.98],[.02,.98]];
+ const obstacles=furniture.filter(o=>o.rx).map(o=>[[o.x-o.rx,o.y-o.ry],[o.x+o.rx,o.y-o.ry],[o.x+o.rx,o.y+.012],[o.x-o.rx,o.y+.012]]);
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
  let route=[],lookX=0,lookY=0;
  function navigate(a,b){
@@ -46,9 +30,9 @@ function mountLiveLibrary(content){
  function clampPos(a,b){let px=x,py=y;const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/.003)),dx=(a-x)/n,dy=(b-y)/n;for(let i=0;i<n;i++){if(valid(px+dx,py+dy)){px+=dx;py+=dy;}else if(valid(px+dx,py)){px+=dx;}else if(valid(px,py+dy)){py+=dy;}else break;}return [px,py];}
 
  const objects=[
- {id:'library_book',name:'Книга Ефіру',u:.32,v:.55,a:.43,b:.80,xp:10,body:'Ефір — первісна магічна енергія світу. Магія починається з уміння відчути її, а не підкорити.'},
- {id:'library_symbol',name:'Таємний символ',u:.48,v:.79,a:.48,b:.79,xp:20,body:'У візерунку підлоги приховано знак Ефіру. Його промені вказують на зв’язок між магічними стихіями.'},
- {id:'library_sphere',name:'Астролябія',u:.88,v:.52,a:.63,b:.88,xp:10,body:'Бронзові кільця відображають рух небесних тіл. Стародавні маги використовували їх для спостережень.'}
+ {id:'library_book',name:'Книга Ефіру',u:.64,v:.52,a:.59,b:.69,xp:10,body:'Ефір — первісна магічна енергія світу. Магія починається з уміння відчути її, а не підкорити.'},
+ {id:'library_symbol',name:'Таємний символ',u:.34,v:.73,a:.34,b:.76,xp:20,body:'У візерунку підлоги приховано знак Ефіру. Його промені вказують на зв’язок між магічними стихіями.'},
+ {id:'library_sphere',name:'Астролябія',u:.43,v:.79,a:.48,b:.90,xp:10,body:'Бронзові кільця відображають рух небесних тіл. Стародавні маги використовували їх для спостережень.'}
  ];
  const shelves=[
  ['Загальна магія',.13,.30,.32,.94,[[.465,.425,'Основи магії'],[.60,.45,'Кристал'],[.65,.71,'Ключ']]],
@@ -127,7 +111,8 @@ function mountLiveLibrary(content){
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.147,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);const drawFurniture=o=>{if(!o.im.naturalWidth)return;let ww=o.w*bw,hh=ww*o.im.naturalHeight/o.im.naturalWidth;ctx.drawImage(o.im,ox+o.x*bw-ww/2,oy+o.y*bh-hh,ww,hh)};const sorted=furniture.slice().sort((a,b)=>a.y-b.y);sorted.filter(o=>o.y<=y).forEach(drawFurniture);let px=ox+x*bw,py=oy+y*bh,h=bh*.125,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
+ sorted.filter(o=>o.y>y).forEach(drawFurniture);
  // Repaint foreground silhouettes when the hero stands behind them.
  for(const [poly,depth] of foreground){if(y<depth/928){ctx.save();ctx.beginPath();poly.forEach(([a,b],i)=>{let xx=ox+a/1648*bw,yy=oy+b/928*bh;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.closePath();ctx.clip();ctx.drawImage(bg,ox,oy,bw,bh);ctx.restore()}}
  }
