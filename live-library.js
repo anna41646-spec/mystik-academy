@@ -1,30 +1,35 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-empty-v0915.png','./hero-idle.png','./hero-walk.png','./ignarion-library-furniture-4x.png'];
+const liveLibraryAssets = ['./library-room-v0916.png','./hero-idle.png','./hero-walk.png','./library-furniture-v0916.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
- const furniture=[
- [0,0,265,730,715,48,660,130,715],
- [265,0,610,630,620,305,565,535,620],
- [610,0,920,700,690,635,615,890,690],
- [920,0,1120,510,495,980,450,1055,495],
- [1280,0,1648,770,750,1380,685,1530,750],
- [135,630,520,928,865,175,765,480,855],
- [1000,600,1280,928,865,1030,765,1270,855],
- [1280,770,1380,928,865,1280,775,1320,855]
+ // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
+ const pieces=[
+ {poly:[[0,0],[130,0],[130,244],[82,244],[82,282],[0,282]],dx:0,dy:0,foot:[28,248,112,277]},
+ {poly:[[0,244],[82,244],[82,365],[0,365]],dx:0,dy:0,foot:[23,339,72,363]},
+ {poly:[[130,130],[225,130],[225,228],[130,246]],dx:0,dy:0,foot:[140,221,214,241]},
+ {poly:[[225,0],[325,0],[325,165],[319,220],[300,228],[225,228]],dx:0,dy:0,foot:[235,204,318,225]},
+ {poly:[[325,128],[470,128],[470,350],[307,350],[307,240],[319,220],[325,165]],dx:-97,dy:-9,foot:[322,312,451,344]},
+ {poly:[[140,246],[225,228],[282,228],[282,316],[140,316]],dx:300,dy:25,foot:[158,275,268,311]},
+ {poly:[[475,130],[555,130],[555,250],[475,250]],dx:0,dy:0,foot:[495,223,537,246]},
+ {poly:[[650,195],[712,195],[712,293],[650,293]],dx:0,dy:0,foot:[674,268,700,289]},
+ {poly:[[712,195],[840,195],[840,317],[712,317]],dx:0,dy:0,foot:[718,274,808,312]},
+ {poly:[[685,317],[840,317],[840,390],[685,390],[685,293],[712,293],[712,317]],dx:0,dy:0,foot:[698,345,774,377]},
+ {poly:[[82,316],[280,316],[280,469],[82,469]],dx:0,dy:0,foot:[100,375,245,430]},
+ {poly:[[500,300],[685,300],[685,469],[500,469]],dx:0,dy:0,foot:[525,382,665,433]}
  ];
- const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: слідування</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
+ const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  host.style.touchAction="none"; host.style.zIndex="100";
  for(const name of ["gesturestart","gesturechange","gestureend"])host.addEventListener(name,e=>e.preventDefault(),{passive:false});
  host.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
  const ui=document.createElement("style");ui.textContent=`.live-library .live-tools{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;left:8px!important;right:8px!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;z-index:5!important}.live-library .live-tools button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-actions{position:absolute!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;max-width:65%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:4px!important;z-index:5!important}.live-library .live-actions button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-joystick{position:absolute!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:clamp(72px,22vw,110px)!important;height:clamp(72px,22vw,110px)!important;z-index:5!important;touch-action:none!important}`;host.append(ui);
  const c=host.querySelector('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';const ctx=c.getContext('2d'),loading=host.querySelector('.live-loading');
- let x=.55,y=.87,tx=x,ty=y,dir=0,follow=true,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
+ let x=.50,y=.87,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
  const floor=norm([[20,580],[640,430],[950,455],[1190,500],[1260,480],[1300,520],[1620,625],[1620,915],[25,915]]);
- const obstacles=furniture.map(o=>norm([[o[5],o[6]],[o[7],o[6]],[o[7],o[8]],[o[5],o[8]]]));
+ const obstacles=pieces.map(o=>{let [l,t,r,b]=o.foot;return [[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>[(u+o.dx)/840,(v+o.dy)/469]);});
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
  let route=[],lookX=0,lookY=0;
  function navigate(a,b){
@@ -120,14 +125,16 @@ function mountLiveLibrary(content){
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.125,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.155,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=Math.floor(moving?walk:idle)%8;let im=moving?liveWalk:liveIdle, box=feet(im,k,dir);ctx.drawImage(im,k*448,dir*560,448,560,px-w*box[0]/448,py-h*box[1]/560,w,h);
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){
-  const scale=Math.min(bw/overlay.naturalWidth,bh/overlay.naturalHeight), iw=overlay.naturalWidth*scale,ih=overlay.naturalHeight*scale;
-  ctx.save();ctx.beginPath();if(!front)ctx.rect(ox,oy,bw,bh);
-  for(const [l,t,r,b,depth] of furniture){if(y>=depth/928)continue;ctx.rect(ox+l/1648*bw,oy+t/928*bh,(r-l)/1648*bw,(b-t)/928*bh);}
-  ctx.clip(front?'nonzero':'evenodd');ctx.drawImage(overlay,ox+(bw-iw)/2,oy+(bh-ih)/2,iw,ih);ctx.restore();
+  const ordered=[...pieces].sort((a,b)=>a.foot[3]+a.dy-b.foot[3]-b.dy);
+  for(const p of ordered){if((y<(p.foot[3]+p.dy)/469)!==front)continue;
+   ctx.save();ctx.translate(ox+p.dx/840*bw,oy+p.dy/469*bh);ctx.beginPath();
+   p.poly.forEach(([u,v],i)=>{if(i===0)ctx.moveTo(u/840*bw,v/469*bh);else ctx.lineTo(u/840*bw,v/469*bh)});ctx.closePath();ctx.clip();
+   ctx.drawImage(overlay,0,0,bw,bh);ctx.restore();
+  }
  }
  const feetCache=new Map();function feet(im,k,d){let key=im.src+':'+k+':'+d;if(feetCache.has(key))return feetCache.get(key);let a=document.createElement('canvas');a.width=448;a.height=560;let g=a.getContext('2d',{willReadFrequently:true});g.drawImage(im,k*448,d*560,448,560,0,0,448,560);let data=g.getImageData(0,0,448,560).data, bottom=559;outer:for(;bottom>0;bottom--)for(let i=0;i<448;i++)if(data[(bottom*448+i)*4+3]>100)break outer;let lo=448,hi=0;for(let j=Math.max(0,bottom-12);j<=bottom;j++)for(let i=0;i<448;i++)if(data[(j*448+i)*4+3]>100){lo=Math.min(lo,i);hi=Math.max(hi,i)}let result=[lo<=hi?(lo+hi)/2:224,bottom];feetCache.set(key,result);return result}
  const foreground=[]; // Accurate object alpha masks required before enabling occlusion.
