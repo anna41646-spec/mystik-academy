@@ -1,6 +1,6 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-room-v0917.png','./hero-idle.png','./hero-walk.png','./library-furniture-v0917.png'];
+const liveLibraryAssets = ['./library-room-v0917.png','./hero-idle.png','./hero-walk.png','./library-furniture-v0918.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
@@ -100,7 +100,7 @@ function mountLiveLibrary(content){
  function geometry(){let r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,3),nw=Math.max(1,Math.round(r.width*d)),nh=Math.max(1,Math.round(r.height*d));if(c.width!==nw||c.height!==nh){c.width=nw;c.height=nh;dirty=true}W=nw;H=nh;s=Math.max(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941))*z;return [(bg.naturalWidth||1672)*s,(bg.naturalHeight||941)*s]}
  function limit(bw,bh){ox=bw<=W?(W-bw)/2:Math.min(0,Math.max(W-bw,ox));oy=bh<=H?(H-bh)/2:Math.min(0,Math.max(H-bh,oy))}
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
- function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(Math.min(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941))/Math.max(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941)),Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
+ function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  let disposed=false;
  function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,liveWalk,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
