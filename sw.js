@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.14";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.15";
 
 const GAME_FILES = [
   "./",
@@ -12,12 +12,12 @@ const GAME_FILES = [
   "./game.js?v=082",
   "./campus-v05.jpg",
   "./library.svg",
-  "./live-library.js?v=0914",
+  "./live-library.js?v=0915",
   "./manifest.json",
-  "./library-furnished.png",
+  "./library-empty-v0915.png",
   "./hero-idle.png",
   "./hero-walk.png",
-  "./library-furniture-final-clean-4x.png"
+  "./ignarion-library-furniture-4x.png"
 ];
 
 self.addEventListener("install", event => {
