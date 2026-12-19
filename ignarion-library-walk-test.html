@@ -127,7 +127,12 @@ function mountLiveLibrary(content){
  if(pending&&Math.hypot(x-tx,y-ty)<.004)pending=null;
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth)return; if(moving!==wasMoving){if(moving)walk=0;else idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.28; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.147,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=moving?Math.floor(walk)%12:0;let im=moving?liveWalk:liveIdle;ctx.drawImage(im,k*256,dir*320,256,320,px-w/2,py-h*310/320,w,h);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);effects(t,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*.147,w=h*.8;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.28,h*.035,0,0,Math.PI*2);ctx.fill();let k=moving?Math.floor(walk)%12:0;let im=moving?liveWalk:liveIdle;if(moving&&dir===0){ // S: alternate the leading leg using mirrored half-cycles.
+ const phase=Math.floor(walk*0.8)%12;
+ const frame=[0,1,2,3,4,5][phase%6];
+ ctx.save();ctx.translate(px,py);if(phase>=6)ctx.scale(-1,1);
+ ctx.drawImage(im,frame*256,0,256,320,-w/2,-h*310/320,w,h);ctx.restore();
+ }else{ctx.drawImage(im,k*256,dir*320,256,320,px-w/2,py-h*310/320,w,h);}
  // Repaint foreground silhouettes when the hero stands behind them.
  for(const [poly,depth] of foreground){if(y<depth/928){ctx.save();ctx.beginPath();poly.forEach(([a,b],i)=>{let xx=ox+a/1648*bw,yy=oy+b/928*bh;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.closePath();ctx.clip();ctx.drawImage(bg,ox,oy,bw,bh);ctx.restore()}}
  }
