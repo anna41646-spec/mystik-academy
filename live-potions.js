@@ -54,7 +54,21 @@ function mountLivePotions(content){
  let disposed=false;
  function dispose(){if(disposed)return;disposed=true;if(closeArtBook)closeArtBook();if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
- for(const img of [bg,liveIdle,overlay])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити кабінет. Поверніться та спробуйте ще раз.';};
+ const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./hero-idle-v0923.png'],[overlay,'меблі кабінету','./potions-furniture.png']];
+ const roomFailures=new Set();
+ function roomStatus(){
+   if(disposed)return;
+   if(!roomFailures.size){loading.textContent='Завантаження кабінету…';return;}
+   loading.hidden=false;
+   loading.textContent='Не завантажено: '+[...roomFailures].join(', ')+'. ';
+   const retry=document.createElement('button');retry.textContent='Повторити';retry.onclick=()=>{for(const [img,name,src] of roomImages){if(!roomFailures.has(name))continue;roomFailures.delete(name);img.src=src+'?retry='+Date.now();}roomStatus();};loading.append(retry);
+ }
+ for(const [img,name] of roomImages){
+   img.onerror=()=>{roomFailures.add(name);roomStatus();};
+   img.onload=()=>{roomFailures.delete(name);if(!loading.hidden)roomStatus();};
+   if(img.complete&&!img.naturalWidth){roomFailures.add(name);}
+ }
+ if(roomFailures.size)roomStatus();
  const walkSpeed=.12305*1.07;
  let turnCandidate=-1,turnTime=0,walkHold=0;
  function face(dx,dy,dt){
