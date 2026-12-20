@@ -46,11 +46,15 @@ function mountLiveLibrary(content){
  ].map(([name,u,v,a,b,items],i)=>({id:'shelf'+i,name,u,v,a,b,items,src:`./shelf-${i+1}.webp`,region:[[.065,.03,.19,.56],[.19,.02,.28,.57],[.29,.17,.39,.56],[.80,.02,.95,.48],[.68,.17,.79,.54],[.40,.27,.53,.56]][i]}));
  objects.push(...shelves);
  let pending=null,modal=null,selected=null,centered=false;
- const outlines=[[[.04,.18],[.105,.13],[.105,.48],[.04,.53]],[[.13,.14],[.24,.07],[.24,.43],[.13,.49]],[[.28,.08],[.36,.02],[.36,.38],[.28,.43]],[[.39,.03],[.46,0],[.46,.34],[.39,.38]],[[.54,.02],[.61,.05],[.61,.35],[.54,.32]],[[.82,.12],[.90,.17],[.90,.40],[.82,.35]]];
+ const outlines=[[[47,222],[47,73],[51,55],[64,37],[85,26],[105,37],[116,55],[120,73],[120,246],[101,246],[85,218]],[[149,185],[146,62],[152,40],[165,23],[183,13],[202,23],[215,42],[219,64],[219,154],[200,148],[179,163],[166,160]],[[246,160],[244,46],[251,24],[265,12],[279,6],[299,16],[311,34],[316,60],[319,177],[300,179],[290,145],[271,142],[261,158]],[[596,138],[596,75],[601,56],[613,43],[631,34],[650,43],[665,60],[674,87],[674,149]],[[717,211],[717,95],[723,77],[744,61],[762,65],[781,76],[795,98],[798,121],[798,221],[780,212],[765,227],[743,213]],[[0,84],[7,96],[7,248],[0,248]]].map(poly=>poly.map(([x,y])=>[x/836,y/470.5]));
  function inside(u,v,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[c,d]=poly[j];if((b>v)!==(d>v)&&u<(c-a)*(v-b)/(d-b)+a)hit=!hit;}return hit;}
 
  const choice=document.createElement('div');choice.style.cssText='position:absolute;z-index:20;left:50%;top:22%;transform:translateX(-50%);background:#192a24ee;border:1px solid #c5a66b;border-radius:12px;padding:8px 12px;text-align:center;color:#f2e3c4;max-width:85%;display:none';
  const choiceTitle=document.createElement('strong'),choiceButton=document.createElement('button');choiceButton.textContent='⌕ Дослідити';choiceButton.style.cssText='display:block;margin:6px auto 0;min-height:44px;padding:8px 18px;background:#23352e;color:#f2e3c4;border:1px solid #c5a66b;border-radius:8px';choice.append(choiceTitle,choiceButton);host.append(choice);
+ const hiddenShelf=document.createElement('button');
+ hiddenShelf.textContent='Заборонені знання';
+ hiddenShelf.onclick=()=>selectShelf(shelves[5]);
+ host.querySelector('.live-actions').append(hiddenShelf);
  function selectShelf(o){route=[];selected=o;pending=null;tx=x;ty=y;choiceTitle.textContent=o.name;choice.style.display='block';}
  function clearChoice(){selected=null;choice.style.display='none';}
  choiceButton.onclick=()=>{if(selected){const o=selected;choice.style.display='none';approach(o);}};
