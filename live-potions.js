@@ -1,7 +1,8 @@
 function mountLivePotions(content){
  const [bg,liveIdle,liveWalk,overlay]=['./potions-room.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./potions-furniture.png'].map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
- const pieces=[[[0,500],[410,500],[410,505],[435,505],[435,510],[670,510],[670,941],[0,941]],[[1040,550],[1672,550],[1672,941],[1040,941]],[[330,310],[670,310],[670,510],[520,510],[430,570],[330,570]],[[1100,310],[1450,310],[1450,550],[1100,550]],[[700,130],[1020,130],[1020,650],[700,650]]].map((poly,i)=>({poly:poly.map(([x,y])=>[x*1364/1672,y*768/941]),dx:0,dy:0,foot:[0,0,0,[876,880,556,550,617][i]*768/941]}));
+ const pieces=[{box:[190,508,630,890],foot:[[200,648],[318,616],[624,719],[624,824],[514,882],[206,766]],depth:[[200,766],[514,882],[624,824]]},{box:[1068,540,1530,900],foot:[[1078,714],[1398,617],[1515,648],[1515,768],[1158,890],[1078,850]],depth:[[1078,850],[1158,890],[1515,768]]},{box:[344,320,650,570],foot:[[350,463],[425,420],[515,382],[635,372],[635,440],[512,488],[425,562],[350,527]],depth:[[350,527],[425,562],[512,488],[635,440]]},{box:[1110,330,1440,560],foot:[[1118,380],[1215,402],[1305,459],[1430,469],[1430,520],[1311,553],[1217,485],[1118,440]],depth:[[1118,440],[1217,485],[1311,553],[1430,520]]},{box:[730,160,1008,620],foot:[[740,550],[775,511],[962,511],[998,556],[974,594],[873,617],[775,598]],depth:[[740,550],[775,598],[873,617],[974,594],[998,556]]}];
+
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна кабінета"></canvas><div class="live-loading">Завантаження кабінети…</div><div class="live-tools"><strong>Зіллєваріння</strong><button data-camera>Камера: слідування</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  host.style.touchAction="none"; host.style.zIndex="100";
  for(const name of ["gesturestart","gesturechange","gestureend"])host.addEventListener(name,e=>e.preventDefault(),{passive:false});
@@ -14,7 +15,7 @@ function mountLivePotions(content){
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
  const floor=[[0,649],[154,568],[199,436],[199,337],[229,333],[282,395],[357,404],[446,363],[609,327],[852,320],[1075,324],[1319,369],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
- const obstacles=[[[213,740],[331,694],[613,787],[611,815],[521,876],[213,767]],[[1086,809],[1408,694],[1506,728],[1506,763],[1153,880],[1086,848]],[[359,505],[424,466],[513,414],[629,408],[629,442],[511,487],[424,556],[359,533]],[[1122,408],[1215,420],[1305,485],[1424,491],[1424,521],[1311,550],[1217,485],[1122,442]],[[741,550],[775,511],[962,511],[998,556],[974,594],[873,617],[775,598]],[[260,805],[294,791],[345,809],[343,848],[264,852]],[[1370,805],[1414,789],[1459,811],[1459,850],[1370,852]]].map(p=>p.map(([x,y])=>[x/1672,y/941]));
+ const obstacles=pieces.map(p=>p.foot.map(([a,b])=>[a/1672,b/941]));
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
  let route=[],lookX=0,lookY=0;
  function navigate(a,b){
@@ -51,13 +52,10 @@ walk+=Math.hypot(dx,dy)*24/(heroScale(y)/240*(140*Math.abs(Math.sin(dir*Math.PI/
 ctx.drawImage(moving?liveWalk:liveIdle,(dir*(moving?24:12)+k)%cols*192,Math.floor((dir*(moving?24:12)+k)/cols)*304,192,304,px-w/2,py-h*268/304,w,h);
  drawFurniture(true,bw,bh);
  }
+ function depthAt(p,u){const a=u*1672,pts=p.depth;for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];if(a>=x0&&a<=x1)return (y0+(y1-y0)*(a-x0)/(x1-x0))/941;}return (a<pts[0][0]?pts[0][1]:pts[pts.length-1][1])/941;}
  function drawFurniture(front,bw,bh){
-  const ordered=[...pieces].sort((a,b)=>a.foot[3]+a.dy-b.foot[3]-b.dy);
-  for(const p of ordered){if((y<(p.foot[3]+p.dy)/768)!==front)continue;
-   ctx.save();ctx.translate(ox+p.dx/1364*bw,oy+p.dy/768*bh);ctx.beginPath();
-   p.poly.forEach(([u,v],i)=>{if(i===0)ctx.moveTo(u/1364*bw,v/768*bh);else ctx.lineTo(u/1364*bw,v/768*bh)});ctx.closePath();ctx.clip();
-   ctx.drawImage(overlay,0,0,bw,bh);ctx.restore();
-  }
+ const ordered=[...pieces].sort((a,b)=>depthAt(a,x)-depthAt(b,x));
+ for(const p of ordered){if((y<depthAt(p,x))!==front)continue;const [l,t,r,b]=p.box;ctx.save();ctx.beginPath();ctx.rect(ox+l/1672*bw,oy+t/941*bh,(r-l)/1672*bw,(b-t)/941*bh);ctx.clip();ctx.drawImage(overlay,ox,oy,bw,bh);ctx.restore();}
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
