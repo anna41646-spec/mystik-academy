@@ -13,7 +13,7 @@ const GAME_FILES = [
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
-  "./live-library.js?v=0944",
+  "./live-library.js?v=0941",
   "./manifest.json",
   "./live-potions.js?v=0944",
   "./library-room-v0924.png",
