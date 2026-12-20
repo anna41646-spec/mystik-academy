@@ -381,6 +381,7 @@ const CAMPUS = [
  ['garden','Сад стихій',6,1,5,'🌳'], ['alchemy','Алхімічна лабораторія',4,2,5,'⚗'], ['dungeon','Підземелля',10,3,5,'🗝'], ['portals','Зала порталів',15,4,5,'◉']
 ];
 CAMPUS.push(['flying_field','Поле польотів',1]);
+if(!GAME_DATA.locations.some(l=>l.id==='potions')) GAME_DATA.locations.push({id:'potions',name:'Кабінет зіллєваріння',level:1});
 for (const [id,name,level] of CAMPUS) {
  if (!GAME_DATA.locations.some(l=>l.id===id)) GAME_DATA.locations.push({id,name,level});
 }
@@ -504,6 +505,12 @@ function renderLocation(id) {
     return;
   }
 
+  if(id === "potions") {
+    $("game-screen").classList.add("library-full");
+    mountLivePotions(content);
+    saveGame();
+    return;
+  }
   const descriptions = {
     academy:
       "Велична академія магії. Тут починається навчання.",
@@ -519,6 +526,7 @@ function renderLocation(id) {
       "Таємнича долина магічних драконів."
   };
 
+  if(id === "teaching") addButton(content,"Кабінет зіллєваріння",()=>renderLocation("potions"));
   addText(
     content,
     descriptions[id] || "Нова територія."
