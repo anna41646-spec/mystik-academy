@@ -42,7 +42,7 @@ function mountLiveLibrary(content){
  const shelves=[
  ['Загальна магія',.13,.30,.32,.94,[[.465,.425,'Основи магії'],[.60,.45,'Кристал'],[.65,.71,'Ключ']]],
  ['Стародавні знання',.24,.25,.43,.80,[[.49,.34,'Стародавня книга'],[.55,.68,'Кристал'],[.26,.75,'Ключ']]],
- ['Алхімія',.34,.36,.49,.73,[[.47,.68,'Книга рецептів'],[.49,.27,'Терези'],[.25,.38,'Колба']]],
+ ['Алхімія',.34,.36,.49,.73,[[.47,.685,'Книга рецептів'],[.49,.27,'Терези'],[.25,.38,'Колба']]],
  ['Астрономія',.86,.28,.64,.91,[[.50,.46,'Модель планет'],[.23,.46,'Телескоп'],[.77,.25,'Зоряна карта']]],
  ['Магічне природознавство',.72,.38,.63,.79,[[.49,.47,'Магічне дерево'],[.18,.23,'Драконяче яйце'],[.72,.23,'Перо фенікса']]],
  ['Заборонені знання',.47,.40,.56,.67,[[.50,.51,'Замкнений гримуар'],[.14,.28,'Дзеркало'],[.74,.37,'Ключі']]]
@@ -97,9 +97,7 @@ function mountLiveLibrary(content){
  function close(){ro.disconnect();img.onload=null;img.removeAttribute('src');overlay.remove();modal=null;}
  function button(label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText='min-height:44px;min-width:44px;padding:6px;color:#f2e3c4;background:#30271d;border:1px solid #a68b58;border-radius:8px';b.onclick=fn;bar.append(b);return b}
  button('−',()=>{scale=Math.max(1,scale-.5);resize()});button('+',()=>{scale=Math.min(4,scale+.5);resize()});button('✕',close); const bottomClose=document.createElement('button');bottomClose.textContent='← До бібліотеки';bottomClose.style.cssText='min-height:48px;flex-shrink:0;margin:4px auto;padding:8px 24px;color:#f2e3c4;background:#30271d;border:1px solid #a68b58;border-radius:8px';bottomClose.onclick=close;
- if(o.id==='shelf2'){
- const entry=document.createElement('button');entry.textContent='Енциклопедія магічних інгредієнтів · Том I';entry.style.cssText='flex-shrink:0;min-height:44px;margin:4px auto;padding:8px 18px;color:#f2e3c4;background:#263b30;border:1px solid #a68b58;border-radius:8px';
- function readEncyclopedia(){
+  function readEncyclopedia(){
  if(overlay.querySelector('iframe[data-encyclopedia]'))return;
  const reader=document.createElement('div');reader.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;background:#151e19;z-index:10;touch-action:auto';
  const frame=document.createElement('iframe');frame.dataset.encyclopedia='1';frame.title='Енциклопедія магічних інгредієнтів';frame.style.cssText='border:0;width:100%;flex:1;min-height:0';frame.src='./encyclopedia-v2.2.html';
@@ -109,9 +107,8 @@ function mountLiveLibrary(content){
  const observer=new MutationObserver(()=>{if(!overlay.isConnected)end()});observer.observe(document.body,{childList:true});
  window.addEventListener('message',receive);back.onclick=end;reader.append(back,frame);overlay.append(reader);
  }
- entry.dataset.encyclopediaEntry='1';entry.onclick=readEncyclopedia;overlay.append(entry);
- }
- for(const [u,v,name] of o.items){const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=`position:absolute;left:${u*100}%;top:${v*100}%;transform:translate(-50%,-50%);width:15%;height:19%;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px`;if(o.id==='shelf0'&&name==='Основи магії'){b.style.width='11%';b.style.height='22%';b.style.minWidth='0';b.style.minHeight='0';}b.onclick=()=>{if(moved)return;if(o.id==='shelf0'&&name==='Основи магії'){openBasics(overlay);return;}if(o.id==='shelf2'&&name==='Книга рецептів'){overlay.querySelector('button[data-encyclopedia-entry]')?.click();return;}info.textContent=name+(name==='Замкнений гримуар'?' — потрібен ключ.':' — предмет для дослідження.');b.style.boxShadow='inset 0 0 12px #e8c77d88';setTimeout(()=>b.style.boxShadow='none',700)};stage.append(b)}
+
+ for(const [u,v,name] of o.items){const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=`position:absolute;left:${u*100}%;top:${v*100}%;transform:translate(-50%,-50%);width:15%;height:19%;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px`;if(o.id==='shelf0'&&name==='Основи магії'){b.style.width='11%';b.style.height='22%';b.style.minWidth='0';b.style.minHeight='0';}if(o.id==='shelf2'&&name==='Книга рецептів'){b.style.width='15%';b.style.height='18%';b.style.minWidth='0';b.style.minHeight='0';b.setAttribute('aria-label','Енциклопедія магічних інгредієнтів');}b.onclick=()=>{if(moved)return;if(o.id==='shelf0'&&name==='Основи магії'){openBasics(overlay);return;}if(o.id==='shelf2'&&name==='Книга рецептів'){readEncyclopedia();return;}info.textContent=name+(name==='Замкнений гримуар'?' — потрібен ключ.':' — предмет для дослідження.');b.style.boxShadow='inset 0 0 12px #e8c77d88';setTimeout(()=>b.style.boxShadow='none',700)};stage.append(b)}
  const pts=new Map();let moved=false;viewport.onpointerdown=e=>{if(!pts.size)moved=false;pts.set(e.pointerId,[e.clientX,e.clientY]);};viewport.onpointermove=e=>{if(!pts.has(e.pointerId))return;const old=pts.get(e.pointerId),other=[...pts.entries()].find(([id])=>id!==e.pointerId)?.[1];const p=[e.clientX,e.clientY];pts.set(e.pointerId,p);if(other){scale=Math.max(1,Math.min(4,scale*Math.hypot(p[0]-other[0],p[1]-other[1])/Math.max(1,Math.hypot(old[0]-other[0],old[1]-other[1]))));moved=true;}else if(Math.hypot(p[0]-old[0],p[1]-old[1])>2||moved){dx+=p[0]-old[0];dy+=p[1]-old[1];moved=true;}resize()};viewport.onpointerup=viewport.onpointercancel=e=>pts.delete(e.pointerId);
  viewport.addEventListener('click',e=>{if(e.target===viewport&&!moved)close()});overlay.append(bar,viewport,info);document.body.append(overlay);if(overlay.animate)overlay.animate([{opacity:0},{opacity:1}],{duration:220});img.onload=()=>{resize();info.textContent='Торкнися предмета, щоб дослідити його'};img.onerror=()=>{info.textContent='Не вдалося завантажити зображення.'};img.src=o.src;
  }
