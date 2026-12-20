@@ -1,6 +1,6 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-room-v0921.png','./hero-idle-v0921.png','./hero-walk-v0921.png','./library-furniture-v0921.png'];
+const liveLibraryAssets = ['./library-room-v0921.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./library-furniture-v0921.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
