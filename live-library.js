@@ -10,9 +10,9 @@ function mountLiveLibrary(content){
   const g=a.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
   const pixels=g.getImageData(0,0,a.width,a.height),d=pixels.data;
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;let r=d[i]*1.08,b=d[i+2]*1.08,v=d[i+1]*1.08,l=.213*r+.715*v+.072*b;
-   d[i]=((l+(r-l)*.93)-127.5)*.94+127.5;
-   d[i+1]=((l+(v-l)*.93)-127.5)*.94+127.5;
-   d[i+2]=((l+(b-l)*.93)-127.5)*.94+127.5;
+   d[i]=((l+(r-l)*.9951)-127.5)*.94+127.5;
+   d[i+1]=((l+(v-l)*.9951)-127.5)*.94+127.5;
+   d[i+2]=((l+(b-l)*.9951)-127.5)*.94+127.5;
   }
   g.putImageData(pixels,0,0);graded.set(img,a);return a;
  }
