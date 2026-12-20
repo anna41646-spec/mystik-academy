@@ -105,29 +105,53 @@ function mountLivePotions(content){
 
  // Animate only the existing translucent steam pixels, not the furniture.
  const steamRegions=[[392,338,62,69,0],[420,500,104,135,1.7],[1170,535,92,98,3.2],[790,150,145,176,4.6]];
- let steamBase=null,steamFrame=null,steamCtx=null,steamPatches=[];
+ let steamBase=null,steamFrame=null,steamCtx=null,steamPatches=[],steamLast=-1,steamFailed=false;
  function animatedFurniture(t){
-   if(!steamBase){
-     steamBase=document.createElement('canvas');steamBase.width=1672;steamBase.height=941;
-     const base=steamBase.getContext('2d',{willReadFrequently:true});base.drawImage(potionColor(overlay),0,0,1672,941);
-     steamFrame=document.createElement('canvas');steamFrame.width=1672;steamFrame.height=941;steamCtx=steamFrame.getContext('2d');
-     steamPatches=steamRegions.map(([x,y,w,h,phase])=>({x,y,w,h,phase,src:base.getImageData(x,y,w,h),dst:steamCtx.createImageData(w,h)}));
-   }
-   const g=steamCtx;g.clearRect(0,0,1672,941);g.drawImage(steamBase,0,0);
-   for(const {x,y,w,h,phase,src,dst} of steamPatches){
-     const p=src.data,d=dst.data;
-     for(let j=0;j<h;j++){
-       const q=1-j/(h-1),fade=q*q*(3-2*q),shift=fade*(2.5*Math.sin(t*1.15-j*.045+phase)+.8*Math.sin(t*1.6+j*.025+phase));
-       for(let i=0;i<w;i++){
-         const edge=Math.min(1,i/7,(w-1-i)/7),u=Math.max(0,Math.min(w-1,i-shift*edge)),l=Math.floor(u),f=u-l,k=(j*w+i)*4,k0=(j*w+l)*4,k1=(j*w+Math.min(w-1,l+1))*4;
-         const aa=p[k0+3]*(1-f),ab=p[k1+3]*f,alpha=aa+ab;
-         for(let c=0;c<3;c++)d[k+c]=alpha?(p[k0+c]*aa+p[k1+c]*ab)/alpha:0;
-         d[k+3]=alpha;
-       }
+   if(steamFailed)return potionColor(overlay);
+   if(steamFrame&&t-steamLast<1/30)return steamFrame;
+   try{
+     if(!steamBase){
+       steamBase=document.createElement('canvas');steamBase.width=1672;steamBase.height=941;
+       const base=steamBase.getContext('2d',{willReadFrequently:true});base.drawImage(potionColor(overlay),0,0,1672,941);
+       steamFrame=document.createElement('canvas');steamFrame.width=1672;steamFrame.height=941;steamCtx=steamFrame.getContext('2d');
+       steamCtx.drawImage(steamBase,0,0);
+       steamPatches=steamRegions.map(([x,y,w,h,phase])=>({x,y,w,h,phase,src:base.getImageData(x,y,w,h),dst:steamCtx.createImageData(w,h),sampleA:new Float32Array(4),sampleB:new Float32Array(4)}));
      }
-     g.putImageData(dst,x,y);
-   }
-   return steamFrame;
+     steamLast=t;
+     const smooth=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q);};
+     const frac=q=>q-Math.floor(q);
+     function sample(p,w,h,u,v,out){
+       u=Math.max(0,Math.min(w-1,u));v=Math.max(0,Math.min(h-1,v));
+       const x=Math.floor(u),y=Math.floor(v),fx=u-x,fy=v-y,x1=Math.min(w-1,x+1),y1=Math.min(h-1,y+1);
+       const k0=(y*w+x)*4,k1=(y*w+x1)*4,k2=(y1*w+x)*4,k3=(y1*w+x1)*4;
+       const a0=p[k0+3]*(1-fx)*(1-fy),a1=p[k1+3]*fx*(1-fy),a2=p[k2+3]*(1-fx)*fy,a3=p[k3+3]*fx*fy;
+       out[3]=a0+a1+a2+a3;
+       for(let c=0;c<3;c++)out[c]=p[k0+c]*a0+p[k1+c]*a1+p[k2+c]*a2+p[k3+c]*a3;
+     }
+     for(const {x,y,w,h,phase,src,dst,sampleA:sa,sampleB:sb} of steamPatches){
+       const p=src.data,d=dst.data,cycle=3.8+phase*.14,pa=frac(t/cycle+phase*.17),pb=frac(pa+.5),wa=Math.sin(Math.PI*pa)**2,wb=1-wa;
+       for(let j=0;j<h;j++){
+         const q=1-j/(h-1),anchor=smooth(q/.25),top=smooth(j/Math.max(8,h*.17)),flow=anchor*top;
+         const rise=Math.min(9,h*.09)*flow;
+         const ax=flow*(2.5*Math.sin(t*1.35+j*.055+phase)+1.2*Math.sin(t*.8+j*.025+phase));
+         const bx=flow*(2.5*Math.sin(t*1.35+j*.055+phase+Math.PI)+1.2*Math.sin(t*.8+j*.025+phase));
+         const dissolve=1-.10*anchor*(.5+.5*Math.sin(t*1.6+j*.065+phase));
+         for(let i=0;i<w;i++){
+           const k=(j*w+i)*4,original=p[k+3],edge=smooth(Math.min(i,w-1-i)/8);
+           const mix=anchor*edge*(1-smooth((original-180)/65));
+           if(mix<.001){d[k]=p[k];d[k+1]=p[k+1];d[k+2]=p[k+2];d[k+3]=original;continue;}
+           sample(p,w,h,i-ax*edge,j+rise*pa,sa);
+           sample(p,w,h,i-bx*edge,j+rise*pb,sb);
+           const fade=dissolve*(.82+.18*top),a=(sa[3]*wa+sb[3]*wb)*fade;
+           const alpha=original*(1-mix)+a*mix;
+           for(let c=0;c<3;c++)d[k+c]=alpha?(p[k+c]*original*(1-mix)+(sa[c]*wa+sb[c]*wb)*fade*mix)/alpha:0;
+           d[k+3]=alpha;
+         }
+       }
+       steamCtx.putImageData(dst,x,y);
+     }
+     return steamFrame;
+   }catch(e){steamFailed=true;steamFrame=null;console.warn('Steam fallback',e);return potionColor(overlay);}
  }
 
  function drawFurniture(front,bw,bh){
