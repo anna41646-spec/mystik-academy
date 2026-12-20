@@ -1,6 +1,6 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-room-v0921.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./library-furniture-v0921.png'];
+const liveLibraryAssets = ['./library-room-v0924.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./library-furniture-v0924.png'];
 function mountLiveLibrary(content){
  const [bg,liveIdle,liveWalk,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
@@ -109,7 +109,7 @@ function mountLiveLibrary(content){
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||modal)return;
  if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
- if(n>.001){let speed=.115*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){let dx=(x-oldX)*1.7778,dy=y-oldY,angle=Math.atan2(dx,dy)*4/Math.PI;
+ if(n>.001){let speed=.12305*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){let dx=(x-oldX)*1.7778,dy=y-oldY,angle=Math.atan2(dx,dy)*4/Math.PI;
 if(Math.abs((angle-dir+20)%8-4)>.57)dir=(Math.round(angle)+8)%8;
 walk+=Math.hypot(dx,dy)*24/(heroScale(y)/240*(140*Math.abs(Math.sin(dir*Math.PI/4))**2+68*Math.cos(dir*Math.PI/4)**2));dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
