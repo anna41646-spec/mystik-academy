@@ -105,26 +105,27 @@ function mountLivePotions(content){
 
  // Animate only the existing translucent steam pixels, not the furniture.
  const steamRegions=[[392,338,62,69,0],[420,500,104,135,1.7],[1170,535,92,98,3.2],[790,150,145,176,4.6]];
- let steamBase=null,steamFrame=null,steamCtx=null;
+ let steamBase=null,steamFrame=null,steamCtx=null,steamPatches=[];
  function animatedFurniture(t){
-   const src=potionColor(overlay);
    if(!steamBase){
      steamBase=document.createElement('canvas');steamBase.width=1672;steamBase.height=941;
-     steamBase.getContext('2d').drawImage(src,0,0,1672,941);
-     steamFrame=document.createElement('canvas');steamFrame.width=1672;steamFrame.height=941;
-     steamCtx=steamFrame.getContext('2d');
+     const base=steamBase.getContext('2d',{willReadFrequently:true});base.drawImage(potionColor(overlay),0,0,1672,941);
+     steamFrame=document.createElement('canvas');steamFrame.width=1672;steamFrame.height=941;steamCtx=steamFrame.getContext('2d');
+     steamPatches=steamRegions.map(([x,y,w,h,phase])=>({x,y,w,h,phase,src:base.getImageData(x,y,w,h),dst:steamCtx.createImageData(w,h)}));
    }
    const g=steamCtx;g.clearRect(0,0,1672,941);g.drawImage(steamBase,0,0);
-   for(const [a,b,w,h,phase] of steamRegions){
-     g.save();g.beginPath();g.rect(a,b,w,h);g.clip();g.clearRect(a,b,w,h);
-     for(let j=0;j<h;j+=2){
-       const q=1-j/h,fade=Math.sin(Math.PI*q*.5);
-       const dx=fade*(3.4*Math.sin(t*1.6-j*.065+phase)+1.4*Math.sin(t*2.1+j*.035+phase));
-       g.globalAlpha=1-.10*fade*(.5+.5*Math.sin(t*1.9-j*.085+phase));
-       const sh=Math.min(2,h-j);
-       g.drawImage(steamBase,a,b+j,w,sh,a+dx,b+j,w,sh);
+   for(const {x,y,w,h,phase,src,dst} of steamPatches){
+     const p=src.data,d=dst.data;
+     for(let j=0;j<h;j++){
+       const q=1-j/(h-1),fade=q*q*(3-2*q),shift=fade*(2.5*Math.sin(t*1.15-j*.045+phase)+.8*Math.sin(t*1.6+j*.025+phase));
+       for(let i=0;i<w;i++){
+         const edge=Math.min(1,i/7,(w-1-i)/7),u=Math.max(0,Math.min(w-1,i-shift*edge)),l=Math.floor(u),f=u-l,k=(j*w+i)*4,k0=(j*w+l)*4,k1=(j*w+Math.min(w-1,l+1))*4;
+         const aa=p[k0+3]*(1-f),ab=p[k1+3]*f,alpha=aa+ab;
+         for(let c=0;c<3;c++)d[k+c]=alpha?(p[k0+c]*aa+p[k1+c]*ab)/alpha:0;
+         d[k+3]=alpha;
+       }
      }
-     g.restore();
+     g.putImageData(dst,x,y);
    }
    return steamFrame;
  }
