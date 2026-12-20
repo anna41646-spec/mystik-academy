@@ -229,7 +229,7 @@ function mountLivePotions(content){
  [names[1],names[2],names[0],'Кристал туману'].forEach(name=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(step>=3||claimed)return;if(name!==names[step]){status.textContent='Не той компонент. Перевір рецепт і спробуй ще раз.';return;}step++;render();};choices.append(b);});
  stir.onclick=()=>{if(step===3&&stirs<3){stirs++;render();}};
  q('[data-reset]').onclick=()=>{step=0;stirs=0;claimed=false;render();};
- claim.onclick=()=>{if(claimed||stirs!==3)return;claimed=true;const id='restoration_training_potion';const entry=player.inventory.find(e=>e.id===id);if(entry)entry.quantity++;else player.inventory.push({id,quantity:1});const first=!player.trainingPotionCompleted;player.trainingPotionCompleted=true;if(first)addXP(25);saveGame();render();status.textContent=first?'Зілля у сумці! +25 XP':'Зілля у сумці!';};
+ claim.onclick=()=>{if(claimed||stirs!==3)return;claimed=true;const id='restoration_training_potion';const entry=player.inventory.find(e=>e.id===id);if(entry)entry.quantity++;else player.inventory.push({id,quantity:1});const first=!player.trainingPotionCompleted;player.trainingPotionCompleted=true;const beforeXP=player.xp,beforeLevel=player.level;if(first)addXP(25);saveGame();render();const gained=first&&beforeLevel<GAME_DATA.maxLevel?25:0;status.textContent='Урок завершено! Зілля відновлення ×1 · +'+gained+' XP. Досвід: '+beforeXP+' → '+player.xp+' XP. Рівень: '+beforeLevel+' → '+player.level+(first?'':' (нагороду за перший урок уже отримано)');status.style.cssText='padding:16px;border:1px solid #aa905e;border-radius:10px;background:#243b30;line-height:1.6';};
  q('[data-close]').onclick=()=>{panel.remove();modal=null;dirty=true;};document.body.append(panel);render();
  }
  async function openIngredientBook(){
@@ -273,7 +273,7 @@ function mountLivePotions(content){
   prev.onclick=()=>{if(spread>0){spread--;render()}};next.onclick=()=>{if(spread<ingredientEntries.length){spread++;render()}};panel.querySelector('[data-index]').onclick=()=>{spread=0;render()};panel.querySelector('[data-close]').onclick=()=>{panel.remove();modal=null;dirty=true};document.body.append(panel);render();
  }
 
- const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;lookX=0;lookY=0;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderAurelion);bind('[data-campus]',renderCampus);bind('[data-profile]',renderProfile);bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
+ const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;lookX=0;lookY=0;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderAurelion);bind('[data-campus]',renderCampus);bind('[data-profile]',()=>renderProfile(()=>renderLocation('potions')));bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
 
  raf=requestAnimationFrame(paint);
 }
