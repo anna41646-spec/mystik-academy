@@ -1,8 +1,9 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-room-v0924.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./library-furniture-v0924.png'];
+const liveLibraryAssets = ['./library-room-v0924.png','./hero-idle-v0923.png','./library-furniture-v0924.png'];
 function mountLiveLibrary(content){
- const [bg,liveIdle,liveWalk,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
+ const [bg,liveIdle,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
+ const drawWalk=createAcademyWalk(liveIdle);
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
  const pieces=[{"poly": [[33, 397], [114, 397], [114, 601], [33, 601]], "dx": 0, "dy": 0, "foot": [37, 569, 109, 597]}, {"poly": [[232, 368], [435, 368], [435, 509], [232, 509]], "dx": 0, "dy": 0, "foot": [244, 463, 422, 504]}, {"poly": [[136, 524], [414, 524], [414, 712], [136, 712]], "dx": 0, "dy": 0, "foot": [149, 629, 401, 705]}, {"poly": [[505, 232], [745, 232], [745, 571], [505, 571]], "dx": 0, "dy": 0, "foot": [513, 517, 737, 564]}, {"poly": [[836, 526], [1096, 526], [1096, 716], [836, 716]], "dx": 0, "dy": 0, "foot": [848, 633, 1084, 710]}, {"poly": [[1121, 499], [1265, 499], [1265, 629], [1121, 629]], "dx": 0, "dy": 0, "foot": [1127, 588, 1258, 622]}];
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-book>Книга</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
@@ -12,7 +13,7 @@ function mountLiveLibrary(content){
  const ui=document.createElement("style");ui.textContent=`.live-library .live-tools{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;left:8px!important;right:8px!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;z-index:5!important}.live-library .live-tools button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-actions{position:absolute!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;max-width:65%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:4px!important;z-index:5!important}.live-library .live-actions button{font-size:clamp(11px,3vw,16px)!important;padding:7px!important}.live-library .live-joystick{position:absolute!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:clamp(72px,22vw,110px)!important;height:clamp(72px,22vw,110px)!important;z-index:5!important;touch-action:none!important}`;host.append(ui);
  const c=host.querySelector('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';const ctx=c.getContext('2d'),loading=host.querySelector('.live-loading');
  function heroScale(groundY){const t=Math.max(0,Math.min(1,(groundY-.47)/.49));return .154+.080*t;}
- let x=.50,y=.87,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=0,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
+ let x=.50,y=.87,tx=x,ty=y,dir=0,follow=false,z=1,ox=0,oy=0,W=1,H=1,s=1,prev=0,walk=.25,idle=0,wasMoving=false,joy=[0,0],joyId=null,drag=null,pinch=null,raf=0,dirty=true;
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
@@ -113,20 +114,26 @@ function mountLiveLibrary(content){
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  let disposed=false;
- function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,liveWalk,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
- for(const img of [bg,liveIdle,liveWalk,overlay])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити бібліотеку. Поверніться та спробуйте ще раз.';};
+ for(const img of [bg,liveIdle,overlay])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити бібліотеку. Поверніться та спробуйте ще раз.';};
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||modal)return;
  if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
  if(n>.001){let speed=.12305*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){let dx=(x-oldX)*1.7778,dy=y-oldY,angle=Math.atan2(dx,dy)*4/Math.PI;
 if(Math.abs((angle-dir+20)%8-4)>.57)dir=(Math.round(angle)+8)%8;
-walk+=Math.hypot(dx,dy)*24/(heroScale(y)/240*(140*Math.abs(Math.sin(dir*Math.PI/4))**2+68*Math.cos(dir*Math.PI/4)**2));dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
+walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
- if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();let cols=moving?16:12,k=moving?Math.floor(walk)%24:Math.floor(idle)%12;
-ctx.drawImage(moving?liveWalk:liveIdle,(dir*(moving?24:12)+k)%cols*192,Math.floor((dir*(moving?24:12)+k)/cols)*304,192,304,px-w/2,py-h*268/304,w,h);
+ if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
+ if(moving){
+   drawWalk(ctx,dir,walk,px,py,h/304);
+ }else{
+   const sx=Math.floor(idle)%12*192,sy=dir*304;
+   const anchor=268;
+   ctx.drawImage(liveIdle,sx,sy,192,304,px-w/2,py-h*anchor/304,w,h);
+ }
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){

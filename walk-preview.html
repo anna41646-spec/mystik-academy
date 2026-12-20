@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Хода героїні · Ignarion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1917;color:#f7e6be;text-align:center;font:17px Georgia,serif}
+main{width:min(94vw,440px);margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 0}
+h1{font-size:25px;margin:6px}canvas{height:min(49svh,440px);width:100%;object-fit:contain;background:radial-gradient(ellipse,#745744,#231f1c 76%);border:1px solid #816441;border-radius:20px;margin:10px auto}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}button,a{background:#213931;border:1px solid #886d42;color:inherit;border-radius:12px;padding:10px;font:inherit;min-height:44px;touch-action:manipulation}button[aria-pressed=true]{color:#162722;background:#e4c78c}
+nav button{font-size:24px}#stop{font-size:16px}footer{display:flex;gap:8px;margin-top:12px}footer>*{flex:1}
+</style>
+<main><h1>Хода героїні</h1><canvas width="480" height="600" aria-label="Героїня у вибраному напрямку"></canvas>
+<nav></nav><footer><button id="slow" aria-pressed="false">Уповільнити</button><a href="./?v=0936">До гри</a></footer></main>
+<script src="./academy-walk.js?v=0936"></script>
+<script>
+const im=new Image(),g=document.querySelector('canvas').getContext('2d'),nav=document.querySelector('nav'),slow=document.querySelector('#slow');
+let dir=2,paused=false,cycle=.25,last=0;
+function refresh(){for(const b of nav.children)b.setAttribute('aria-pressed',String(+b.value===dir||(+b.value===-1&&paused)))}
+for(const i of [5,4,3,6,-1,2,7,0,1]){
+ const b=document.createElement('button');b.value=i;b.textContent=i<0?'Пауза':'↓↘→↗↑↖←↙'[i];if(i<0)b.id='stop';
+ b.onclick=()=>{if(i<0){paused=!paused;b.textContent=paused?'Далі':'Пауза'}else dir=i;refresh()};nav.append(b)
+}
+refresh();slow.onclick=()=>slow.setAttribute('aria-pressed',String(slow.getAttribute('aria-pressed')!=='true'));
+im.onload=()=>{const draw=createAcademyWalk(im);
+function tick(t){const dt=Math.min(.04,(t-last)/1000);last=t;
+if(!paused)cycle+=dt*(slow.getAttribute('aria-pressed')==='true' ? .5 : 1)*.12305*1.07*240/(.20*(120+24*Math.sin(dir*Math.PI/4)**2));
+g.clearRect(0,0,480,600);g.fillStyle='#100b0988';g.beginPath();g.ellipse(240,535,86,10,0,0,Math.PI*2);g.fill();draw(g,dir,cycle,240,535,2);requestAnimationFrame(tick)}
+requestAnimationFrame(tick)};
+im.src='./hero-idle-v0923.png';
+</script></html>
