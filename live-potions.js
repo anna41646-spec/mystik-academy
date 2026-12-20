@@ -1,7 +1,21 @@
 function mountLivePotions(content){
  const [bg,liveIdle,liveWalk,overlay]=['./potions-room.png','./hero-idle-v0923.png','./hero-walk-v0923.png','./potions-furniture.png'].map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
- // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
- const pieces=[{box:[190,508,630,890],foot:[[200,648],[318,616],[624,719],[624,824],[514,882],[206,766]],depth:[[200,766],[514,882],[624,824]]},{box:[1068,540,1530,900],foot:[[1078,714],[1398,617],[1515,648],[1515,768],[1158,890],[1078,850]],depth:[[1078,850],[1158,890],[1515,768]]},{box:[344,320,650,565],foot:[[350,465],[393,480],[465,438],[545,405],[635,390],[635,447],[555,465],[478,500],[397,562],[350,532]],depth:[[350,532],[397,562],[478,500],[555,465],[635,447]]},{box:[1110,330,1440,553],foot:[[1118,378],[1200,389],[1265,420],[1308,455],[1427,450],[1427,522],[1310,550],[1260,500],[1200,465],[1118,440]],depth:[[1118,440],[1200,465],[1260,500],[1310,550],[1427,522]]},{box:[730,160,1008,620],foot:[[740,550],[775,511],[962,511],[998,556],[974,594],[873,617],[775,598]],depth:[[740,550],[775,598],[873,617],[974,594],[998,556]]}];
+ // Shared borders run through transparent gaps in the 1672 x 941 artwork.
+ // Each pixel belongs to one station, including the wisps above the front pots.
+ const leftGap=[[0,492],[338,492],[347,549],[385,553],[414,576],[432,562],[465,522],[493,505],[525,498],[685,490]];
+ const rightGap=[[1040,497],[1240,509],[1275,525],[1308,566],[1340,555],[1390,545],[1445,536],[1672,534]];
+ const pieces=[
+  {mask:[...leftGap,[685,941],[0,941]],
+   foot:[[200,648],[318,616],[624,719],[624,824],[514,882],[206,766]],depth:[[200,766],[514,882],[624,824]]},
+  {mask:[...rightGap,[1672,941],[1040,941]],
+   foot:[[1078,714],[1398,617],[1515,648],[1515,768],[1158,890],[1078,850]],depth:[[1078,850],[1158,890],[1515,768]]},
+  {mask:[[0,0],[685,0],...leftGap.slice().reverse()],
+   foot:[[350,465],[393,458],[465,438],[545,417],[643,401],[643,446],[555,472],[480,506],[415,564],[350,534]],depth:[[350,534],[415,564],[480,506],[555,472],[643,446]]},
+  {mask:[[1040,0],[1672,0],...rightGap.slice().reverse()],
+   foot:[[1118,398],[1200,415],[1265,438],[1310,459],[1432,472],[1432,524],[1310,554],[1260,494],[1200,463],[1118,442]],depth:[[1118,442],[1200,463],[1260,494],[1310,554],[1432,524]]},
+  {mask:[[685,0],[1040,0],[1040,941],[685,941]],
+   foot:[[740,550],[775,511],[962,511],[998,556],[974,594],[873,617],[775,598]],depth:[[740,550],[775,598],[873,617],[974,594],[998,556]]}
+ ];
 
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна кабінета"></canvas><div class="live-loading">Завантаження кабінети…</div><div class="live-tools"><strong>Зіллєваріння</strong><button data-camera>Камера: слідування</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Авреліон</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
  host.style.touchAction="none"; host.style.zIndex="100";
@@ -14,12 +28,12 @@ function mountLivePotions(content){
  // Conservative walkable corridor, traced from the visible floor and inset from obstacles.
  // Footprint polygons in original image pixel coordinates (1648 x 928).
  const norm=p=>p.map(([a,b])=>[a/1648,b/928]);
- const floor=[[0,649],[154,568],[213,485],[253,442],[302,438],[357,430],[446,363],[609,327],[852,320],[1075,324],[1319,369],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
+ const floor=[[0,649],[154,568],[213,485],[253,442],[302,438],[357,430],[446,394],[609,354],[852,328],[1075,342],[1190,363],[1319,393],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
  const obstacles=[...pieces.map(p=>p.foot),[[260,805],[294,791],[345,809],[343,848],[264,852]],[[1370,805],[1414,789],[1459,811],[1459,850],[1370,852]]].map(p=>p.map(([a,b])=>[a/1672,b/941]));
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
  let route=[],lookX=0,lookY=0;
  function navigate(a,b){
- const nx=100,ny=56, nodes=[], index=(i,j)=>j*nx+i;
+ const nx=168,ny=94, nodes=[], index=(i,j)=>j*nx+i;
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)nodes.push({a:(i+.5)/nx,b:(j+.5)/ny,ok:valid((i+.5)/nx,(j+.5)/ny)});
  const nearest=(a,b)=>{let best=-1,d=Infinity;nodes.forEach((p,i)=>{if(p.ok){let q=Math.hypot((p.a-a)*1.777,p.b-b);if(q<d){d=q;best=i}}});return best};
  const start=nearest(x,y),goal=nearest(a,b);if(start<0||goal<0)return;
@@ -58,8 +72,19 @@ const im=moving?liveWalk:liveIdle,frame=dir*(moving?24:12)+k,sx=frame%cols*192,s
  function groundAnchor(im,sx,sy){const key=im.src+':'+sx+':'+sy;if(groundCache.has(key))return groundCache.get(key);let bottom=278;try{sg.clearRect(0,0,192,304);sg.drawImage(im,sx,sy,192,304,0,0,192,304);const a=sg.getImageData(0,0,192,304).data;outer:for(let j=303;j>=200;j--){let count=0;for(let i=40;i<152;i++)if(a[(j*192+i)*4+3]>160&&++count>=4){bottom=j+1;break outer;}}}catch{}groundCache.set(key,bottom);return bottom;}
  function depthAt(p,u){const a=u*1672,pts=p.depth;for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];if(a>=x0&&a<=x1)return (y0+(y1-y0)*(a-x0)/(x1-x0))/941;}return (a<pts[0][0]?pts[0][1]:pts[pts.length-1][1])/941;}
  function drawFurniture(front,bw,bh){
- const ordered=[...pieces].sort((a,b)=>depthAt(a,x)-depthAt(b,x));
- for(const p of ordered){const rear=p===pieces[2]||p===pieces[3];const threshold=depthAt(p,x);if((y<threshold-(rear?.012:0))!==front)continue;const [l,t,r,b]=p.box;ctx.save();ctx.beginPath();ctx.rect(ox+l/1672*bw,oy+t/941*bh,(r-l)/1672*bw,(b-t)/941*bh);ctx.clip();ctx.drawImage(overlay,ox,oy,bw,bh);ctx.restore();}
+ // Compare the feet with the local front edge. Clip once per pass.
+ ctx.save();
+ ctx.beginPath();
+ for(const p of pieces){
+   if((y<depthAt(p,x))!==front)continue;
+   const pts=p.mask;
+   ctx.moveTo(ox+pts[0][0]/1672*bw,oy+pts[0][1]/941*bh);
+   for(let i=1;i<pts.length;i++)ctx.lineTo(ox+pts[i][0]/1672*bw,oy+pts[i][1]/941*bh);
+   ctx.closePath();
+ }
+ ctx.clip();
+ ctx.drawImage(overlay,ox,oy,bw,bh);
+ ctx.restore();
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
