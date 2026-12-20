@@ -101,21 +101,12 @@ function mountLiveLibrary(content){
 
  function inspect(o){pending=null;tx=x;ty=y;if(modal)return;if(o.src){openShelf(o);return;}player.discoveredSecrets=player.discoveredSecrets||[];const fresh=!player.discoveredSecrets.includes(o.id);if(fresh){player.discoveredSecrets.push(o.id);addXP(o.xp);saveGame();}modal=document.createElement('div');modal.style.cssText='position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:#10131bc9;padding:16px';const panel=document.createElement('article');panel.style.cssText='max-width:460px;max-height:85%;overflow:auto;background:#29241e;color:#f2e3c4;border:1px solid #b69a62;border-radius:12px;padding:22px;box-shadow:0 12px 50px #0008';const title=document.createElement('h2');title.textContent=o.name;const body=document.createElement('p');body.textContent=o.body;const reward=document.createElement('p');reward.textContent=fresh?`Відкриття: +${o.xp} XP`:'Вже досліджено';const close=document.createElement('button');close.textContent='Закрити';close.onclick=()=>{modal.remove();modal=null;};panel.append(title,body,reward,close);modal.append(panel);host.append(modal);close.focus();}
  function approach(o){if(modal)return;if(o.src){inspect(o);return;}inspect(o);}
- const sunlight={brightness:.60,strength:0,length:.03,blur:.74,width:.37,warmth:.46};
  function effects(t,bw,bh){
  const poly=outlines[shelves.indexOf(selected)];if(!poly)return;
- const xs=poly.map(p=>ox+p[0]*bw),ys=poly.map(p=>oy+p[1]*bh);
- const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
- ctx.save();ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(xs[i],ys[i]):ctx.moveTo(xs[i],ys[i]));ctx.closePath();ctx.clip();
- ctx.translate(x+w/2,y+h/2);ctx.scale(w/2,h/2);
- const light=ctx.createRadialGradient(0,0,0,0,0,1),k=sunlight.warmth;
- // Sun.html at zero ray strength, feather the outer glow to transparent.
- for(let i=0;i<=48;i++){
- const u=i/48,r=150*u,q=r*r,p=sunlight.brightness*(2.5*Math.exp(-q/1250)+.62*Math.exp(-q/7800)+.09*Math.exp(-q/23000));
- const rgb=[1.65,1.3-.76*k,1.15-1.02*k].map(v=>Math.round(255*(1-Math.exp(-p*v))));
- light.addColorStop(u,'rgba('+rgb.join(',')+','+Math.min(1,(1-u)*4)+')')
- }
- ctx.globalCompositeOperation='screen';ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ ctx.save();ctx.beginPath();
+ poly.forEach(([u,v],i)=>i?ctx.lineTo(ox+u*bw,oy+v*bh):ctx.moveTo(ox+u*bw,oy+v*bh));
+ ctx.closePath();ctx.clip();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.16;
+ ctx.drawImage(bg,ox,oy,bw,bh);ctx.restore();
  }
  function geometry(){let r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,3),nw=Math.max(1,Math.round(r.width*d)),nh=Math.max(1,Math.round(r.height*d));if(c.width!==nw||c.height!==nh){c.width=nw;c.height=nh;dirty=true}W=nw;H=nh;s=Math.max(W/(bg.naturalWidth||1672),H/(bg.naturalHeight||941))*z;return [(bg.naturalWidth||1672)*s,(bg.naturalHeight||941)*s]}
  function limit(bw,bh){ox=bw<=W?(W-bw)/2:Math.min(0,Math.max(W-bw,ox));oy=bh<=H?(H-bh)/2:Math.min(0,Math.max(H-bh,oy))}
