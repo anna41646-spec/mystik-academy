@@ -294,7 +294,8 @@ const GAME_DATA = {
 
   ],
 
-  items: {\n    restoration_training_potion: {name: 'Навчальне зілля відновлення', category: 'potion', rarity: 'common', sellable: false},
+  items: {
+    restoration_training_potion: {name: 'Навчальне зілля відновлення', category: 'potion', rarity: 'common', sellable: false},
 
     compass: {
       name: "Кришталевий компас",
