@@ -722,7 +722,8 @@ function renderInventory() {
 function renderProfile(returnTo) {
 
   const content = clearContent("Мій персонаж");
-  addButton(content, "← Назад", typeof returnTo === "function" ? returnTo : () => player.location && GAME_DATA.locations.some(l=>l.id===player.location) ? renderLocation(player.location) : renderAurelion());
+  const back = addButton(content, "← Назад до приміщення", typeof returnTo === "function" ? returnTo : () => player.location && GAME_DATA.locations.some(l=>l.id===player.location) ? renderLocation(player.location) : renderAurelion());
+  back.style.cssText="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;margin:12px auto 20px!important;padding:14px 22px!important;background:#30483a!important;color:#f1dfb8!important;border:1px solid #aa905e!important;border-radius:8px!important;z-index:10!important;";
 
   const faculty = GAME_DATA.faculties.find(
     f => f.id === player.faculty
