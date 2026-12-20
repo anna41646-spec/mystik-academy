@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.49";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.50";
 
 const GAME_FILES = [
   "./",
@@ -15,7 +15,7 @@ const GAME_FILES = [
   "./academy-walk.js?v=0936",
   "./live-library.js?v=0941",
   "./manifest.json",
-  "./live-potions.js?v=0949",
+  "./live-potions.js?v=0950",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",
   "./library-furniture-v0924.png"
@@ -28,7 +28,8 @@ self.addEventListener("install", event => {
     caches.open(CACHE_NAME)
       .then(cache => {
 
-        return cache.addAll(GAME_FILES.map(path => new Request(path, {cache: "reload"})));
+        return cache.addAll(GAME_FILES.map(path => new Request(path, {cache: "reload"})))
+          .then(() => Promise.allSettled(["./potions-room.png","./potions-furniture.png"].map(path => cache.add(new Request(path,{cache:"reload"})))));
 
       })
       .then(() => self.skipWaiting())
