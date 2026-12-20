@@ -53,14 +53,39 @@ function mountLivePotions(content){
  function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,liveWalk,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  for(const img of [bg,liveIdle,liveWalk,overlay])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити кабінет. Поверніться та спробуйте ще раз.';};
+ const walkSpeed=.12305*1.07;
+ let turnCandidate=-1,turnTime=0,walkHold=0;
+ function face(dx,dy,dt){
+   const angle=Math.atan2(dx,dy)*4/Math.PI;
+   const candidate=(Math.round(angle)+8)%8;
+   if(Math.abs((angle-dir+20)%8-4)<.67){turnTime=0;turnCandidate=-1;return;}
+   if(candidate!==turnCandidate){turnCandidate=candidate;turnTime=0;}
+   turnTime+=dt;
+   if(!wasMoving||turnTime>=.052){dir=candidate;turnTime=0;}
+ }
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||modal)return;
  if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
- if(n>.001){let speed=.12305*dt*(manual?Math.min(n,1):1),step=manual?speed:Math.min(speed,n),oldX=x,oldY=y;[x,y]=clampPos(x+a/n*step,y+b/n*step);moving=Math.hypot(x-oldX,y-oldY)>.00001;if(moving){let dx=(x-oldX)*1.7778,dy=y-oldY,angle=Math.atan2(dx,dy)*4/Math.PI;
-if(Math.abs((angle-dir+20)%8-4)>.57)dir=(Math.round(angle)+8)%8;
-walk+=Math.hypot(dx,dy)*24/(heroScale(y)*.46);dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
- 
- let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch){ox=W*.5-x*bw;oy=H*.56-y*bh;dirty=true}limit(bw,bh);
+ if(n>.001 && dt>0){
+   const speed=walkSpeed*dt*(manual?Math.min(n,1):1);
+   const step=manual?speed:Math.min(speed,n);
+   const [u,v]=clampPos(x+a/n*step,y+b/n*step);
+   const dx=(u-x)*1.7778,dy=v-y,travel=Math.hypot(dx,dy);
+   // Ignore tiny sideways slips when pushing straight into a bench.
+   if(travel>(manual?step*.14:1e-8)){
+     x=u;y=v;
+     // A blocked axis must not turn a steady joystick into alternating headings.
+     face(manual?a*1.7778:dx,manual?b:dy,dt);
+     walk+=travel*24/(heroScale(y)*.46);
+     moving=true;dirty=true;
+   }else if(!manual){tx=x;ty=y;route=[]}
+   if(manual){tx=x;ty=y}
+ }
+ // Bridge a missed step at an obstacle without advancing the walk in place.
+ walkHold=moving ? .075:Math.max(0,walkHold-dt);
+ if(!moving&&manual&&walkHold>0)moving=true;
+ if(!moving){turnTime=0;turnCandidate=-1;}
+ let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if(follow&&!pinch){const ease=1-Math.exp(-dt/.065);ox+=(W*.5-x*bw-ox)*ease;oy+=(H*.56-y*bh-oy)*ease;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!liveWalk.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();let cols=moving?16:12,k=moving?Math.floor(walk)%24:Math.floor(idle)%12;
 const im=moving?liveWalk:liveIdle,frame=dir*(moving?24:12)+k,sx=frame%cols*192,sy=Math.floor(frame/cols)*304;
