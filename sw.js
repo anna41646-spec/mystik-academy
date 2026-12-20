@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.20";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.21";
 
 const GAME_FILES = [
   "./",
@@ -12,12 +12,12 @@ const GAME_FILES = [
   "./game.js?v=082",
   "./campus-v05.jpg",
   "./library.svg",
-  "./live-library.js?v=0920",
+  "./live-library.js?v=0921",
   "./manifest.json",
-  "./library-room-v0920.png",
-  "./hero-idle-v0920.png",
-  "./hero-walk-v0920.png",
-  "./library-furniture-v0920.png"
+  "./library-room-v0921.png",
+  "./hero-idle-v0921.png",
+  "./hero-walk-v0921.png",
+  "./library-furniture-v0921.png"
 ];
 
 self.addEventListener("install", event => {
@@ -79,7 +79,7 @@ self.addEventListener("fetch", event => {
   event.respondWith(
 
     (async () => {
-      if (/shelf-[1-6]\.webp$/.test(url.pathname) || ["live-library-hd.png", "hero-idle-v0920.png", "hero-walk-v0920.png"].includes(url.pathname.split("/").pop())) {
+      if (/shelf-[1-6]\.webp$/.test(url.pathname) || ["live-library-hd.png", "hero-idle-v0921.png", "hero-walk-v0921.png"].includes(url.pathname.split("/").pop())) {
         const cached = await (await caches.open(CACHE_NAME)).match(request);
         if (cached) return cached;
       }
