@@ -1,4 +1,5 @@
 function mountLivePotions(content){
+ const potionColorCache=new WeakMap();function potionColor(im){if(potionColorCache.has(im))return potionColorCache.get(im);if(!im.complete||!im.naturalWidth)return im;try{const a=document.createElement('canvas'),ratio=Math.min(1,2048/Math.max(im.naturalWidth,im.naturalHeight));a.width=Math.max(1,Math.round(im.naturalWidth*ratio));a.height=Math.max(1,Math.round(im.naturalHeight*ratio));const g=a.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,a.width,a.height);const d=g.getImageData(0,0,a.width,a.height),p=d.data;for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;let r=p[i],g=p[i+1],b=p[i+2],y=.213*r+.715*g+.072*b;r=y+.85*(r-y);g=y+.85*(g-y);b=y+.85*(b-y);p[i]=.97572*r+.03076*g+.00756*b;p[i+1]=.01396*r+.98744*g+.00672*b;p[i+2]=.01088*r+.02136*g+.96524*b;}g.putImageData(d,0,0);potionColorCache.set(im,a);return a;}catch(e){potionColorCache.set(im,im);return im;}}
  const [bg,liveIdle,overlay]=['./potions-room.png','./hero-idle-v0923.png','./potions-furniture.png'].map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
  const drawWalk=createAcademyWalk(liveIdle);
  // Shared borders run through transparent gaps in the 1672 x 941 artwork.
@@ -88,7 +89,7 @@ function mountLivePotions(content){
  if(!moving){turnTime=0;turnCandidate=-1;}
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if(follow&&!pinch){const ease=1-Math.exp(-dt/.065);ox+=(W*.5-x*bw-ox)*ease;oy+=(H*.56-y*bh-oy)*ease;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(bg,ox,oy,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
    drawWalk(ctx,dir,walk,px,py,h/304);
  }else{
@@ -113,7 +114,7 @@ function mountLivePotions(content){
    ctx.closePath();
  }
  ctx.clip();
- ctx.drawImage(overlay,ox,oy,bw,bh);
+ ctx.drawImage(potionColor(overlay),ox,oy,bw,bh);
  ctx.restore();
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
