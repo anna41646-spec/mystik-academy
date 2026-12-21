@@ -295,6 +295,8 @@ const GAME_DATA = {
   ],
 
   items: {
+    training_mist:{name:'Кристал туману',category:'ingredient',sellable:false},
+    magic_energy_potion:{name:'Зілля магічної енергії',category:'potion',sellable:false},
     training_dew: {name:'Кришталева роса (навчальна)',category:'ingredient',sellable:false},
     training_flower: {name:'Місячна квітка (навчальна)',category:'ingredient',sellable:false},
     training_essence: {name:'Світла есенція (навчальна)',category:'ingredient',sellable:false},
