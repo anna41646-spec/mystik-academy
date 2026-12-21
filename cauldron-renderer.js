@@ -39,8 +39,8 @@ window.mountIgnarionCauldron=function(pot,getState){
  g.restore();
  if(splashSheet.complete&&splashSheet.naturalWidth){
  const cw=splashSheet.naturalWidth/4,ch=splashSheet.naturalHeight/4;
- for(const p of impacts){const frame=Math.min(15,Math.floor((visualTime-p.t)/60));const size=230;
- g.save();g.globalAlpha=.78;g.drawImage(splashSheet,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,(p.x-size/2)*k,(p.y-size/2)*k,size*k,size*k);g.restore();}
+ for(const p of impacts){const frame=Math.min(15,Math.floor((visualTime-p.t)/60));const size=330;
+ g.save();g.globalAlpha=.96;g.drawImage(splashSheet,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,(p.x-size/2)*k,(p.y-size/2)*k,size*k,size*k);g.restore();}
  }
  if(moving){g.save();g.translate(pointer.x*k,pointer.y*k);g.rotate(-.30);g.beginPath();g.rect(-100*k,-420*k,200*k,365*k);g.clip();draw('004-ladle',-55,-365,110,400);g.restore();}
  draw('003-aligned-front',0,0,1254,1254);
