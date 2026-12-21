@@ -218,6 +218,7 @@
       card = q("article"),
       heat = q("#heat");
     q("#intro button").onclick = close;
+    const icons = Array.from(Object.values(kinds), ([name]) => { const i = new Image(); i.src = "./"+name+".webp"; return i.decode().catch(()=>{}); });
     const styled = new Promise((resolve, reject) => {
       const css = document.createElement("link");
       css.rel = "stylesheet";
@@ -364,6 +365,20 @@
         () => restart(magic() ? "health" : "magic"),
         !magic() && lock,
       );
+      button("Практикум · 10 рівнів", () => {
+        const panel = document.createElement("iframe");
+        panel.title = "Алхімічний практикум";
+        panel.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:none;background:#102822;z-index:200";
+        panel.src = "./lab/index.html";
+        const back = (event) => {
+          if (event.source !== panel.contentWindow || event.data !== "lab-close") return;
+          window.removeEventListener("message",back);
+          panel.remove();
+          hide();
+        };
+        window.addEventListener("message",back,{signal:abort.signal});
+        root.append(panel);
+      });
       button(audio.on ? "Вимкнути звуки" : "Увімкнути звуки", () => {
         audio.toggle();
         book();
@@ -1010,7 +1025,7 @@
     host.oncontextmenu = (e) => e.preventDefault();
     build();
     render();
-    Promise.all([styled, art.ready])
+    Promise.all([styled, art.ready, ...icons])
       .then(() => {
         if (closed) return;
         ready = true;

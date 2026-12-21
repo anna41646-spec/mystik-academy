@@ -31,6 +31,24 @@
     }
     return jobs.get(id);
   }
+  // Clean negligible matte noise only in decoded frames. Never rewrite the atlas.
+  let foam;
+  function prepareFoam() {
+    if (!foam) foam = load("005").then(() => Array.from({length:16}, (_, i) => {
+      const img = assets["005-" + String(i).padStart(2,"0")];
+      if (img.naturalWidth !== 320 || img.naturalHeight !== 320) throw Error("005");
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 320;
+      const ctx = tile.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const pixels = ctx.getImageData(0,0,320,320);
+      for (let j=3; j<pixels.data.length; j+=4)
+        if (pixels.data[j] <= 4) pixels.data[j]=0;
+      ctx.putImageData(pixels,0,0);
+      return tile;
+    })).catch(() => { foam = null; return null; });
+    return foam;
+  }
   window.mountIgnarionCauldron = function (canvas, state) {
     const g = canvas.getContext("2d"),
       size = navigator.hardwareConcurrency <= 2 ? 560 : 760;
@@ -274,7 +292,22 @@
       period: 840 + ((i * 237) % 810),
       sz: 13 + ((i * 7) % 13),
     }));
+    let frames;
     function boil(h, rolling) {
+      if (!h) return;
+      if (frames && rolling && !reduced.matches) {
+        g.save();
+        g.globalCompositeOperation = "screen";
+        for (let j=0;j<3;j++) {
+          const u = (boilTime/1950+j*.37)%1;
+          const a = j*2.094 + spin*.45 + t*.00014;
+          const size = 125 + 55*rolling;
+          g.globalAlpha = .67*clamp(3*rolling-j)*Math.sin(Math.PI*u);
+          g.drawImage(frames[Math.floor(16*u)],627+170*Math.cos(a)-size*.5,
+            504+96*Math.sin(a)-size*.71,size,size);
+        }
+        g.restore();
+      }
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i],
           power = clamp(Math.min(29, h * 41) + rolling * 19 - ((i * 13) % 48));
@@ -284,8 +317,8 @@
           r =
             b.sz * (1 + 0.27 * rolling) * (0.36 + 0.86 * u) * (1 + burst * 0.8);
         const x =
-            627 + 320 * b.r * Math.cos(b.a + spin * 0.6) + 5 * Math.sin(5 * u),
-          y = 504 + 210 * b.r * Math.sin(b.a + spin * 0.6) - 7 * u;
+            627 + 320 * b.r * Math.cos(b.a + spin * (0.76 - 0.32*b.r)) + 5 * Math.sin(5 * u),
+          y = 504 + 210 * b.r * Math.sin(b.a + spin * (0.76 - 0.32*b.r)) - 7 * u;
         g.save();
         g.translate(x, y);
         g.scale(1, 0.8 - 0.32 * burst);
@@ -438,7 +471,7 @@
       g.globalAlpha = 1;
       spoon(true);
       ripples();
-      boil(hot * (s.done ? flame : 1), rolling);
+      boil(hot * flame, rolling * flame);
       finishWave();
       for (const p of impacts) {
         const age = t - p.t,
@@ -480,6 +513,7 @@
     ).then(() => {
       if (!alive) return;
       frame(performance.now());
+      if (!reduced.matches) prepareFoam().then(list => { if (alive) frames=list; });
       Promise.all(["006", "008"].map(load)).catch(() => {
         if (alive) state().warn?.();
       });
