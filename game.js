@@ -711,20 +711,21 @@ function renderInventory() {
       "h3"
     );
 
-    if(entry.id==='restoration_training_potion'){
+    if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
+      const stat=entry.id==='magic_energy_potion'?'magic':'health',statName=stat==='magic'?'магії':'здоров’я';
       const [grade,power]=potionGrade(Number.isFinite(entry.quality)?entry.quality:60);
-      addText(content,grade+' · Відновлює до '+power+'% здоров’я');
+      addText(content,grade+' · Відновлює до '+power+'% '+statName);
       if(!Number.isFinite(entry.quality))addText(content,'Старе навчальне зілля: базова дія.');
       const b=addButton(content,power?'Випити зілля':'Викинути зіпсоване зілля',()=>{
-        if(power&&player.health>=100)return;
+        if(power&&player[stat]>=100)return;
         if(!player.inventory.includes(entry)||entry.quantity<=0)return;
-        const before=player.health;
-        if(power)player.health=Math.min(100,player.health+power);
+        const before=player[stat];
+        if(power)player[stat]=Math.min(100,player[stat]+power);
         entry.quantity--;if(!entry.quantity)player.inventory.splice(player.inventory.indexOf(entry),1);
         saveGame();updateHeader();renderInventory();
-        if(power)alert('Відновлено здоров’я: '+(player.health-before)+'%');
+        if(power)alert('Відновлено '+statName+': '+(player[stat]-before)+'%');
       });
-      if(power&&player.health>=100){b.disabled=true;addText(content,'Здоров’я вже повне.');}
+      if(power&&player[stat]>=100){b.disabled=true;addText(content,'Запас '+statName+' вже повний.');}
     }
     addText(
       content,
