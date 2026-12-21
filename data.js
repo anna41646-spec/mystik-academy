@@ -295,6 +295,10 @@ const GAME_DATA = {
   ],
 
   items: {
+    training_dew: {name:'Кришталева роса (навчальна)',category:'ingredient',sellable:false},
+    training_flower: {name:'Місячна квітка (навчальна)',category:'ingredient',sellable:false},
+    training_essence: {name:'Світла есенція (навчальна)',category:'ingredient',sellable:false},
+    training_vial: {name:'Порожній навчальний флакон',category:'equipment',sellable:false},
     restoration_training_potion: {name: 'Навчальне зілля відновлення', category: 'potion', rarity: 'common', sellable: false},
 
     compass: {
