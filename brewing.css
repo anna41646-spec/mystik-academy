@@ -481,3 +481,43 @@ article button {
   transform-origin: top;
   z-index: 3;
 }
+#tip {
+  font-size: clamp(16px, 4.4vw, 19px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+#steps {
+  font-size: 15px;
+  color: #edcf99;
+}
+#tray button.needed:before {
+  border: 2px solid #ffdc93;
+  box-shadow:
+    0 0 17px #eebb6370,
+    inset 0 0 18px #fbcb8278;
+  animation: indicate 2.4s ease-in-out infinite alternate;
+}
+#tray .needed small {
+  color: #ffe6ad;
+  font-weight: bold;
+}
+#tray .needed img {
+  transform: scale(1.09);
+}
+@keyframes indicate {
+  to {
+    box-shadow:
+      0 0 9px #eebb6350,
+      inset 0 0 8px #fbcb8250;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tray button.needed:before {
+    animation: none;
+  }
+}
+@media (max-height: 460px) {
+  #tip {
+    font-size: 15px;
+  }
+}

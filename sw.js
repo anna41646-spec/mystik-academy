@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.80";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.81";
 
 const GAME_FILES = [
   "./",
@@ -15,8 +15,8 @@ const GAME_FILES = [
   "./academy-walk.js?v=0936",
   "./live-library.js?v=0956",
   "./manifest.json",
-  "./live-potions.js?v=0980",
-  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=0980","./brewing.js?v=0980","./brewing.css?v=0980",
+  "./live-potions.js?v=0981",
+  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=0981","./brewing.js?v=0981","./brewing.css?v=0981",
   "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",

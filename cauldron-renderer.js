@@ -54,6 +54,122 @@
       speed = 0,
       drag = 0,
       tilt = 0;
+    let flame = state().done ? 0 : 1,
+      wake = [],
+      lastWake = -100,
+      lastSurface = -100,
+      pixels;
+    // Warp the approved texture in liquid-plane coordinates. Precompute radial
+    // bins once, then use a shared angle for each annulus and bilinear sampling.
+    const N = size > 600 ? 300 : 226,
+      R = N / 2,
+      surface = document.createElement("canvas");
+    surface.width = surface.height = N;
+    const ctx = surface.getContext("2d", { willReadFrequently: true }),
+      out = ctx.createImageData(N, N);
+    const bins = new Uint16Array(N * N),
+      cs = new Float32Array(512),
+      sn = new Float32Array(512),
+      depth = new Float32Array(512),
+      depression = new Float32Array(512),
+      lighting = new Float32Array(512);
+    for (let i = 0; i < bins.length; i++)
+      bins[i] = Math.round(
+        (384 * Math.hypot((i % N) + 0.5 - R, Math.floor(i / N) + 0.5 - R)) / R,
+      );
+    function water(h, swirl, time) {
+      if (!pixels) {
+        ctx.drawImage(assets["002-liquid"], 0, 0, N, N);
+        pixels = ctx.getImageData(0, 0, N, N).data;
+      }
+      if (t - lastSurface > (swirl > 0.03 ? 14 : 32)) {
+        lastSurface = t;
+        const dst = out.data,
+          turn = speed * 0.55;
+        for (let i = 0; i <= 400; i++) {
+          const r = i / 384,
+            fall = Math.exp(-r * r * 5),
+            th =
+              spin * 0.28 +
+              turn * (fall + 0.36 * (1 - r)) +
+              0.024 * Math.sin(time * 0.6 + r * 4);
+          const lens =
+            0.91 * (1 + swirl * (0.4 * Math.exp(-r * r * 23) - 0.055 * fall));
+          cs[i] = Math.cos(th) * lens;
+          sn[i] = Math.sin(th) * lens;
+          depression[i] = swirl * 6.8 * Math.exp(-i * i * 0.00028);
+          lighting[i] = swirl * Math.exp(-i * i * 0.000056);
+          depth[i] =
+            swirl *
+            (Math.exp(-r * r * 40) * -14 +
+              17 * Math.exp(-((r - 0.235) ** 2) * 100));
+        }
+        for (let row = 0; row < N; row++) {
+          const y = row + 0.5 - R,
+            dy = (1.1 + h * 1.35) * Math.sin(time * 1.12 + y * 0.078);
+          for (let col = 0; col < N; col++) {
+            const k = row * N + col,
+              b = bins[k];
+            if (b > 391) continue;
+            const x = col + 0.5 - R,
+              v = x * sn[b],
+              u = y * cs[b];
+            const sx = R + x * cs[b] + y * sn[b] + dy,
+              sy = R + u - v + depression[b];
+            const ix = sx | 0,
+              iy = sy | 0,
+              j = (iy * N + ix) * 4,
+              fx = sx - ix,
+              fy = sy - iy;
+            const light = depth[b] + lighting[b] * (x * 0.31 - y * 0.53);
+            for (let c = 0; c < 3; c++) {
+              const a = j + c,
+                z = a + 4 * N;
+              const p = pixels[a] + fx * (pixels[a + 4] - pixels[a]),
+                q = pixels[z] + fx * (pixels[z + 4] - pixels[z]);
+              dst[4 * k + c] = 40 + 0.72 * (p + fy * (q - p)) + light;
+            }
+            dst[4 * k + 3] = 255;
+          }
+        }
+        ctx.putImageData(out, 0, 0);
+      }
+      g.drawImage(surface, 282, 276, 690, 456);
+    }
+    function ripples() {
+      wake = wake.filter((w) => t - w.birth < 620);
+      for (const w of wake) {
+        const u = (t - w.birth) / 620,
+          r = 24 + 88 * u;
+        g.save();
+        g.translate(w.x, w.y);
+        g.scale(1, 0.66);
+        g.rotate(w.a);
+        g.globalAlpha = w.strength * (1 - u) ** 1.5;
+        for (let side of [-1, 1]) {
+          g.beginPath();
+          g.ellipse(0, 0, r * 0.86, r, 0, side * 0.56, side * 2.35, side < 0);
+          g.lineWidth = 4;
+          g.strokeStyle = "#23494e50";
+          g.stroke();
+          g.beginPath();
+          g.ellipse(
+            0,
+            0,
+            r * 0.86 + 3,
+            r + 3,
+            0,
+            side * 0.64,
+            side * 2.26,
+            side < 0,
+          );
+          g.strokeStyle = "#fff9dcaa";
+          g.lineWidth = 2.8;
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
     let color = state().color,
       dyes = [],
       impacts = [];
@@ -73,9 +189,9 @@
       g.save();
       g.translate(tip.x, tip.y);
       g.rotate(tilt);
-      g.globalAlpha = opacity * (under ? 0.32 : 1);
+      g.globalAlpha = opacity * (under ? 0.23 : 1);
       g.beginPath();
-      g.rect(-64, under ? -30 : -395, 128, under ? 84 : 365);
+      g.rect(-64, under ? -49 : -395, 128, under ? 104 : 346);
       g.clip();
       draw("004-ladle", -55, -365, 110, 400);
       g.restore();
@@ -84,12 +200,12 @@
       a: i * 2.39996,
       r: 0.9 * Math.sqrt((i + 0.5) / 29),
       period: 840 + ((i * 237) % 810),
-      sz: 5 + ((i * 7) % 11),
+      sz: 7 + ((i * 7) % 14),
     }));
     function boil(h) {
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i],
-          power = clamp(h * 30 - ((i * 13) % 29));
+          power = clamp(h * 36 - ((i * 13) % 29));
         if (!power) continue;
         const u = (t / b.period + i * 0.618) % 1,
           burst = clamp((u - 0.76) / 0.24),
@@ -100,7 +216,7 @@
         g.save();
         g.translate(x, y);
         g.scale(1, 0.8 - 0.32 * burst);
-        g.globalAlpha = power * clamp(u * 4) * (1 - burst) * 0.76;
+        g.globalAlpha = power * clamp(u * 4) * (1 - burst) * 0.93;
         const c = g.createRadialGradient(-r * 0.34, -r * 0.45, 0, 0, 0, r);
         c.addColorStop(0, "#fffff5");
         c.addColorStop(0.24, "#edfaff44");
@@ -127,6 +243,7 @@
       last = now;
       if ((s.paused && t > 0) || document.hidden) return;
       t += dt * 1000;
+      flame = s.done ? Math.max(0, flame - dt / 1.45) : 1;
       const h = clamp((s.temp - 20) / 100),
         hot = clamp((s.temp - 42) / 74),
         time = t * 0.001;
@@ -137,49 +254,36 @@
       opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * 14));
       if (aim) {
         if (!tip || opacity < 0.02) tip = { ...aim };
+        const prevX = tip.x,
+          prevY = tip.y;
         const a = 1 - Math.exp(-dt * 32);
         tip.x += (aim.x - tip.x) * a;
         tip.y += (aim.y - tip.y) * a;
+        const dx = tip.x - prevX,
+          dy = (tip.y - prevY) / 0.66;
+        if (t - lastWake > 83 && Math.hypot(dx, dy) > 1.5) {
+          wake.push({
+            x: tip.x,
+            y: tip.y,
+            birth: t,
+            a: Math.atan2(dy, dx),
+            strength: 0.52 + 0.42 * swirl,
+          });
+          lastWake = t;
+        }
         tilt += (-0.22 + 0.0007 * (tip.x - 627) + speed * 0.04 - tilt) * a;
       }
       g.setTransform(size / 1254, 0, 0, size / 1254, 0, 0);
       g.clearRect(0, 0, 1254, 1254);
-      if (h > 0.005) {
-        g.globalAlpha = clamp(h * 1.6);
+      if (h * flame > 0.005) {
+        g.globalAlpha = flame * clamp(h * 1.6);
         layer("008", Math.floor(t / 82) % 16, 327, 920, 600, 330);
         g.globalAlpha = 1;
       }
       draw("001-cauldron", 0, 0, 1254, 1254);
       g.save();
       clip();
-      g.save();
-      g.translate(627, 504);
-      g.scale(1, 0.66);
-      g.rotate(0.026 * Math.sin(time * 0.7) + spin * 0.43);
-      g.scale(1, 1 / 0.66);
-      const amplitude = 1.8 + h * 4 + swirl * 13;
-      // Overlapping texture strips prevent seams when the current changes direction.
-      const tex = assets["002-liquid"],
-        bands = swirl > 0.05 ? 54 : 24;
-      for (let j = 0; j < bands; j++) {
-        const y = j / bands,
-          d =
-            amplitude *
-            Math.sin(y * 11 + time * (1 + h) + spin) *
-            Math.sin(Math.PI * y);
-        g.drawImage(
-          tex,
-          0,
-          y * tex.height,
-          tex.width,
-          tex.height / bands,
-          d - 369,
-          -244 + y * 488,
-          738,
-          488 / bands + 1.5,
-        );
-      }
-      g.restore();
+      water(h, swirl, time);
       impacts = impacts.filter((p) => t - p.t < 1100);
       if (
         dyes.at(-1)?.color !== s.color &&
@@ -195,10 +299,10 @@
           angle: spin,
         });
       }
-      while (dyes.length && t - dyes[0].start >= 1250)
+      while (dyes.length && t - dyes[0].start >= 1900)
         color = dyes.shift().color;
       g.globalCompositeOperation = "source-over";
-      const blend = dyes.length ? clamp((t - dyes[0].start - 700) / 550) : 0;
+      const blend = dyes.length ? clamp((t - dyes[0].start - 920) / 980) : 0;
       g.globalAlpha = 0.38 * (1 - blend);
       g.fillStyle = color;
       g.fillRect(275, 273, 704, 462);
@@ -208,8 +312,8 @@
         g.fillRect(275, 273, 704, 462);
       }
       for (const d of dyes) {
-        const u = clamp((t - d.start) / 1250),
-          r = 18 + u * 970;
+        const u = clamp((t - d.start) / 1900),
+          r = 14 + 860 * u * (0.55 + 0.45 * u);
         g.save();
         g.translate(627, 504);
         g.scale(1, 0.66);
@@ -221,42 +325,15 @@
         c.addColorStop(0.32 + 0.45 * u, d.color);
         c.addColorStop(1, d.color + "00");
         g.globalCompositeOperation = "source-over";
-        g.globalAlpha = 0.49 * (1 - u * u);
+        g.globalAlpha = 0.45 * (1 - u * u);
         g.fillStyle = c;
         g.fillRect(-380, -380, 760, 760);
         g.restore();
       }
       g.globalCompositeOperation = "source-over";
       g.globalAlpha = 1;
-      if (swirl > 0.01) {
-        g.save();
-        g.translate(627, 504);
-        g.scale(1, 0.66);
-        g.rotate(spin);
-        g.scale(speed < 0 ? -1 : 1, 1);
-        const shade = g.createRadialGradient(0, 0, 4, 0, 0, 226);
-        shade.addColorStop(0, "#142d39a8");
-        shade.addColorStop(0.61, "#17343328");
-        shade.addColorStop(1, "#14343300");
-        g.globalAlpha = swirl;
-        g.fillStyle = shade;
-        g.fillRect(-230, -230, 460, 460);
-        for (let j = 0; j < 5; j++) {
-          g.rotate(tau / 5);
-          const c = g.createLinearGradient(-230, 0, 100, 0);
-          c.addColorStop(0, "#fffdec00");
-          c.addColorStop(0.5, "#fffdec48");
-          c.addColorStop(1, "#fffdec00");
-          g.fillStyle = c;
-          g.beginPath();
-          g.moveTo(-265, 10);
-          g.bezierCurveTo(-190, -235, 165, -150, 12, 10);
-          g.bezierCurveTo(120, -132, -155, -224, -265, 10);
-          g.fill();
-        }
-        g.restore();
-      }
       spoon(true);
+      ripples();
       boil(hot);
       for (const p of impacts) {
         const age = t - p.t,
@@ -294,14 +371,14 @@
       if (hot > 0) {
         const f = t / 106;
         for (let i = 0; i < 2; i++) {
-          g.globalAlpha = 0.3 * hot * (i ? f % 1 : 1 - (f % 1));
+          g.globalAlpha = 0.3 * Math.sqrt(hot) * (i ? f % 1 : 1 - (f % 1));
           layer(
             "006",
             (Math.floor(f) + i) % 16,
-            426 + 9 * Math.sin(time),
-            28,
-            396,
-            462,
+            398 + 10 * Math.sin(time),
+            6,
+            458,
+            490,
           );
         }
         g.globalAlpha = 1;
@@ -318,6 +395,8 @@
     });
     return {
       reset() {
+        wake = [];
+        flame = 1;
         impacts = [];
         dyes = [];
         color = state().color;

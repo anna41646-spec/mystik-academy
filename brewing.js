@@ -49,7 +49,7 @@
     quality: 100,
     done: false,
   });
-  const styleURL = "./brewing.css?v=0980";
+  const styleURL = "./brewing.css?v=0981";
   function soundBank() {
     let ac,
       master,
@@ -145,7 +145,7 @@
       stored && Object.hasOwn(recipes, stored.key) && !stored.claimed
         ? { ...stored }
         : initial("health");
-    s.partial = 0;
+    s.sectors ??= 0;
     let r = recipes[s.key],
       paused = false,
       ready = false,
@@ -243,6 +243,7 @@
       paused: frozen(),
       color: r.colors[s.done ? 4 : s.step],
       temp: s.temp,
+      done: s.done,
       warn: () => tell("Пару чи вогонь не завантажено"),
     }));
     function tell(text) {
@@ -251,7 +252,6 @@
       render();
     }
     function clearHands() {
-      if (stir) s.partial = 0;
       drag?.node.remove();
       drag = null;
       stir = null;
@@ -427,7 +427,8 @@
         const k = el.dataset.key,
           idx = r.items.indexOf(k),
           used = idx >= 0 && idx < s.step;
-        el.className = used ? "used" : needed === k ? "needed" : "";
+        const cls = used ? "used" : needed === k ? "needed" : "";
+        if (el.className !== cls) el.className = cls;
         el.disabled = !ready || paused || claimed || used || !needed;
         el.querySelector("b").textContent = used ? "✓" : count(k);
         el.setAttribute("aria-label", item(k).name + " · " + count(k));
@@ -439,7 +440,11 @@
           : rest()
             ? "Настоювання"
             : mix
-              ? "Перемішування"
+              ? !inRange()
+                ? temp < lo
+                  ? "Нагрівання"
+                  : "Охолодження"
+                : "Перемішування"
               : "Інгредієнти   " + s.step + " / 3";
       q("#degrees").textContent =
         temp +
@@ -447,9 +452,10 @@
         (Math.abs(s.heat + 20 - temp) > 1 && !s.done
           ? " → " + (s.heat + 20) + "°"
           : "");
-      q("#target").textContent =
-        (temp > hi ? "Зменш нагрів · " : "Ціль · ") + lo + "–" + hi + " °C";
-      q("section").classList.toggle("over", temp > hi);
+      q("#target").textContent = s.done
+        ? "Нагрів вимкнено"
+        : (temp > hi ? "Зменш нагрів · " : "Ціль · ") + lo + "–" + hi + " °C";
+      q("section").classList.toggle("over", !s.done && temp > hi);
       heat.style.setProperty("--low", lo - 20 + "%");
       heat.style.setProperty("--high", hi - 20 + "%");
       heat.setAttribute(
@@ -466,20 +472,13 @@
       } else if (mix) {
         const total = mid() ? 2 : r.turns;
         fraction = (s.rounds + s.partial / tau) / total;
-        tip =
-          (!inRange()
-            ? (temp < lo ? "Нагрій" : "Охолоди") +
-              " до " +
-              lo +
-              "–" +
-              hi +
-              " °C · "
-            : "") +
-          (dir() > 0 ? "За стрілкою" : "Проти стрілки") +
-          " · " +
-          s.rounds +
-          "/" +
-          total;
+        tip = !inRange()
+          ? (temp < lo ? "Нагрій" : "Охолоди") + " до " + lo + "–" + hi + " °C"
+          : (dir() > 0 ? "За годинниковою" : "Проти годинникової") +
+            " · " +
+            s.rounds +
+            "/" +
+            total;
       } else if (needed) {
         const phase = magic() ? r.phases[s.step] : null;
         tip =
@@ -632,7 +631,7 @@
               icon,
               life,
               float,
-              size,
+              size: size * 1.2,
               angle,
               w: Math.min(126, (26 * 1254) / canvas.clientWidth),
             });
@@ -669,6 +668,10 @@
     }
     function readyPotion() {
       s.done = true;
+      s.heat = 0;
+      heat.value = 0;
+      s.partial = 0;
+      s.sectors = 0;
       clearHands();
       until = 0;
       save();
@@ -680,12 +683,15 @@
         x = p.x - 627,
         y = (p.y - 504) / 0.66,
         radius = Math.hypot(x, y);
-      if (!art.inside(p) || radius < 62) {
+      if (radius > 450 || radius < 44) {
         stir.a = null;
-        s.partial = 0;
         art.end();
         return;
       }
+      // Follow a thumb beyond the rim while keeping the bowl of the spoon submerged.
+      const scale = Math.min(1, 289 / radius);
+      p.x = 627 + x * scale;
+      p.y = 504 + y * scale * 0.66;
       const a = Math.atan2(y, x),
         prev = stir.a,
         dt = Math.max(4, e.timeStamp - stir.time);
@@ -696,8 +702,8 @@
         return;
       }
       const delta = Math.atan2(Math.sin(a - prev), Math.cos(a - prev));
-      if (Math.abs(delta) > 1.3 || dt > 650) {
-        s.partial = 0;
+      if (Math.abs(delta) > 1.45 || dt > 650) {
+        art.move(p);
         return;
       }
       art.move(p, (delta * 1000) / dt);
@@ -706,7 +712,6 @@
         audio.stir();
       }
       if (!inRange()) {
-        s.partial = 0;
         return;
       }
       if (
@@ -720,15 +725,29 @@
       }
       const d = delta * dir();
       wrong = Math.max(0, wrong - d);
-      s.partial = Math.max(0, s.partial + d);
+      // A new contact has no angular delta. Short repeated arcs cannot count as a circle.
+      if (d > 0) {
+        const steps = Math.ceil((d * 16) / tau);
+        for (let i = 0; i <= steps; i++) {
+          const sector =
+            Math.floor(((prev + (delta * i) / steps + tau) * 8) / tau) % 8;
+          s.sectors |= 1 << sector;
+        }
+      }
+      const covered = s.sectors.toString(2).split("1").length - 1;
+      s.partial = Math.min(
+        covered < 7 ? (tau * covered) / 8 : tau + 0.35,
+        Math.max(0, s.partial + d),
+      );
       if (wrong >= Math.PI / 2) {
         wrong = 0;
         s.quality = Math.max(0, s.quality - 5);
         tell("Зміни напрямок перемішування");
       }
-      if (s.partial < tau - 0.035) return;
+      if (s.partial < tau - 0.085) return;
       s.partial = Math.max(0, s.partial - tau);
       s.rounds++;
+      s.sectors = 0;
       until = 0;
       if (mid() && s.rounds === 2) {
         s.mid = s.step;
@@ -748,7 +767,7 @@
         busy ||
         drag ||
         !e.isPrimary ||
-        !art.inside(art.point(e)) ||
+        Math.hypot(art.point(e).x - 627, (art.point(e).y - 504) / 0.66) > 395 ||
         s.done ||
         cooling()
       )
@@ -773,7 +792,6 @@
           if (stir?.id === e.pointerId) {
             stir = null;
             art.end();
-            s.partial = 0;
           }
         };
     function bottle() {
@@ -861,10 +879,17 @@
       const now = performance.now(),
         dt = Math.min(300, now - last);
       last = now;
-      if (frozen() || s.done) return;
+      if (frozen()) return;
+      if (s.done) {
+        if (s.temp > 20.1) {
+          s.temp = 20 + (s.temp - 20) * Math.exp(-dt / 9500);
+          render();
+        }
+        return;
+      }
       s.elapsed += dt;
       s.temp += (20 + s.heat - s.temp) * (1 - Math.exp(-dt / 1800));
-      if (!inRange()) s.partial = 0;
+
       if (rest()) s.rest = inRange() ? Math.min(8000, s.rest + dt) : 0;
       if (cooling() && Math.round(s.temp) <= 50) readyPotion();
       if (s.elapsed - lastSound >= 350) {
