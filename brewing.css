@@ -287,7 +287,8 @@ section {
   transition: width 0.12s;
 }
 #claim,
-article button:first-of-type {
+article:not(.store) button:first-of-type,
+#buyMissing {
   background: linear-gradient(#886438, #563d25);
   border-color: #dbb77d;
 }
@@ -525,4 +526,68 @@ article button {
   border-color: #e6bf77;
   color: #ffe6ad;
   box-shadow: inset 0 0 12px #edae4a40;
+}
+#vials {
+  color: #ffe0a6;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.store {
+  padding: 14px 16px;
+  overscroll-behavior: contain;
+}
+.store p {
+  margin: 6px 0 10px;
+  font-size: 14px;
+}
+.store button {
+  margin: 3px 0;
+  font-size: 15px;
+}
+.store [data-product] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  text-align: left;
+  padding-inline: 9px;
+}
+.store small {
+  color: #ddd0b5;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.store .shortage {
+  border-color: #efc47e;
+  color: #ffe7b0;
+  background: linear-gradient(120deg, #5b492d, #303f30);
+}
+@media (min-width: 610px) and (max-height: 580px) {
+  .store {
+    width: min(680px, 100%);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    column-gap: 8px;
+    padding: 10px 15px;
+  }
+  .store p {
+    font-size: 13px;
+    margin: 0 0 4px;
+  }
+  .store button {
+    margin: 2px 0;
+    font-size: 14px;
+  }
+  .store [data-product] {
+    padding-inline: 5px;
+  }
+  .store #buyMissing {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .store #returnBrew {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }

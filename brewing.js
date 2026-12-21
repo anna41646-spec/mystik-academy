@@ -49,7 +49,7 @@
     quality: 100,
     done: false,
   });
-  const styleURL = "./brewing.css?v=0982";
+  const styleURL = "./brewing.css?v=0983";
   function soundBank() {
     let ac,
       master,
@@ -208,7 +208,7 @@
  <input id="heat" type="range" min="0" max="100" step="1" value="${s.heat}" aria-label="Нагрівання">
  <div class="marks"><span>20°</span><span>45°</span><span>70°</span><span>95°</span><span>120°</span></div></section>
  <div id="action"><div id="tip" role="status"></div><button id="claim" hidden>Наповнити флакон</button><div class="meter"><i></i></div></div>
- <footer><button id="shop">Крамниця</button><div id="score"></div><button id="pause">Пауза</button></footer>
+ <footer><button id="shop">Крамниця</button><div><div id="vials"></div><div id="score"></div></div><button id="pause">Пауза</button></footer>
  <aside hidden><article></article></aside>
  </main>`;
     const q = (sel) => root.querySelector(sel),
@@ -292,6 +292,8 @@
     }
     function show(title, description) {
       cancel();
+      card.classList.remove("store");
+      card.scrollTop = 0;
       overlay.hidden = false;
       card.innerHTML = "<h2></h2><p></p>";
       q("h2").textContent = title;
@@ -359,47 +361,87 @@
       button("Почати спочатку", () => restart(s.key));
       button("До казана", hide);
     }
-    function shop() {
-      show("Крамниця", player.coins + " аурінів у гаманці");
+    function shop(notice = "") {
       const stock = [...r.items, "vial"];
-      function offer(keys, title, cost) {
-        button(
+      // Consumed ingredients are already in the cauldron.
+      const missing = [...r.items.slice(s.step), "vial"].filter(
+        (k) => !count(k),
+      );
+      const total = (keys) => keys.reduce((n, k) => n + item(k).price, 0);
+      show(
+        "Крамниця",
+        player.coins +
+          " аурінів у гаманці" +
+          "\n" +
+          (notice ||
+            (missing.length
+              ? "Підсвічено те, чого бракує для рецепта"
+              : "Усе для рецепта є в сумці")),
+      );
+      card.classList.add("store");
+      function offer(keys, title, cost, needed = false) {
+        const el = button(
           title + " · " + cost + " аур.",
-          () =>
-            ask(
+          () => {
+            const details =
+              keys?.length > 1
+                ? keys.map((k) => item(k).name + " ×1").join("\n") + "\n\n"
+                : "";
+            show(
               title,
-              "Вартість · " +
+              details +
+                "Вартість · " +
                 cost +
                 " аур.\nЗалишиться · " +
                 (player.coins - cost) +
                 " аур.",
-              "Придбати",
-              () => {
-                if (
-                  !Number.isFinite(player.coins) ||
-                  player.coins < cost ||
-                  claimed
-                )
-                  return;
-                player.coins -= cost;
-                if (keys) keys.forEach((k) => give(id(k)));
-                else give(recipes.health.id, 90);
-                save();
-                updateHeader();
-                tell("Покупку додано до сумки");
-              },
-            ),
+            );
+            const buy = button("Придбати", () => {
+              if (
+                !buy.isConnected ||
+                claimed ||
+                closed ||
+                !Number.isFinite(player.coins) ||
+                player.coins < cost
+              )
+                return;
+              buy.disabled = true;
+              player.coins -= cost;
+              if (keys) keys.forEach((k) => give(id(k)));
+              else give(recipes.health.id, 90);
+              save();
+              updateHeader();
+              until = 0;
+              render();
+              shop("Покупку додано до сумки");
+            });
+            button("Скасувати", () => shop());
+          },
           player.coins < cost,
         );
+        if (needed) el.classList.add("shortage");
+        return el;
       }
-      stock.forEach((k) => offer([k], item(k).name + " ×1", item(k).price));
-      offer(
-        stock,
-        "Повний набір",
-        stock.reduce((n, k) => n + item(k).price, 0),
-      );
+      if (missing.length) {
+        offer(missing, "Купити все необхідне", total(missing)).id =
+          "buyMissing";
+      }
+      for (const k of stock) {
+        const el = offer(
+          [k],
+          item(k).name + " ×1",
+          item(k).price,
+          missing.includes(k),
+        );
+        el.dataset.product = k;
+        const qty = document.createElement("small");
+        qty.textContent = "У сумці · " + count(k);
+        el.append(qty);
+      }
+      if (missing.length !== stock.length)
+        offer(stock, "Повний набір", total(stock));
       offer(null, "Готове відновлення · 90%", 60);
-      button("До казана", hide);
+      button("До казана", hide).id = "returnBrew";
     }
     function build() {
       q("h1").textContent = r.title;
@@ -423,9 +465,17 @@
         temp = Math.round(s.temp),
         mix = mid() || (s.step === 3 && !s.done && !cooling());
       const needed = !mid() && !rest() && r.items[s.step];
-      const missing =
-        needed && (!count(needed) ? needed : !count("vial") ? "vial" : null);
-      q("#shop").classList.toggle("restock", Boolean(missing) && !paused);
+      const missing = needed && !count(needed) ? needed : null;
+      const vials = count("vial"),
+        needsVial = s.done && !vials;
+      q("#vials").textContent = "Флакони · " + vials;
+      q("#claim").textContent = needsVial
+        ? "Купити флакон · " + item("vial").price + " аур."
+        : "Наповнити флакон";
+      q("#shop").classList.toggle(
+        "restock",
+        Boolean(missing || needsVial) && !paused,
+      );
       for (const el of tray.children) {
         const k = el.dataset.key,
           idx = r.items.indexOf(k),
@@ -522,7 +572,7 @@
           tell("Інгредієнт завантажується");
           return;
         }
-        if (!count(k) || !count("vial")) {
+        if (!count(k)) {
           if (!r.items.includes(k))
             tell("Цей компонент потрібен в іншому рецепті");
           else shop();
@@ -617,13 +667,7 @@
             node.remove();
             if (stamp !== epoch) return;
             busy = false;
-            if (
-              frozen() ||
-              s.step >= 3 ||
-              r.items[s.step] !== k ||
-              !count("vial") ||
-              !use(k)
-            )
+            if (frozen() || s.step >= 3 || r.items[s.step] !== k || !use(k))
               return;
             if (magic()) {
               const [, , from, to] = range();
@@ -920,7 +964,7 @@
       render();
     };
     q("#book").onclick = book;
-    q("#shop").onclick = shop;
+    q("#shop").onclick = () => shop();
     q("#leave").onclick = close;
     q("#claim").onclick = bottle;
     root.addEventListener("pointerdown", audio.unlock, { capture: true });
