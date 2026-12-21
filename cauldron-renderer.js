@@ -210,20 +210,79 @@
       draw("004-ladle", -55, -365, 110, 400);
       g.restore();
     }
-    const bubbles = Array.from({ length: 29 }, (_, i) => ({
+    // Blend both drifting plumes before applying the 30% opacity limit.
+    const mist = document.createElement("canvas");
+    mist.width = 400;
+    mist.height = 272;
+    const vapor = mist.getContext("2d");
+    let boilTime = 0,
+      mistTime = 0,
+      wasDone = state().done,
+      finish = -5000;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    function steam(hot, rolling, time) {
+      vapor.clearRect(0, 0, 400, 272);
+      vapor.globalCompositeOperation = "lighter";
+      function plume(f, x, y, w, h, alpha) {
+        for (let i = 0; i < 2; i++) {
+          const frame =
+            assets["006-" + String((Math.floor(f) + i) % 16).padStart(2, "0")];
+          if (!frame) continue;
+          vapor.globalAlpha = alpha * (i ? f % 1 : 1 - (f % 1));
+          vapor.drawImage(frame, x, y, w, h);
+        }
+      }
+      const drift = 12 * Math.sin(time * 0.85);
+      plume(mistTime, 17 + drift, 2, 302, 257, 1);
+      plume(
+        mistTime * 0.81 + 6,
+        125 - drift,
+        54 - 45 * rolling,
+        248,
+        210 + 45 * rolling,
+        0.35 + 0.58 * rolling,
+      );
+      vapor.globalCompositeOperation = "source-atop";
+      vapor.globalAlpha = 0.24 + 0.12 * rolling;
+      vapor.fillStyle = "#fff8e7";
+      vapor.fillRect(0, 0, 400, 272);
+      g.globalAlpha = 0.3 * Math.min(1, Math.sqrt(hot * 3.25));
+      g.drawImage(mist, 227, 0, 800, 544);
+      g.globalAlpha = 1;
+    }
+    function finishWave() {
+      const u = (t - finish) / 1600;
+      if (u >= 1 || reduced.matches) return;
+      g.save();
+      g.translate(627, 504);
+      g.scale(1, 0.66);
+      const grad = g.createRadialGradient(0, 0, 0, 0, 0, 430);
+      const front = 0.1 + 0.78 * (1 - (1 - u) ** 1.6);
+      grad.addColorStop(front - 0.1, "#fff4bf00");
+      grad.addColorStop(front - 0.025, "#fff4bf52");
+      grad.addColorStop(front, "#fffbe4b0");
+      grad.addColorStop(front + 0.035, "#fff4bf30");
+      grad.addColorStop(front + 0.12, "#fff4bf00");
+      g.globalAlpha = Math.sin(Math.PI * u) * 0.82;
+      g.fillStyle = grad;
+      g.fillRect(-350, -350, 700, 700);
+      g.restore();
+    }
+    const bubbles = Array.from({ length: 48 }, (_, i) => ({
       a: i * 2.39996,
-      r: 0.9 * Math.sqrt((i + 0.5) / 29),
+      r: 0.9 * Math.sqrt((((i * 17) % 48) + 0.5) / 48),
       period: 840 + ((i * 237) % 810),
       sz: 13 + ((i * 7) % 13),
     }));
-    function boil(h) {
+    function boil(h, rolling) {
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i],
-          power = clamp(h * 41 - ((i * 13) % 29));
+          power = clamp(Math.min(29, h * 41) + rolling * 19 - ((i * 13) % 48));
         if (!power) continue;
-        const u = (t / b.period + i * 0.618) % 1,
+        const u = (boilTime / b.period + i * 0.618) % 1,
           burst = clamp((u - 0.8) / 0.2),
-          r = b.sz * (0.36 + 0.86 * u) * (1 + burst * 0.8);
+          r =
+            b.sz * (1 + 0.27 * rolling) * (0.36 + 0.86 * u) * (1 + burst * 0.8);
         const x =
             627 + 320 * b.r * Math.cos(b.a + spin * 0.6) + 5 * Math.sin(5 * u),
           y = 504 + 210 * b.r * Math.sin(b.a + spin * 0.6) - 7 * u;
@@ -246,6 +305,12 @@
         g.beginPath();
         g.arc(0, 0, r * 0.91, 0.38, 1.56);
         g.stroke();
+        if (burst && rolling) {
+          g.globalAlpha = rolling * power * Math.sin(burst * Math.PI) * 0.56;
+          g.beginPath();
+          g.ellipse(0, 0, r * 1.35, r * 1.35, 0, 0, tau);
+          g.stroke();
+        }
         g.restore();
       }
     }
@@ -261,6 +326,11 @@
       const h = clamp((s.temp - 20) / 100),
         hot = clamp((s.temp - 42) / 74),
         time = t * 0.001;
+      const rolling = clamp((s.temp - 82) / 30);
+      boilTime += dt * 1000 * (1 + rolling * 1.15);
+      mistTime += dt * (9.4 + rolling * 2.7);
+      if (s.done && !wasDone) finish = t;
+      wasDone = s.done;
       speed += (drag - speed) * (1 - Math.exp(-dt * 5));
       drag *= Math.exp(-dt * 7);
       spin += speed * dt;
@@ -368,7 +438,8 @@
       g.globalAlpha = 1;
       spoon(true);
       ripples();
-      boil(hot);
+      boil(hot * (s.done ? flame : 1), rolling);
+      finishWave();
       for (const p of impacts) {
         const age = t - p.t,
           u = clamp(age / p.life);
@@ -402,24 +473,7 @@
       g.restore();
       spoon(false);
       draw("003-aligned-front", 0, 0, 1254, 1254);
-      if (hot > 0) {
-        const f = t / 106;
-        for (let i = 0; i < 2; i++) {
-          g.globalAlpha =
-            0.3 *
-            Math.min(1, Math.sqrt(hot * 3.25)) *
-            (i ? f % 1 : 1 - (f % 1));
-          layer(
-            "006",
-            (Math.floor(f) + i) % 16,
-            318 + 24 * Math.sin(time * 0.85),
-            5,
-            556,
-            510,
-          );
-        }
-        g.globalAlpha = 1;
-      }
+      if (hot > 0) steam(hot, rolling, time);
     }
     const ready = Promise.all(
       ["001", "002", "003", "004", "splash"].map(load),
@@ -434,6 +488,8 @@
       reset() {
         wake = [];
         flame = 1;
+        wasDone = false;
+        finish = -5000;
         impacts = [];
         dyes = [];
         color = state().color;

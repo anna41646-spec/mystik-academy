@@ -49,7 +49,7 @@
     quality: 100,
     done: false,
   });
-  const styleURL = "./brewing.css?v=0983";
+  const styleURL = "./brewing.css?v=0984";
   function soundBank() {
     let ac,
       master,
@@ -200,7 +200,7 @@
       player.trainingSuppliesIssued = true;
       save();
     }
-    root.innerHTML = `<link rel="stylesheet" href="${styleURL}"><main>
+    root.innerHTML = `<div id="intro" style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;color:#ffe0a6;font:19px Georgia,serif;background:radial-gradient(ellipse,#294238,#10221f)"><span role="status">Готуємо казан…</span><button style="background:#243c32;color:#ffe0a6;border:1px solid #97764e;border-radius:12px;padding:12px 20px;font:16px Georgia,serif">До кабінету</button></div><main style="display:none">
  <header><button id="leave" aria-label="До кабінету">‹</button><div><small>АЛХІМІЯ</small><h1></h1></div><button id="book">Рецепт</button></header>
  <div id="steps"></div><div id="tray"></div>
  <div id="stage"><canvas aria-label="Казан. Перемішуй пальцем по колу"></canvas><div id="loading">Готуємо казан…</div></div>
@@ -217,6 +217,15 @@
       overlay = q("aside"),
       card = q("article"),
       heat = q("#heat");
+    q("#intro button").onclick = close;
+    const styled = new Promise((resolve, reject) => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.onload = resolve;
+      css.onerror = reject;
+      css.href = styleURL;
+      root.prepend(css);
+    });
     const magic = () => s.key === "magic",
       mid = () => magic() && s.step > 0 && s.step < 3 && s.mid < s.step;
     const rest = () => magic() && s.step === 2 && s.mid === 2 && s.rest < 8000;
@@ -311,6 +320,7 @@
       function reset() {
         cancel();
         s = initial(key);
+        q("#steps").classList.remove("finished");
         r = recipes[key];
         claimed = paused = false;
         wrong = until = 0;
@@ -333,7 +343,7 @@
     }
     function book() {
       const rules = magic()
-        ? "40–55 °C · 5–20 с · квітка, 2 кола за годинниковою стрілкою.\n60–75 °C · 20–40 с · роса, 2 кола проти. Витримай 8 с без руху.\n80–100 °C · 40–65 с · кристал, 4 кола проти. Охолоди до 50 °C. Час рахується від початку варіння."
+        ? "40–55 °C · 5–20 с · квітка, 2 кола за годинниковою стрілкою.\n60–75 °C · 20–40 с · роса, 2 кола проти. Витримай 8 с без руху.\n80–100 °C · 40–65 с · кристал, 4 кола проти. Охолоди до 50 °C. Час рахується від початку варіння. Понад 105 °C протягом 3 с під час варіння знижує якість на 5 пунктів один раз."
         : "Додай компоненти по черзі. Нагрій до 60–80 °C і зроби 3 кола за годинниковою стрілкою.";
       show(
         r.title,
@@ -487,7 +497,7 @@
         el.setAttribute("aria-label", item(k).name + " · " + count(k));
       }
       q("#steps").textContent = s.done
-        ? "Завершено"
+        ? "Зілля готове"
         : cooling()
           ? "Охолодження"
           : rest()
@@ -518,7 +528,9 @@
       heat.disabled = paused || !ready || s.done;
       let tip = "",
         fraction = s.step / 3;
-      if (cooling()) tip = "Охолоди до 50 °C";
+      if (s.hotMs && !s.overheated && temp > 105 && !cooling())
+        tip = "Зменш нагрів · ризик перегріву";
+      else if (cooling()) tip = "Охолоди до 50 °C";
       else if (rest()) {
         tip = "Не перемішуй · " + Math.ceil((8000 - s.rest) / 1000) + " с";
         fraction = s.rest / 8000;
@@ -722,6 +734,7 @@
     }
     function readyPotion() {
       s.done = true;
+      q("#steps").classList.add("finished");
       s.heat = 0;
       heat.value = 0;
       s.partial = 0;
@@ -944,6 +957,17 @@
       s.elapsed += dt;
       s.temp += (20 + s.heat - s.temp) * (1 - Math.exp(-dt / 1800));
 
+      // Only a sustained overshoot with ingredients in the advanced brew counts.
+      if (magic() && s.step && !cooling() && !s.overheated) {
+        const tooHot = Math.round(s.temp) > 105;
+        s.hotMs = tooHot ? (s.hotMs || 0) + dt : 0;
+        if (s.hotMs >= 3000) {
+          s.overheated = true;
+          s.quality = Math.max(0, s.quality - 5);
+          tell("Перегрів · якість −5");
+          save();
+        }
+      }
       if (rest()) s.rest = inRange() ? Math.min(8000, s.rest + dt) : 0;
       if (cooling() && Math.round(s.temp) <= 50) readyPotion();
       if (s.elapsed - lastSound >= 350) {
@@ -988,17 +1012,19 @@
     host.oncontextmenu = (e) => e.preventDefault();
     build();
     render();
-    art.ready
+    Promise.all([styled, art.ready])
       .then(() => {
         if (closed) return;
         ready = true;
         last = performance.now();
         q("#loading").hidden = true;
+        q("#intro").remove();
+        q("main").style.removeProperty("display");
         render();
       })
       .catch(() => {
         if (closed) return;
-        q("#loading").textContent =
+        q("#intro span").textContent =
           "Казан не завантажився. Перевір з’єднання й відкрий його знову.";
       });
   };

@@ -591,3 +591,18 @@ article button {
     grid-row: 2;
   }
 }
+#steps.finished {
+  color: #ffe2a2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #steps.finished {
+    animation: brewReady 1.8s ease-out;
+  }
+  @keyframes brewReady {
+    35% {
+      color: #fff7dc;
+      text-shadow: 0 0 10px #ffc45fba;
+      transform: translateY(-2px);
+    }
+  }
+}
