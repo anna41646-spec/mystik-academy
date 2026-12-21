@@ -49,7 +49,7 @@
     quality: 100,
     done: false,
   });
-  const styleURL = "./brewing.css?v=0981";
+  const styleURL = "./brewing.css?v=0982";
   function soundBank() {
     let ac,
       master,
@@ -423,6 +423,9 @@
         temp = Math.round(s.temp),
         mix = mid() || (s.step === 3 && !s.done && !cooling());
       const needed = !mid() && !rest() && r.items[s.step];
+      const missing =
+        needed && (!count(needed) ? needed : !count("vial") ? "vial" : null);
+      q("#shop").classList.toggle("restock", Boolean(missing) && !paused);
       for (const el of tray.children) {
         const k = el.dataset.key,
           idx = r.items.indexOf(k),
@@ -479,6 +482,13 @@
             s.rounds +
             "/" +
             total;
+      } else if (missing) {
+        tip =
+          "Купити · " +
+          item(missing).name +
+          " · " +
+          item(missing).price +
+          " аур.";
       } else if (needed) {
         const phase = magic() ? r.phases[s.step] : null;
         tip =

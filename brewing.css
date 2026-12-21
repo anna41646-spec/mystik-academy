@@ -521,3 +521,8 @@ article button {
     font-size: 15px;
   }
 }
+#shop.restock {
+  border-color: #e6bf77;
+  color: #ffe6ad;
+  box-shadow: inset 0 0 12px #edae4a40;
+}

@@ -72,6 +72,7 @@
       sn = new Float32Array(512),
       depth = new Float32Array(512),
       depression = new Float32Array(512),
+      rim = new Float32Array(512),
       lighting = new Float32Array(512);
     for (let i = 0; i < bins.length; i++)
       bins[i] = Math.round(
@@ -85,24 +86,25 @@
       if (t - lastSurface > (swirl > 0.03 ? 14 : 32)) {
         lastSurface = t;
         const dst = out.data,
-          turn = speed * 0.55;
+          turn = speed * 0.74;
         for (let i = 0; i <= 400; i++) {
           const r = i / 384,
             fall = Math.exp(-r * r * 5),
             th =
-              spin * 0.28 +
+              spin * 0.43 +
               turn * (fall + 0.36 * (1 - r)) +
               0.024 * Math.sin(time * 0.6 + r * 4);
           const lens =
-            0.91 * (1 + swirl * (0.4 * Math.exp(-r * r * 23) - 0.055 * fall));
+            0.91 * (1 + swirl * (0.59 * Math.exp(-r * r * 23) - 0.055 * fall));
           cs[i] = Math.cos(th) * lens;
           sn[i] = Math.sin(th) * lens;
-          depression[i] = swirl * 6.8 * Math.exp(-i * i * 0.00028);
+          depression[i] = swirl * 9.5 * Math.exp(-i * i * 0.00028);
+          rim[i] = 22 * (i / 391) ** 6;
           lighting[i] = swirl * Math.exp(-i * i * 0.000056);
           depth[i] =
             swirl *
-            (Math.exp(-r * r * 40) * -14 +
-              17 * Math.exp(-((r - 0.235) ** 2) * 100));
+            (Math.exp(-r * r * 54) * -33 +
+              23 * Math.exp(-((r - 0.235) ** 2) * 100));
         }
         for (let row = 0; row < N; row++) {
           const y = row + 0.5 - R,
@@ -121,13 +123,25 @@
               j = (iy * N + ix) * 4,
               fx = sx - ix,
               fy = sy - iy;
-            const light = depth[b] + lighting[b] * (x * 0.31 - y * 0.53);
+            // Reflections follow the same angular flow as the sampled water.
+            const along = (sx - R) / R,
+              across = (sy - R) / R;
+            const glint = (along * along - across * across) * (1 - b / 392);
+            const light =
+              depth[b] +
+              lighting[b] * (x * 0.52 - y * 0.81) +
+              swirl * glint * 105 -
+              rim[b];
             for (let c = 0; c < 3; c++) {
               const a = j + c,
                 z = a + 4 * N;
               const p = pixels[a] + fx * (pixels[a + 4] - pixels[a]),
                 q = pixels[z] + fx * (pixels[z + 4] - pixels[z]);
-              dst[4 * k + c] = 40 + 0.72 * (p + fy * (q - p)) + light;
+              dst[4 * k + c] =
+                45 +
+                (0.53 + 0.18 * swirl) * (p + fy * (q - p)) -
+                31 * swirl +
+                light;
             }
             dst[4 * k + 3] = 255;
           }
@@ -189,7 +203,7 @@
       g.save();
       g.translate(tip.x, tip.y);
       g.rotate(tilt);
-      g.globalAlpha = opacity * (under ? 0.23 : 1);
+      g.globalAlpha = opacity * (under ? 0.34 : 1);
       g.beginPath();
       g.rect(-64, under ? -49 : -395, 128, under ? 104 : 346);
       g.clip();
@@ -200,16 +214,16 @@
       a: i * 2.39996,
       r: 0.9 * Math.sqrt((i + 0.5) / 29),
       period: 840 + ((i * 237) % 810),
-      sz: 7 + ((i * 7) % 14),
+      sz: 13 + ((i * 7) % 13),
     }));
     function boil(h) {
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i],
-          power = clamp(h * 36 - ((i * 13) % 29));
+          power = clamp(h * 41 - ((i * 13) % 29));
         if (!power) continue;
         const u = (t / b.period + i * 0.618) % 1,
-          burst = clamp((u - 0.76) / 0.24),
-          r = b.sz * (0.25 + u) * (1 + burst * 0.8);
+          burst = clamp((u - 0.8) / 0.2),
+          r = b.sz * (0.36 + 0.86 * u) * (1 + burst * 0.8);
         const x =
             627 + 320 * b.r * Math.cos(b.a + spin * 0.6) + 5 * Math.sin(5 * u),
           y = 504 + 210 * b.r * Math.sin(b.a + spin * 0.6) - 7 * u;
@@ -219,7 +233,7 @@
         g.globalAlpha = power * clamp(u * 4) * (1 - burst) * 0.93;
         const c = g.createRadialGradient(-r * 0.34, -r * 0.45, 0, 0, 0, r);
         c.addColorStop(0, "#fffff5");
-        c.addColorStop(0.24, "#edfaff44");
+        c.addColorStop(0.29, "#edfaff55");
         c.addColorStop(0.64, "#24303312");
         c.addColorStop(0.88, "#24303399");
         c.addColorStop(1, "#e7ebd34d");
@@ -228,7 +242,7 @@
         g.arc(0, 0, r, 0, tau);
         g.fill();
         g.strokeStyle = "#fff9dcaa";
-        g.lineWidth = 1.6;
+        g.lineWidth = 2.4;
         g.beginPath();
         g.arc(0, 0, r * 0.91, 0.38, 1.56);
         g.stroke();
@@ -250,7 +264,7 @@
       speed += (drag - speed) * (1 - Math.exp(-dt * 5));
       drag *= Math.exp(-dt * 7);
       spin += speed * dt;
-      const swirl = clamp(Math.abs(speed) / 3);
+      const swirl = clamp(Math.abs(speed) / 2.55);
       opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * 14));
       if (aim) {
         if (!tip || opacity < 0.02) tip = { ...aim };
@@ -271,16 +285,36 @@
           });
           lastWake = t;
         }
-        tilt += (-0.22 + 0.0007 * (tip.x - 627) + speed * 0.04 - tilt) * a;
+        const handle =
+          -0.47 -
+          0.00056 * (tip.x - 627) +
+          0.00034 * (tip.y - 504) +
+          Math.max(-0.06, Math.min(0.06, dx * 0.003));
+        tilt += (handle - tilt) * (1 - Math.exp(-dt * 13));
       }
       g.setTransform(size / 1254, 0, 0, size / 1254, 0, 0);
       g.clearRect(0, 0, 1254, 1254);
       if (h * flame > 0.005) {
         g.globalAlpha = flame * clamp(h * 1.6);
-        layer("008", Math.floor(t / 82) % 16, 327, 920, 600, 330);
+        layer("008", Math.floor(t / 82) % 16, 277, 813, 700, 397);
         g.globalAlpha = 1;
       }
       draw("001-cauldron", 0, 0, 1254, 1254);
+      if (flame * h > 0.005) {
+        // Warm reflection on the bronze directly above the flames.
+        g.save();
+        g.globalCompositeOperation = "source-atop";
+        g.globalAlpha =
+          flame * clamp(h * 1.6) * (0.42 + 0.04 * Math.sin(time * 13));
+        g.translate(627, 1082);
+        g.scale(1, 0.52);
+        const firelight = g.createRadialGradient(0, 0, 0, 0, 0, 375);
+        firelight.addColorStop(0, "#ffaf48");
+        firelight.addColorStop(1, "#ec681000");
+        g.fillStyle = firelight;
+        g.fillRect(-375, -375, 750, 750);
+        g.restore();
+      }
       g.save();
       clip();
       water(h, swirl, time);
@@ -371,14 +405,17 @@
       if (hot > 0) {
         const f = t / 106;
         for (let i = 0; i < 2; i++) {
-          g.globalAlpha = 0.3 * Math.sqrt(hot) * (i ? f % 1 : 1 - (f % 1));
+          g.globalAlpha =
+            0.3 *
+            Math.min(1, Math.sqrt(hot * 3.25)) *
+            (i ? f % 1 : 1 - (f % 1));
           layer(
             "006",
             (Math.floor(f) + i) % 16,
-            398 + 10 * Math.sin(time),
-            6,
-            458,
-            490,
+            318 + 24 * Math.sin(time * 0.85),
+            5,
+            556,
+            510,
           );
         }
         g.globalAlpha = 1;
