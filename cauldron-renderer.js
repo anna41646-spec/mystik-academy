@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 const jobs=new Map(), images={};
+const splashSheet=new Image();splashSheet.src='./SPLASH-009-approved.png?v=31';
 function loadGroup(group){
  if(!jobs.has(group)){const job=fetch('./cauldron-art-'+group+'.json?v=0973').then(r=>{if(!r.ok)throw Error('Art '+group);return r.json();}).then(data=>Promise.all(Object.entries(data).map(([name,url])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[name]=img;resolve();};img.onerror=reject;img.src=url;}))));jobs.set(group,job);job.catch(()=>jobs.delete(group));}
  return jobs.get(group);
@@ -29,14 +30,18 @@ window.mountIgnarionCauldron=function(pot,getState){
  flow+=(s.angle-flow)*Math.min(1,dt/180);
  g.save();g.translate(627*k,504*k);g.scale(1,.66);g.rotate(Math.sin(flow)*.075);g.scale(1,1/.66);draw('002-liquid',-360,-239,720,478);g.restore();
  g.globalCompositeOperation='multiply';g.globalAlpha=.35;g.fillStyle=s.color;g.fillRect(284*k,277*k,686*k,454*k);g.globalCompositeOperation='source-over';g.globalAlpha=1;
- // Soft, small highlights remain entirely within the liquid ellipse.
- impacts=impacts.filter(p=>visualTime-p.t<900);
- for(const p of impacts){const t=(visualTime-p.t)/900;const rr=9+65*t;const grad=g.createRadialGradient(p.x*k,p.y*k,0,p.x*k,p.y*k,rr*k);grad.addColorStop(0,'rgba(230,245,236,0)');grad.addColorStop(.7,'rgba(230,245,236,'+(.085*(1-t))+')');grad.addColorStop(1,'rgba(230,245,236,0)');g.fillStyle=grad;g.fillRect((p.x-rr)*k,(p.y-rr)*k,rr*2*k,rr*2*k);}
+ // Approved splash: one 16-frame cycle, anchored at the impact point.
+ impacts=impacts.filter(p=>visualTime-p.t<960);
  const warmth=Math.max(0,Math.min(1,(s.temp-45)/55));
  for(let j=0;j<7;j++){const t=((visualTime/(1800+j*137)+j*.371)%1);const x=627+Math.sin(j*2.39)*230,y=504+Math.cos(j*2.39)*135;const radius=(2+3*t)*k;g.globalAlpha=warmth*Math.sin(Math.PI*t)*.35;g.beginPath();g.ellipse(x*k,y*k,radius,radius*.72,0,0,Math.PI*2);g.strokeStyle='#e7eee2';g.lineWidth=.65;g.stroke();}
  g.globalAlpha=1;
  if(moving){g.save();g.translate(pointer.x*k,pointer.y*k);g.rotate(-.30);g.globalAlpha=.26;draw('004-ladle',-55,-365,110,400);g.restore();}
  g.restore();
+ if(splashSheet.complete&&splashSheet.naturalWidth){
+ const cw=splashSheet.naturalWidth/4,ch=splashSheet.naturalHeight/4;
+ for(const p of impacts){const frame=Math.min(15,Math.floor((visualTime-p.t)/60));const size=230;
+ g.save();g.globalAlpha=.78;g.drawImage(splashSheet,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,(p.x-size/2)*k,(p.y-size/2)*k,size*k,size*k);g.restore();}
+ }
  if(moving){g.save();g.translate(pointer.x*k,pointer.y*k);g.rotate(-.30);g.beginPath();g.rect(-100*k,-420*k,200*k,365*k);g.clip();draw('004-ladle',-55,-365,110,400);g.restore();}
  draw('003-aligned-front',0,0,1254,1254);
  g.globalAlpha=Math.max(0,Math.min(.30,(s.temp-20)/150));sprite('006',f,470,80,330,420);g.globalAlpha=1;
