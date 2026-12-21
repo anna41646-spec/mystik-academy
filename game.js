@@ -87,6 +87,26 @@ function nextMorning() {
   advanceTime(1440 - player.gameMinutes % 1440 + 480);
 }
 
+// Keep the earned balance numeric in every save, even during unlimited testing.
+function unlimitedAurins() {
+  return settings.unlimitedAurins !== false;
+}
+
+function aurinBalance(cost = 0) {
+  return unlimitedAurins() ? "∞" : player.coins - cost;
+}
+
+function canAffordAurins(cost) {
+  return Number.isFinite(cost) && cost >= 0 &&
+    (unlimitedAurins() || (Number.isFinite(player.coins) && player.coins >= cost));
+}
+
+function spendAurins(cost) {
+  if (!canAffordAurins(cost)) return false;
+  if (!unlimitedAurins()) player.coins -= cost;
+  return true;
+}
+
 function updateHeader() {
   if (!player) return;
 
@@ -107,7 +127,7 @@ function updateHeader() {
     ? `${player.xp} / ${required} XP`
     : "Максимальний рівень";
 
-  $("coins").textContent = player.coins;
+  $("coins").textContent = aurinBalance();
   $("crystals").textContent = player.crystals;
 }
 
@@ -819,6 +839,7 @@ function openSettings(from = "main-menu") {
 
   previousScreen = from;
 
+  $("aurin-mode").value = unlimitedAurins() ? "test" : "normal";
   $("music-volume").value = settings.music;
   $("sound-volume").value = settings.sound;
   $("graphics-quality").value = settings.graphics;
@@ -829,12 +850,15 @@ function openSettings(from = "main-menu") {
 function saveSettings() {
 
   settings = {
+    ...settings,
+    unlimitedAurins: $("aurin-mode").value === "test",
     music: Number($("music-volume").value),
     sound: Number($("sound-volume").value),
     graphics: $("graphics-quality").value
   };
 
   writeStorage(SETTINGS_KEY, settings);
+  updateHeader();
 
   showScreen(previousScreen);
 }

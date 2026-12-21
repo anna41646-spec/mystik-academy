@@ -51,7 +51,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.84 · Алхімія
+        Ignarion Magic Academy · Prototype 0.9.85 · Алхімія
       </p>
 
     </section>
@@ -102,7 +102,7 @@
 
         <div id="currencies">
           <span>Ауріни:
-            <strong id="coins">100</strong>
+            <strong id="coins">∞</strong>
           </span>
 
           <span>Кристали:
@@ -141,7 +141,7 @@
 
     </section>
 
-    <section id="settings-screen" class="screen">
+    <section id="settings-screen" class="screen" style="overflow-y:auto">
 
       <h2>Налаштування</h2>
 
@@ -164,6 +164,12 @@
         <option value="ultra">Ультра</option>
       </select>
 
+      <label for="aurin-mode">Ауріни</label>
+      <select id="aurin-mode">
+        <option value="test">∞ · Тестовий режим</option>
+        <option value="normal">Звичайний баланс</option>
+      </select>
+
       <button id="save-settings">
         Зберегти
       </button>
@@ -177,9 +183,9 @@
   <script src="./academy-walk.js?v=0936" defer></script>
   <script src="./live-library.js?v=0956" defer></script>
   <script src="./cauldron-renderer.js?v=0984" defer></script>
-  <script src="./brewing.js?v=0984" defer></script>
+  <script src="./brewing.js?v=0985" defer></script>
   <script src="./live-potions.js?v=0982" defer></script>
-  <script src="./game.js?v=0966" defer></script>
+  <script src="./game.js?v=0985" defer></script>
 
 
 

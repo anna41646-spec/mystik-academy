@@ -380,7 +380,7 @@
       const total = (keys) => keys.reduce((n, k) => n + item(k).price, 0);
       show(
         "Крамниця",
-        player.coins +
+        aurinBalance() +
           " аурінів у гаманці" +
           "\n" +
           (notice ||
@@ -403,7 +403,7 @@
                 "Вартість · " +
                 cost +
                 " аур.\nЗалишиться · " +
-                (player.coins - cost) +
+                aurinBalance(cost) +
                 " аур.",
             );
             const buy = button("Придбати", () => {
@@ -411,12 +411,10 @@
                 !buy.isConnected ||
                 claimed ||
                 closed ||
-                !Number.isFinite(player.coins) ||
-                player.coins < cost
+                !spendAurins(cost)
               )
                 return;
               buy.disabled = true;
-              player.coins -= cost;
               if (keys) keys.forEach((k) => give(id(k)));
               else give(recipes.health.id, 90);
               save();
@@ -427,7 +425,7 @@
             });
             button("Скасувати", () => shop());
           },
-          player.coins < cost,
+          !canAffordAurins(cost),
         );
         if (needed) el.classList.add("shortage");
         return el;
