@@ -748,6 +748,7 @@ function renderProfile(returnTo) {
   addText(content, player.name, "h3");
 
   addText(content, "Рівень: " + player.level);
+  addText(content,"Зіллєваріння: рівень "+(1+Math.floor((player.brewingXP||0)/100))+" · "+((player.brewingXP||0)%100)+"/100 XP");
   addText(content, "Вік: " + player.age + " років");
   if (player.age >= 18) {
     addButton(content, player.agingPaused ? "Увімкнути старіння" : "Призупинити старіння", () => {
