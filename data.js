@@ -429,3 +429,6 @@ function getRequiredXP(level) {
   );
 
 }
+
+// Register alchemy items without overwriting existing item metadata.
+for(const [id,ingredient] of Object.entries(window.IGNARION_INGREDIENTS||{})){GAME_DATA.items[id]={...ingredient,...(GAME_DATA.items[id]||{})};}
