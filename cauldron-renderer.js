@@ -1,52 +1,347 @@
-/* Approved layered cauldron renderer. Assets are encoded WebP files from the tested prototype. */
-(function(){
-"use strict";
-const jobs=new Map(), images={};
-const splashSheet=new Image();splashSheet.src='./SPLASH-009-approved.png?v=31';
-function loadGroup(group){
- if(!jobs.has(group)){const job=fetch('./cauldron-art-'+group+'.json?v=0973').then(r=>{if(!r.ok)throw Error('Art '+group);return r.json();}).then(data=>Promise.all(Object.entries(data).map(([name,url])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images[name]=img;resolve();};img.onerror=reject;img.src=url;}))));jobs.set(group,job);job.catch(()=>jobs.delete(group));}
- return jobs.get(group);
-}
-window.mountIgnarionCauldron=function(pot,getState){
- const canvas=document.createElement('canvas'),g=canvas.getContext('2d');const k=720/1254;
- const notice=document.createElement('small');notice.textContent='Завантаження казана…';notice.style.cssText='display:block;color:#c9c0a9;margin:6px auto';
- pot.insertAdjacentElement('afterend',notice);
- canvas.width=canvas.height=720;canvas.setAttribute('aria-hidden','true');canvas.style.cssText='width:100%;height:auto;display:none;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
- pot.append(canvas);let active=false,pointer=null,impacts=[],level=0,last=0,visualTime=0,flow=0,raf=0,audio=null;
- function point(e){const r=pot.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*1254,y:(e.clientY-r.top)/r.height*1254};}
- function inside(p){return ((p.x-627)/340)**2+((p.y-504)/220)**2<=1;}
- function hit(e){if(active)return inside(point(e));const r=pot.getBoundingClientRect();return e.clientX>=r.left-12&&e.clientX<=r.right+12&&e.clientY>=r.top-25&&e.clientY<=r.bottom+12;}
- function draw(n,x,y,w,h){const img=images[n];if(img?.naturalWidth)g.drawImage(img,x*k,y*k,w*k,h*k);}
- function sprite(n,f,x,y,w,h){draw(n+'-'+String(f).padStart(2,'0'),x,y,w,h);}
- function sound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();audio.resume().catch(()=>{});const t=audio.currentTime,o=audio.createOscillator(),gain=audio.createGain();o.type='sine';o.frequency.setValueAtTime(340,t);o.frequency.exponentialRampToValueAtTime(125,t+.13);gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(gain);gain.connect(audio.destination);o.start(t);o.stop(t+.18);}catch{}}
- function splash(e){const p=e&&Number.isFinite(e.clientX)?point(e):{x:627,y:504};if(!active||!inside(p))return;impacts.push({x:p.x,y:p.y,t:visualTime});if(impacts.length>4)impacts.shift();sound();}
- function loop(now){if(!pot.isConnected){if(audio)audio.close().catch(()=>{});return;}raf=requestAnimationFrame(loop);const s=getState();const dt=last?Math.min(50,now-last):0;last=now;if(document.hidden)return;if(!s.paused){visualTime+=dt;level+=(s.heat-level)*.07;}else pointer=null;
- g.clearRect(0,0,720,720);const f=Math.floor(visualTime/85)%16;
- g.globalAlpha=Math.min(1,level/100);sprite('008',f,340,865,570,340);g.globalAlpha=1;
- draw('001-cauldron',0,0,1254,1254);
- g.save();g.beginPath();g.ellipse(627*k,504*k,343*k,227*k,0,0,Math.PI*2);g.clip();
- // Render a single continuous liquid texture, with subtle inertial flow.
- const moving=pointer&&!s.paused;
- flow+=(s.angle-flow)*Math.min(1,dt/180);
- g.save();g.translate(627*k,504*k);g.scale(1,.66);g.rotate(Math.sin(flow)*.075);g.scale(1,1/.66);draw('002-liquid',-360,-239,720,478);g.restore();
- g.globalCompositeOperation='multiply';g.globalAlpha=.35;g.fillStyle=s.color;g.fillRect(284*k,277*k,686*k,454*k);g.globalCompositeOperation='source-over';g.globalAlpha=1;
- // Approved splash: one 16-frame cycle, anchored at the impact point.
- impacts=impacts.filter(p=>visualTime-p.t<960);
- const warmth=Math.max(0,Math.min(1,(s.temp-45)/55));
- for(let j=0;j<7;j++){const t=((visualTime/(1800+j*137)+j*.371)%1);const x=627+Math.sin(j*2.39)*230,y=504+Math.cos(j*2.39)*135;const radius=(2+3*t)*k;g.globalAlpha=warmth*Math.sin(Math.PI*t)*.35;g.beginPath();g.ellipse(x*k,y*k,radius,radius*.72,0,0,Math.PI*2);g.strokeStyle='#e7eee2';g.lineWidth=.65;g.stroke();}
- g.globalAlpha=1;
- if(moving){g.save();g.translate(pointer.x*k,pointer.y*k);g.rotate(-.30);g.globalAlpha=.26;draw('004-ladle',-55,-365,110,400);g.restore();}
- g.restore();
- if(splashSheet.complete&&splashSheet.naturalWidth){
- const cw=splashSheet.naturalWidth/4,ch=splashSheet.naturalHeight/4;
- for(const p of impacts){const frame=Math.min(15,Math.floor((visualTime-p.t)/60));const size=330;
- g.save();g.globalAlpha=.96;g.drawImage(splashSheet,(frame%4)*cw,Math.floor(frame/4)*ch,cw,ch,(p.x-size/2)*k,(p.y-size/2)*k,size*k,size*k);g.restore();}
- }
- if(moving){g.save();g.translate(pointer.x*k,pointer.y*k);g.rotate(-.30);g.beginPath();g.rect(-100*k,-420*k,200*k,365*k);g.clip();draw('004-ladle',-55,-365,110,400);g.restore();}
- draw('003-aligned-front',0,0,1254,1254);
- g.globalAlpha=Math.max(0,Math.min(.30,(s.temp-20)/150));sprite('006',f,470,80,330,420);g.globalAlpha=1;
- }
- Promise.all(['001','002','003','004'].map(loadGroup)).then(()=>{if(!pot.isConnected)return;active=true;notice.remove();pot.style.cssText='position:relative;width:min(100%,390px);height:auto;aspect-ratio:1;margin:0 auto;background:none;border:0;border-radius:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';pot.querySelectorAll('.brewliquid,.brewsteam').forEach(el=>el.style.display='none');canvas.style.display='block';raf=requestAnimationFrame(loop);for(const n of ['006','008'])loadGroup(n).catch(()=>{});}).catch(()=>{notice.textContent='Графіка недоступна · базовий режим';});
- return {get active(){return active;},point,inside,hit,splash,move(e){if(active){const p=point(e);if(inside(p))pointer=p;}},end(){pointer=null;},reset(){pointer=null;impacts=[];level=0;flow=0;}};
-};
+/* Ignarion • cauldron layers in the original 1254 px coordinate system */
+(() => {
+  "use strict";
+  const assets = {},
+    jobs = new Map(),
+    tau = Math.PI * 2;
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  function image(name, url) {
+    return new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => {
+        assets[name] = i;
+        ok();
+      };
+      i.onerror = no;
+      i.src = url;
+    });
+  }
+  function load(id) {
+    if (!jobs.has(id)) {
+      const p =
+        id === "splash"
+          ? image(id, "./SPLASH-009-approved.png?v=31")
+          : fetch("./cauldron-art-" + id + ".json?v=0973")
+              .then((r) => r.json())
+              .then((data) =>
+                Promise.all(Object.entries(data).map(([k, v]) => image(k, v))),
+              );
+      jobs.set(id, p);
+      p.catch(() => jobs.delete(id));
+    }
+    return jobs.get(id);
+  }
+  window.mountIgnarionCauldron = function (canvas, state) {
+    const g = canvas.getContext("2d"),
+      size = navigator.hardwareConcurrency <= 2 ? 560 : 760;
+    canvas.width = canvas.height = size;
+    const inside = (p) => Math.hypot((p.x - 627) / 341, (p.y - 504) / 221) <= 1;
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) * 1254) / r.width,
+        y: ((e.clientY - r.top) * 1254) / r.height,
+      };
+    }
+    let t = 0,
+      last = 0,
+      raf,
+      alive = true,
+      tip = null,
+      aim = null,
+      opacity = 0,
+      spin = 0,
+      speed = 0,
+      drag = 0,
+      tilt = 0;
+    let color = state().color,
+      dyes = [],
+      impacts = [];
+    const draw = (name, ...args) => {
+      if (assets[name]) g.drawImage(assets[name], ...args);
+    };
+    function clip() {
+      g.beginPath();
+      g.ellipse(627, 504, 343, 226, 0, 0, tau);
+      g.clip();
+    }
+    function layer(n, f, x, y, w, h) {
+      draw(n + "-" + String(f).padStart(2, "0"), x, y, w, h);
+    }
+    function spoon(under) {
+      if (!tip || opacity < 0.01) return;
+      g.save();
+      g.translate(tip.x, tip.y);
+      g.rotate(tilt);
+      g.globalAlpha = opacity * (under ? 0.32 : 1);
+      g.beginPath();
+      g.rect(-64, under ? -30 : -395, 128, under ? 84 : 365);
+      g.clip();
+      draw("004-ladle", -55, -365, 110, 400);
+      g.restore();
+    }
+    const bubbles = Array.from({ length: 29 }, (_, i) => ({
+      a: i * 2.39996,
+      r: 0.9 * Math.sqrt((i + 0.5) / 29),
+      period: 840 + ((i * 237) % 810),
+      sz: 5 + ((i * 7) % 11),
+    }));
+    function boil(h) {
+      for (let i = 0; i < bubbles.length; i++) {
+        const b = bubbles[i],
+          power = clamp(h * 30 - ((i * 13) % 29));
+        if (!power) continue;
+        const u = (t / b.period + i * 0.618) % 1,
+          burst = clamp((u - 0.76) / 0.24),
+          r = b.sz * (0.25 + u) * (1 + burst * 0.8);
+        const x =
+            627 + 320 * b.r * Math.cos(b.a + spin * 0.6) + 5 * Math.sin(5 * u),
+          y = 504 + 210 * b.r * Math.sin(b.a + spin * 0.6) - 7 * u;
+        g.save();
+        g.translate(x, y);
+        g.scale(1, 0.8 - 0.32 * burst);
+        g.globalAlpha = power * clamp(u * 4) * (1 - burst) * 0.76;
+        const c = g.createRadialGradient(-r * 0.34, -r * 0.45, 0, 0, 0, r);
+        c.addColorStop(0, "#fffff5");
+        c.addColorStop(0.24, "#edfaff44");
+        c.addColorStop(0.64, "#24303312");
+        c.addColorStop(0.88, "#24303399");
+        c.addColorStop(1, "#e7ebd34d");
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(0, 0, r, 0, tau);
+        g.fill();
+        g.strokeStyle = "#fff9dcaa";
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.arc(0, 0, r * 0.91, 0.38, 1.56);
+        g.stroke();
+        g.restore();
+      }
+    }
+    function frame(now) {
+      if (!alive || !canvas.isConnected) return;
+      raf = requestAnimationFrame(frame);
+      const s = state(),
+        dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if ((s.paused && t > 0) || document.hidden) return;
+      t += dt * 1000;
+      const h = clamp((s.temp - 20) / 100),
+        hot = clamp((s.temp - 42) / 74),
+        time = t * 0.001;
+      speed += (drag - speed) * (1 - Math.exp(-dt * 5));
+      drag *= Math.exp(-dt * 7);
+      spin += speed * dt;
+      const swirl = clamp(Math.abs(speed) / 3);
+      opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * 14));
+      if (aim) {
+        if (!tip || opacity < 0.02) tip = { ...aim };
+        const a = 1 - Math.exp(-dt * 32);
+        tip.x += (aim.x - tip.x) * a;
+        tip.y += (aim.y - tip.y) * a;
+        tilt += (-0.22 + 0.0007 * (tip.x - 627) + speed * 0.04 - tilt) * a;
+      }
+      g.setTransform(size / 1254, 0, 0, size / 1254, 0, 0);
+      g.clearRect(0, 0, 1254, 1254);
+      if (h > 0.005) {
+        g.globalAlpha = clamp(h * 1.6);
+        layer("008", Math.floor(t / 82) % 16, 327, 920, 600, 330);
+        g.globalAlpha = 1;
+      }
+      draw("001-cauldron", 0, 0, 1254, 1254);
+      g.save();
+      clip();
+      g.save();
+      g.translate(627, 504);
+      g.scale(1, 0.66);
+      g.rotate(0.026 * Math.sin(time * 0.7) + spin * 0.43);
+      g.scale(1, 1 / 0.66);
+      const amplitude = 1.8 + h * 4 + swirl * 13;
+      // Overlapping texture strips prevent seams when the current changes direction.
+      const tex = assets["002-liquid"],
+        bands = swirl > 0.05 ? 54 : 24;
+      for (let j = 0; j < bands; j++) {
+        const y = j / bands,
+          d =
+            amplitude *
+            Math.sin(y * 11 + time * (1 + h) + spin) *
+            Math.sin(Math.PI * y);
+        g.drawImage(
+          tex,
+          0,
+          y * tex.height,
+          tex.width,
+          tex.height / bands,
+          d - 369,
+          -244 + y * 488,
+          738,
+          488 / bands + 1.5,
+        );
+      }
+      g.restore();
+      impacts = impacts.filter((p) => t - p.t < 1100);
+      if (
+        dyes.at(-1)?.color !== s.color &&
+        (!dyes.length ? color !== s.color : true)
+      ) {
+        const hit = impacts.findLast((p) => !p.used);
+        if (hit) hit.used = true;
+        dyes.push({
+          color: s.color,
+          x: hit?.x ?? 627,
+          y: hit?.y ?? 504,
+          start: t,
+          angle: spin,
+        });
+      }
+      while (dyes.length && t - dyes[0].start >= 1250)
+        color = dyes.shift().color;
+      g.globalCompositeOperation = "source-over";
+      const blend = dyes.length ? clamp((t - dyes[0].start - 700) / 550) : 0;
+      g.globalAlpha = 0.38 * (1 - blend);
+      g.fillStyle = color;
+      g.fillRect(275, 273, 704, 462);
+      if (blend) {
+        g.globalAlpha = 0.38 * blend;
+        g.fillStyle = dyes[0].color;
+        g.fillRect(275, 273, 704, 462);
+      }
+      for (const d of dyes) {
+        const u = clamp((t - d.start) / 1250),
+          r = 18 + u * 970;
+        g.save();
+        g.translate(627, 504);
+        g.scale(1, 0.66);
+        g.rotate((spin - d.angle) * 0.57);
+        const x = d.x - 627,
+          y = (d.y - 504) / 0.66,
+          c = g.createRadialGradient(x, y, 0, x, y, r);
+        c.addColorStop(0, d.color);
+        c.addColorStop(0.32 + 0.45 * u, d.color);
+        c.addColorStop(1, d.color + "00");
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 0.49 * (1 - u * u);
+        g.fillStyle = c;
+        g.fillRect(-380, -380, 760, 760);
+        g.restore();
+      }
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+      if (swirl > 0.01) {
+        g.save();
+        g.translate(627, 504);
+        g.scale(1, 0.66);
+        g.rotate(spin);
+        g.scale(speed < 0 ? -1 : 1, 1);
+        const shade = g.createRadialGradient(0, 0, 4, 0, 0, 226);
+        shade.addColorStop(0, "#142d39a8");
+        shade.addColorStop(0.61, "#17343328");
+        shade.addColorStop(1, "#14343300");
+        g.globalAlpha = swirl;
+        g.fillStyle = shade;
+        g.fillRect(-230, -230, 460, 460);
+        for (let j = 0; j < 5; j++) {
+          g.rotate(tau / 5);
+          const c = g.createLinearGradient(-230, 0, 100, 0);
+          c.addColorStop(0, "#fffdec00");
+          c.addColorStop(0.5, "#fffdec48");
+          c.addColorStop(1, "#fffdec00");
+          g.fillStyle = c;
+          g.beginPath();
+          g.moveTo(-265, 10);
+          g.bezierCurveTo(-190, -235, 165, -150, 12, 10);
+          g.bezierCurveTo(120, -132, -155, -224, -265, 10);
+          g.fill();
+        }
+        g.restore();
+      }
+      spoon(true);
+      boil(hot);
+      for (const p of impacts) {
+        const age = t - p.t,
+          u = clamp(age / p.life);
+        if (u < 1 && p.icon?.naturalWidth) {
+          g.save();
+          g.translate(p.x + Math.sin(u * 3) * p.float, p.y + u * 14);
+          g.rotate(p.angle + u * 0.44);
+          g.globalAlpha = (1 - u) ** 1.4 * 0.88;
+          const w = p.w * (1 - u * 0.36);
+          g.drawImage(p.icon, -w / 2, -w * 0.46, w, w * 0.85);
+          g.restore();
+        }
+        if (age < 960 && assets.splash) {
+          const sheet = assets.splash,
+            w = sheet.width / 4,
+            hh = sheet.height / 4,
+            f = Math.floor(age / 60);
+          g.drawImage(
+            sheet,
+            (f % 4) * w,
+            Math.floor(f / 4) * hh,
+            w,
+            hh,
+            p.x - p.size / 2,
+            p.y - p.size / 2,
+            p.size,
+            p.size,
+          );
+        }
+      }
+      g.restore();
+      spoon(false);
+      draw("003-aligned-front", 0, 0, 1254, 1254);
+      if (hot > 0) {
+        const f = t / 106;
+        for (let i = 0; i < 2; i++) {
+          g.globalAlpha = 0.3 * hot * (i ? f % 1 : 1 - (f % 1));
+          layer(
+            "006",
+            (Math.floor(f) + i) % 16,
+            426 + 9 * Math.sin(time),
+            28,
+            396,
+            462,
+          );
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    const ready = Promise.all(
+      ["001", "002", "003", "004", "splash"].map(load),
+    ).then(() => {
+      if (!alive) return;
+      frame(performance.now());
+      Promise.all(["006", "008"].map(load)).catch(() => {
+        if (alive) state().warn?.();
+      });
+    });
+    return {
+      reset() {
+        impacts = [];
+        dyes = [];
+        color = state().color;
+        spin = speed = drag = opacity = 0;
+        aim = tip = null;
+      },
+      ready,
+      point,
+      inside,
+      drop(p, info) {
+        impacts.push({ ...p, ...info, t });
+      },
+      move(p, d = 0) {
+        aim = p;
+        drag = Math.max(-5, Math.min(5, d));
+      },
+      end() {
+        aim = null;
+        drag = 0;
+      },
+      destroy() {
+        alive = false;
+        cancelAnimationFrame(raf);
+      },
+    };
+  };
 })();

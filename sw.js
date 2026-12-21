@@ -2,20 +2,22 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.50";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.80";
 
 const GAME_FILES = [
   "./",
   "./index.html",
   "./style.css?v=082",
-  "./data.js?v=082",
-  "./game.js?v=0929",
+  "./data.js?v=0972",
+  "./game.js?v=0966",
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
-  "./live-library.js?v=0941",
+  "./live-library.js?v=0956",
   "./manifest.json",
-  "./live-potions.js?v=0950",
+  "./live-potions.js?v=0980",
+  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=0980","./brewing.js?v=0980","./brewing.css?v=0980",
+  "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",
   "./library-furniture-v0924.png"
@@ -81,7 +83,7 @@ self.addEventListener("fetch", event => {
   event.respondWith(
 
     (async () => {
-      if (/shelf-[1-6]\.webp$/.test(url.pathname) || ["live-library-hd.png", "hero-idle-v0923.png", "hero-walk-v0923.png"].includes(url.pathname.split("/").pop())) {
+      if (/cauldron-art-0[0-9]+\.json$/.test(url.pathname) || /shelf-[1-6]\.webp$/.test(url.pathname) || ["live-library-hd.png", "hero-idle-v0923.png", "hero-walk-v0923.png"].includes(url.pathname.split("/").pop())) {
         const cached = await (await caches.open(CACHE_NAME)).match(request);
         if (cached) return cached;
       }
@@ -154,3 +156,4 @@ self.addEventListener("fetch", event => {
   );
 
 });
+
