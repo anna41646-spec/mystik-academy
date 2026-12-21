@@ -687,6 +687,7 @@ function renderQuests() {
   }
 }
 
+function potionGrade(q){return q>=95?['Бездоганне',30]:q>=80?['Відмінне',25]:q>=60?['Хороше',20]:q>=40?['Слабке',10]:['Зіпсоване',0];}
 function renderInventory() {
 
   const content = clearContent("Інвентар");
@@ -710,6 +711,21 @@ function renderInventory() {
       "h3"
     );
 
+    if(entry.id==='restoration_training_potion'){
+      const [grade,power]=potionGrade(Number.isFinite(entry.quality)?entry.quality:60);
+      addText(content,grade+' · Відновлює до '+power+'% здоров’я');
+      if(!Number.isFinite(entry.quality))addText(content,'Старе навчальне зілля: базова дія.');
+      const b=addButton(content,power?'Випити зілля':'Викинути зіпсоване зілля',()=>{
+        if(power&&player.health>=100)return;
+        if(!player.inventory.includes(entry)||entry.quantity<=0)return;
+        const before=player.health;
+        if(power)player.health=Math.min(100,player.health+power);
+        entry.quantity--;if(!entry.quantity)player.inventory.splice(player.inventory.indexOf(entry),1);
+        saveGame();updateHeader();renderInventory();
+        if(power)alert('Відновлено здоров’я: '+(player.health-before)+'%');
+      });
+      if(power&&player.health>=100){b.disabled=true;addText(content,'Здоров’я вже повне.');}
+    }
     addText(
       content,
       item.sellable
