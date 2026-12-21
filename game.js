@@ -706,7 +706,7 @@ function renderInventory() {
 
     addText(
       content,
-      `${item.name} × ${entry.quantity}`,
+      `${item.name} × ${entry.quantity}${Number.isFinite(entry.quality) ? " · Якість: "+entry.quality+"%" : ""}`,
       "h3"
     );
 
