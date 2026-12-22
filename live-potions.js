@@ -196,8 +196,9 @@ function mountLivePotions(content,choosePotion=false){
  const flasks=[[491,655],[519,652],[535,680],[543,660],[541,643],[562,641],[564,666],[577,690],[570,716],[541,717],[526,728],[500,729],[490,715],[491,695],[503,671],[502,658]]
  const deskSprites={
    roundFlask:{src:'flask-round',rect:[359,579,65,71],decorative:true},
-   conicalFlask:{src:'flask-conical',rect:[465,341,63,69],decorative:true},
-   closed:{src:'closed-book',rect:[303,646,72,55]},
+   conicalFlask:{src:'flask-conical',rect:[1454,600,57,62],decorative:true},
+   tallFlask:{src:'flask-tall',rect:[1289,313,53,80],decorative:true},
+   closed:{src:'closed-book',rect:[461,367,72,55]},
    recipes:{src:'recipes',rect:[1246,646,112,68]},
    stack:{src:'book-stack',rect:[1115,326,58,39]}
  }
@@ -216,10 +217,10 @@ function mountLivePotions(content,choosePotion=false){
  const bluePot=[[1172,654],[1177,638],[1186,637],[1180,630],[1189,622],[1208,616],[1188,561],[1212,539],[1248,545],[1258,585],[1237,616],[1256,624],[1259,636],[1265,640],[1267,651],[1261,664],[1261,699],[1251,701],[1241,696],[1213,704],[1210,714],[1199,714],[1197,702],[1185,697],[1179,678],[1172,663]]
  const redBooks=[[236,635],[237,628],[262,616],[293,626],[294,634],[300,640],[300,650],[264,664],[236,651]]
  const deskDecor=[
-   [[bluePot,-612,176,.70,'pot'],[flasks,1,122,.73,'roundFlask'],[flasks,245,245,.61],[redBooks,107,91,.9,'closed']],
-   [[smallPot,768,137,.78,'pot'],[bookRight,21,32,.96,'recipes'],[flasks,1166,237,.59]],
-   [[flasks,163,-55,.65,'conicalFlask'],[bookShape,148,-51,.74,'book']],
-   [[flasks,1041,16,.52],[redBooks,937,-144,.78,'stack']]
+   [[bluePot,-612,176,.70,'pot'],[flasks,1,122,.73,'roundFlask'],[flasks,245,245,.61]],
+   [[smallPot,768,137,.78,'pot'],[bookRight,21,32,.96,'recipes'],[flasks,1166,237,.59,'conicalFlask']],
+   [[redBooks,257,-187,.9,'closed'],[bookShape,148,-51,.74,'book']],
+   [[flasks,1041,16,.52,'tallFlask'],[redBooks,937,-144,.78,'stack']]
  ]
  function decorAt(u,v){
    if(!tables.naturalWidth)return
