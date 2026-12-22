@@ -366,18 +366,8 @@
         !magic() && lock,
       );
       button("Практикум · 10 рівнів", () => {
-        const panel = document.createElement("iframe");
-        panel.title = "Алхімічний практикум";
-        panel.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:none;background:#102822;z-index:200";
-        panel.src = "./lab/index.html";
-        const back = (event) => {
-          if (event.source !== panel.contentWindow || event.data !== "lab-close") return;
-          window.removeEventListener("message",back);
-          panel.remove();
-          hide();
-        };
-        window.addEventListener("message",back,{signal:abort.signal});
-        root.append(panel);
+        save();
+        openAlchemy({backLabel:"До казана",signal:abort.signal,onClose:hide});
       });
       button(audio.on ? "Вимкнути звуки" : "Увімкнути звуки", () => {
         audio.toggle();
@@ -880,6 +870,22 @@
         shop();
         return;
       }
+      show("Розлив", "Обери спосіб наповнення флакона.");
+      button("Розлити вручну · 50 мл", () => {
+        save();
+        openAlchemy({backLabel:"До казана",pourId:r.id,signal:abort.signal,onClose:result=>{
+          if(closed||claimed)return;
+          if(!result){hide();return}
+          show("Зілля у флаконі", "");
+          // Keep the original tutorial forgiving. Later recipes use the pour criterion.
+          const loss=magic()?Math.round(5*result.loss):0;
+          finishBottle(epoch,loss);
+        }});
+      });
+      button("Швидкий розлив", quickBottle);
+      button("До казана",hide);
+    }
+    function quickBottle(){
       show("Наповнення флакона", "");
       busy = true;
       const flask = document.createElement("div");
@@ -898,8 +904,9 @@
         ],
         { duration: 1390, fill: "forwards" },
       );
-      seal.finished.then(
-        () => {
+      seal.finished.then(()=>finishBottle(stamp,0),()=>{if(!closed&&stamp===epoch){busy=false;hide()}});
+    }
+    function finishBottle(stamp,loss){
           if (stamp !== epoch || closed || claimed) return;
           busy = false;
           if (!use("vial")) {
@@ -908,6 +915,7 @@
             return;
           }
           claimed = true;
+          s.quality=Math.max(0,s.quality-loss);
           give(r.id, s.quality);
           const mastery =
             s.quality >= 95
@@ -942,10 +950,8 @@
             (xp ? " · Досвід +" + xp + " XP" : "");
           card.append(result);
           button("Зварити ще", () => restart(s.key));
+          if(loss)card.append("Точність розливу · −"+loss+"%");
           button("До кабінету", close);
-        },
-        () => {},
-      );
     }
     for (const src of ["./vial.webp", "./stopper.webp"]) {
       const preload = new Image();

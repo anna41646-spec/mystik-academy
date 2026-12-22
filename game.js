@@ -562,6 +562,57 @@ function renderLocation(id) {
   saveGame();
 }
 
+// The academy ledger is stored in the same save as the hero. Award only the
+// difference from the previous checkpoint, never the full journal on reload.
+function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null}={}){
+  if (!player || document.getElementById("alchemy-panel")) return;
+  const hero=player, frame=document.createElement("iframe");
+  frame.id="alchemy-panel";
+  frame.title="Зіллєваріння";
+  frame.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#102822";
+  const active=()=>frame.isConnected && hero===player;
+  function close(result){
+    if (!active()) return;
+    frame.remove();
+    signal?.removeEventListener("abort",cancel);
+    onClose(result);
+  }
+  const cancel=()=>frame.remove();
+  signal?.addEventListener("abort",cancel,{once:true});
+  frame.academy={
+    backLabel,pourId,close,
+    balance:()=>aurinBalance(),
+    read:()=>hero.alchemy?structuredClone(hero.alchemy):null,
+    write(next){
+      if(!active() || pourId)return false;
+      const prev=hero.alchemy, copy=structuredClone(next);
+      if(copy.version!==1 || copy.revision!==(prev?.revision??0))return false;
+      const xp=copy.xp-(prev?.xp??0), coins=copy.coins-(prev?.coins??0);
+      if(![xp,coins].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+      for(const [key,n] of Object.entries(copy.bag)){
+        const delta=n-(prev?.bag?.[key]??0);
+        if(delta<=0)continue;
+        const [id,q]=key.split('@'),quality=Number(q);
+        const item=hero.inventory.find(e=>e.id===id&&e.quality===quality);
+        if(item)item.quantity+=delta;
+        else hero.inventory.push({id,quantity:delta,quality});
+      }
+      copy.revision++;
+      hero.alchemy=copy;
+      hero.coins+=coins;
+      if(xp>0 && hero.level<GAME_DATA.maxLevel)addXP(xp);
+      updateHeader();
+      const saved=saveGame();
+      return saved?copy.revision:false;
+    }
+  };
+  frame.src="./lab/index.html?v=0987";
+  document.body.append(frame);
+}
+for(const recipe of Course.recipes){
+  GAME_DATA.items[recipe.id]??={name:recipe.name,category:"potion",sellable:false,description:recipe.effect};
+}
+
 function renderLessons() {
 
   const content = clearContent("Навчання");
@@ -587,6 +638,7 @@ function renderLessons() {
     return;
   }
 
+  addButton(content, "Зіллєваріння · 10 рівнів", () => openAlchemy());
   GAME_DATA.subjects.forEach((subject, index) => {
 
     addButton(
@@ -731,6 +783,7 @@ function renderInventory() {
       "h3"
     );
 
+    if(item.category==="potion" && item.description) addText(content,item.description);
     if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
       const stat=entry.id==='magic_energy_potion'?'magic':'health',statName=stat==='magic'?'магії':'здоров’я';
       const [grade,power]=potionGrade(Number.isFinite(entry.quality)?entry.quality:60);
@@ -770,6 +823,11 @@ function renderProfile(returnTo) {
 
   addText(content, "Рівень: " + player.level);
   addText(content,"Зіллєваріння: рівень "+(1+Math.floor((player.brewingXP||0)/100))+" · "+((player.brewingXP||0)%100)+"/100 XP");
+  if(player.alchemy){
+    const count=Object.keys(player.alchemy.certificates).length;
+    addText(content,"Практикум · "+count+"/10 сертифікатів · "+player.alchemy.points+" б. факультету");
+    if(count)addText(content,Course.titles[count-1],"h3");
+  }
   addText(content, "Вік: " + player.age + " років");
   if (player.age >= 18) {
     addButton(content, player.agingPaused ? "Увімкнути старіння" : "Призупинити старіння", () => {
