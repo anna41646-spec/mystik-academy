@@ -564,7 +564,7 @@ function renderLocation(id) {
 
 // The academy ledger is stored in the same save as the hero. Award only the
 // difference from the previous checkpoint, never the full journal on reload.
-function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null}={}){
+function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false}={}){
   if (!player || document.getElementById("alchemy-panel")) return;
   const hero=player, frame=document.createElement("iframe");
   frame.id="alchemy-panel";
@@ -580,7 +580,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   const cancel=()=>frame.remove();
   signal?.addEventListener("abort",cancel,{once:true});
   frame.academy={
-    backLabel,pourId,close,
+    backLabel,pourId,close,allowFreeBrew,
     balance:()=>aurinBalance(),
     read:()=>hero.alchemy?structuredClone(hero.alchemy):null,
     write(next){
@@ -606,8 +606,9 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return saved?copy.revision:false;
     }
   };
-  frame.src="./lab/index.html?v=0990";
+  frame.src="./lab/index.html?v=0991";
   document.body.append(frame);
+  return frame;
 }
 for(const recipe of Course.recipes){
   GAME_DATA.items[recipe.id]??={name:recipe.name,category:"potion",sellable:false,description:recipe.effect};

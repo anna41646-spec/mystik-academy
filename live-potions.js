@@ -186,7 +186,7 @@ function mountLivePotions(content){
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
  c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){let [bw,bh]=geometry();if(!follow){ox=drag.ox+a;oy=drag.oy+b;dirty=true}else if(!drag.last||Math.hypot(p[0]-drag.last[0],p[1]-drag.last[1])>W*.035){drag.last=p;clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}};
- function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;const bookOutline=[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]].map(([a,b])=>[a/1672,b/941]);if(inside(u,v,bookOutline)){route=[];tx=x;ty=y;openIngredientBook();}else if(inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openBrewing();}else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}
+ function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;const bookOutline=[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]].map(([a,b])=>[a/1672,b/941]);if(inside(u,v,bookOutline)){route=[];tx=x;ty=y;openIngredientBook();}else if(inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openCauldronLessons();}else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
  const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];tx=x;ty=y;stick.style.transform=''};
@@ -217,6 +217,17 @@ function mountLivePotions(content){
 
  let openingArtBook=false,closeArtBook=null;
 
+ function openCauldronLessons(){
+  if(modal||disposed||openingArtBook)return;
+  route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform='';
+  modal=openAlchemy({
+   backLabel:"До кабінету",allowFreeBrew:true,
+   onClose:choice=>{
+    modal=null;dirty=true;
+    if(choice?.freeBrew&&!disposed&&host.isConnected)openBrewing();
+   }
+  });
+ }
  function openBrewing(){
   if(modal||disposed)return;
   route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform='';

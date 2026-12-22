@@ -39,11 +39,15 @@ function tile(r,grid){btn(icon(r)+'<span>'+r.name+'<small>'+(r.exam?'Практ�
 function wallet(){if(link)return link.balance();try{if(parent!==window&&parent.unlimitedAurins?.())return '∞'}catch{}return db.coins}
 function home(){
  page('Практикум',null)
- html('<h1>Зіллєваріння</h1><div class="meta">Курс алхімії · 10 рівнів<br>'+db.xp+' XP　'+wallet()+' аурінів　'+db.points+' балів факультету</div><nav></nav>')
+ html('<h1>'+(link?.allowFreeBrew?'Обери урок':'Зіллєваріння')+'</h1><div class="meta">Курс алхімії · 10 рівнів<br>'+db.xp+' XP　'+wallet()+' аурінів　'+db.points+' балів факультету</div><nav></nav>')
  const nav=root.lastElementChild
  for(const [name,fn] of Object.entries({'Журнал':journal,'Бібліотека':library,'Компоненти':registry,'Майстерня':studio}))btn(name,fn,'',nav)
+ if(link?.allowFreeBrew)btn('Вільне варіння',()=>{save();link.close({freeBrew:true})},'',nav)
  if(db.run&&!db.run.sequence)html('<p>Поточну спробу можна завершити за попереднім рецептом.</p>')
  if(db.run)btn('Продовжити · '+recipe(db.run.id).name,station,'primary')
+ for(const id of Object.keys(db.paused||{})){
+   btn('Продовжити · '+recipe(id).name,()=>activate(db.paused[id]))
+ }
  html('<p class="eyebrow">Рівень майстерності</p><select aria-label="Рівень" style="width:100%">'+levels.map((n,i)=>'<option value="'+(i+1)+'" '+(current===i+1?'selected':'')+'>'+(i+1)+' · '+n+'</option>').join('')+'</select>')
  root.lastElementChild.onchange=e=>{current=+e.target.value;home()}
  const set=recipes.filter(r=>r.level===current)
@@ -83,11 +87,23 @@ function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2))
  html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>Послідовність дій</h3><ol>'+r.steps.map(s=>'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
  if(r.id==='magic_energy_potion')html('<p>У практикумі діє спрощена вправа. Оригінальні три етапи доступні в основному казані.</p>')
- if(db.run){btn('Повернутися до поточного заняття',station);return}
+ if(db.run?.id===r.id){btn('Продовжити заняття',station,'primary');return}
+ if(db.paused?.[r.id]){btn('Продовжити заняття',()=>activate(db.paused[r.id]),'primary');return}
+ if(db.run)html('<p class="meta">«'+recipe(db.run.id).name+'» можна буде продовжити пізніше.</p>')
  if(A.open(db,r))btn(r.exam?'Скласти іспит':'Почати заняття',()=>begin(r,false),'primary')
  btn('Тренування без нагород',()=>begin(r,true))
 }
-function begin(r,practice){db.run=A.start(r,practice);save();station()}
+function activate(next){
+ if(db.run&&db.run.id!==next.id){
+   db.paused??={}
+   db.paused[db.run.id]=db.run
+ }
+ if(db.paused)delete db.paused[next.id]
+ db.run=next
+ current=recipe(next.id).level
+ save();station()
+}
+function begin(r,practice){activate(A.start(r,practice))}
 function station(){
  const run=db.run,base=recipe(run.id),r=run.sequence===2?base:base.legacy,s=r.steps[run.index]
  if(!s)return result(r,run)
