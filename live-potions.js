@@ -230,6 +230,10 @@ function mountLivePotions(content,choosePotion=false){
      for(let i=items.length-1;i>=0;i--){
        const [shape,l,t,k,action]=items[i]
        if(!action)continue
+       if(shape===bluePot&&bronze.naturalWidth){
+         if(inside(u*1672,v*941,bronzeOutline))return "pot"
+         continue
+       }
        const sprite=deskSprites[action]
        if(sprite?.decorative)continue
        if(sprite?.img.naturalWidth){
@@ -242,6 +246,34 @@ function mountLivePotions(content,choosePotion=false){
        if(inside(a,b,shape))return sprite&&action!=='recipes'?'book':action
      }
    }
+ }
+ const bronzeOutline=[[207,632],[218,630],[226,620],[244,617],[263,620],[270,630],[282,632],[282,647],[275,651],[269,675],[253,675],[250,683],[238,683],[235,675],[219,675],[213,651],[207,647]]
+ const bronze=new Image()
+ bronze.onload=()=>dirty=true
+ bronze.src='./lab/art/bronze-pot.png'
+ function bronzeLayers(t){
+   ctx.save()
+   ctx.shadowColor='#210f08a8';ctx.shadowBlur=4;ctx.shadowOffsetY=3
+   ctx.drawImage(bronze,207,615,75,68.54)
+   ctx.restore()
+   // The surface sits below the lip. Clip to the inner wall of the bronze bowl.
+   ctx.save()
+   ctx.translate(244,633)
+   ctx.beginPath();ctx.ellipse(0,0,22.7,11.8,0,0,2*Math.PI);ctx.clip()
+   ctx.translate(0,4)
+   const light=ctx.createRadialGradient(3*Math.sin(t),0,1,0,1,24)
+   light.addColorStop(0,'#acf3ff');light.addColorStop(.6,'#39a6dd');light.addColorStop(1,'#135070')
+   ctx.fillStyle=light
+   ctx.beginPath();ctx.ellipse(0,0,23,11,0,0,2*Math.PI);ctx.fill()
+   ctx.strokeStyle='#e3faff96';ctx.lineWidth=.8
+   for(let i=0;i<3;i++){
+     const phase=(t*.48+i/3)%1
+     ctx.globalAlpha=Math.sin(phase*Math.PI)
+     ctx.beginPath();ctx.ellipse((i-1)*6,-1,1+phase*12,.5+phase*5,0,0,2*Math.PI);ctx.stroke()
+   }
+   ctx.restore()
+   // Place the existing animated blue plume above the liquid independently.
+   detail([[1187,619],[1187,560],[1206,537],[1251,541],[1258,589],[1240,619]],-609,202,.70,steamFrame||potionColor(overlay))
  }
  function drawDesks(front,bw,bh){
    ctx.save();ctx.translate(ox,oy);ctx.scale(bw/1672,bh/941)
@@ -263,6 +295,7 @@ function mountLivePotions(content,choosePotion=false){
          ctx.restore()
          continue
        }
+       if(shape===bluePot&&bronze.naturalWidth){bronzeLayers(performance.now()/1000);continue}
        if(shape)detail(shape,l,t,k,action==='pot'?steamFrame||potionColor(overlay):potionColor(overlay))
      }
      if(i===0){
