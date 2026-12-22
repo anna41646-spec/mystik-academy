@@ -85,7 +85,7 @@ function guide(r,s){
 }
 function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2))
- html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>Послідовність дій</h3><ol>'+r.steps.map(s=>'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
+ html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>'+(r.steps[0].op==='add'?'Приготування':'Підготовка компонентів')+'</h3><ol>'+r.steps.map((s,i)=>(i>0&&s===r.steps.find(a=>a.op==='add')?'</ol><h3>Приготування</h3><ol start="'+(i+1)+'">':'')+'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
  if(r.id==='magic_energy_potion')html('<p>У практикумі діє спрощена вправа. Оригінальні три етапи доступні в основному казані.</p>')
  if(db.run?.id===r.id){btn('Продовжити заняття',station,'primary');return}
  if(db.paused?.[r.id]){btn('Продовжити заняття',()=>activate(db.paused[r.id]),'primary');return}
@@ -105,8 +105,16 @@ function activate(next){
 }
 function begin(r,practice){activate(A.start(r,practice))}
 function station(){
- const run=db.run,base=recipe(run.id),r=run.sequence===2?base:base.legacy,s=r.steps[run.index]
+ const run=db.run,base=recipe(run.id)
+ const r=run.sequence===3?base:run.sequence===2?{...base,steps:base.previousSteps}:base.legacy
+ const s=r.steps[run.index]
  if(!s)return result(r,run)
+ if(link?.visit){
+   stop();stop=()=>{}
+   link.visit(s.op,s.j!=null&&s.op!=='add'?r.parts[s.j].name:'',()=>showStation(r,run,s))
+ }else showStation(r,run,s)
+}
+function showStation(r,run,s){
  page(run.practice?'Тренування':'Крок '+(run.index+1)+' / '+r.steps.length,home)
  html('<progress max="'+r.steps.length+'" value="'+run.index+'"></progress><h2>'+tools[s.op]+' · '+(s.j!=null&&s.op!=='add'?r.parts[s.j].name:r.name)+'</h2><div class="bench"><canvas id="surface"></canvas><div><div id="readout"></div><div id="instructions"></div><div id="controls"></div><div id="note"></div></div></div>')
  const info=document.getElementById('instructions')
@@ -142,10 +150,12 @@ function quiz(l){
  ask()
 }
 function studio(){
- page('Майстерня')
+ const desk=link?.desk
+ page(desk?desk.title:'Майстерня',desk?null:home)
  html('<h1>Випробування інструментів</h1><p>Кожна вправа триває один крок. Результати не потраплять у журнал.</p>')
  const grid=stack();grid.classList.add('instruments')
  for(const [op,title] of Object.entries(tools)){
+ if(desk&&!desk.ops.includes(op))continue
  const r=recipes.find(r=>r.legacy.steps.some(s=>s.op===op)).legacy,s=r.steps.find(s=>s.op===op)
  const names={weigh:'pan',cut:'A-06',grind:'mortar',drop:'dropper',measure:'cup',press:'press',sift:'sieve',filter:'filter',distil:'still',add:'leaf',heat:'round',stir:'pieces',pour:'tear'}
  const tryTool=()=>{
@@ -167,7 +177,7 @@ function studio(){
  pour:'Відпусти кнопку на позначці 50 мл. Закрий флакон корком і наклей етикетку.'
  }[op]
  html('<aside class="advice"><small class="eyebrow">Порада майстра</small><p>'+tip+'</p></aside>')
- const run=A.start(r,true);delete run.temperature;stop=workshop(r,s,run,()=>{page(title,studio);html('<h2>Вправу виконано</h2><p>'+(run.mistakes.join(', ')||'Точно за завданням.')+'</p>');btn('Повторити',tryTool,'primary');btn('До майстерні',studio)},()=>{})
+ const run=A.start(r,true);delete run.temperature;stop=workshop(r,s,run,()=>{page(title,studio);html('<h2>Вправу виконано</h2><p>'+(run.mistakes.join(', ')||'Точно за завданням.')+'</p>');btn('Повторити',tryTool,'primary');btn(desk?'До столу':'До майстерні',studio)},()=>{})
  }
  btn('<img alt="" width="52" height="58" style="object-fit:contain" src="'+art(names[op]).src+'">'+title,tryTool,'tile',grid)
  }
@@ -179,5 +189,6 @@ function pourOnly(id){
  stop=workshop(r,step,run,()=>link.close({loss:run.loss.pour}),()=>{})
 }
 if(link?.pourId)pourOnly(link.pourId)
+else if(link?.desk)studio()
 else home()
 })()

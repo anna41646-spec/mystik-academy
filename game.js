@@ -501,7 +501,7 @@ function renderAurelion() {
   addButton(content, "Карта світу", renderMap);
 }
 
-function renderLocation(id) {
+function renderLocation(id,choosePotion=false) {
 
   const location = GAME_DATA.locations.find(
     item => item.id === id
@@ -527,7 +527,7 @@ function renderLocation(id) {
 
   if(id === "potions") {
     $("game-screen").classList.add("library-full");
-    mountLivePotions(content);
+    mountLivePotions(content,choosePotion);
     saveGame();
     return;
   }
@@ -564,7 +564,7 @@ function renderLocation(id) {
 
 // The academy ledger is stored in the same save as the hero. Award only the
 // difference from the previous checkpoint, never the full journal on reload.
-function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false}={}){
+function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false,visit=null,desk=null}={}){
   if (!player || document.getElementById("alchemy-panel")) return;
   const hero=player, frame=document.createElement("iframe");
   frame.id="alchemy-panel";
@@ -580,7 +580,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   const cancel=()=>frame.remove();
   signal?.addEventListener("abort",cancel,{once:true});
   frame.academy={
-    backLabel,pourId,close,allowFreeBrew,
+    backLabel,pourId,close,allowFreeBrew,visit,desk,
     balance:()=>aurinBalance(),
     read:()=>hero.alchemy?structuredClone(hero.alchemy):null,
     write(next){
@@ -606,7 +606,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return saved?copy.revision:false;
     }
   };
-  frame.src="./lab/index.html?v=0991";
+  frame.src="./lab/index.html?v=0992";
   document.body.append(frame);
   return frame;
 }
@@ -639,7 +639,7 @@ function renderLessons() {
     return;
   }
 
-  addButton(content, "Зіллєваріння · 10 рівнів", () => openAlchemy());
+  addButton(content, "Зіллєваріння · 10 рівнів", () => renderLocation("potions",true));
   GAME_DATA.subjects.forEach((subject, index) => {
 
     addButton(

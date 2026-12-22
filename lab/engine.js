@@ -6,7 +6,7 @@ const dose=['weigh','measure','drop'],prep=['cut','grind','sift','press','filter
 const fresh=()=>({version:1,history:[],bag:{},certificates:{},passed:{},best:{},xp:0,coins:0,points:0,run:null})
 function start(r,practice=false){
  const active=Object.keys(weights).filter(k=>k==='dose'?r.steps.some(s=>dose.includes(s.op)):k==='prep'?r.steps.some(s=>prep.includes(s.op)):k!=='time'||r.duration)
- return {sequence:2,temperature:20,id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],remaining:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
+ return {sequence:3,temperature:20,id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],remaining:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
 }
 function penalize(run,key,fraction,why){
  if(!(key in run.loss)||fraction<=0)return

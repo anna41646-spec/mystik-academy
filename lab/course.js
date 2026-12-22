@@ -164,7 +164,15 @@ for(const [i,r] of recipes.entries()){
  steps.at(-1).final=true
  steps.push({op:'pour',target:50})
  const initial=steps.find(s=>s.op==='stir')
- Object.assign(r,{steps,range:[temperature,temperature],duration:time,turns:initial.turns,dir:initial.dir})
+ // Complete all prep before the first ingredient reaches the cauldron.
+ r.previousSteps=steps.slice()
+ const prep=steps.filter(s=>!['add','heat','stir','pour'].includes(s.op))
+ for(const cut of prep.filter(s=>s.op==='cut')){
+   const pos=prep.findIndex(s=>s.j===cut.j&&s.op==='weigh')
+   if(pos>=0){prep.splice(prep.indexOf(cut),1);prep.splice(pos,0,cut)}
+ }
+ const ordered=[...prep,...steps.filter(s=>!prep.includes(s))]
+ Object.assign(r,{steps:ordered,range:[temperature,temperature],duration:time,turns:initial.turns,dir:initial.dir})
 }
 return {levels,titles,recipes,ingredients,tools}
 })()
