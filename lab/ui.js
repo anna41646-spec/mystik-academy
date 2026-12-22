@@ -71,8 +71,9 @@ function journal(){
 function guide(r,s){
  const n=s.target
  if(s.op==='heat'&&s.exact){
-   const action=s.delta?(s.delta>0?'Підвищ температуру на ':'Знизь температуру на ')+Math.abs(s.delta)+' °C ('+s.from+' → '+s.range[0]+' °C)':'Вари при '+s.range[0]+' °C'
-   return action+(s.duration?(s.delta?' і тримай ':' ще ')+s.duration+' с':'')+'.'
+   const target=s.range[0]+' °C'
+   if(!s.delta)return 'Вари при '+target+(s.duration?' ще '+s.duration+' с':'')+'.'
+   return (s.delta>0?'Підвищ':'Знизь')+' температуру до '+target+(s.duration?' і підтримуй її '+s.duration+' с':'')+'.'
  }
  if(s.op==='add'&&s.count>1)return 'Додай «'+r.parts[s.j].name+'» · '+s.count+' '+(s.unit==='кр.'?(s.count===5?'крапель':'краплі'):s.unit)+'. Один дотик — одна порція.'
  
