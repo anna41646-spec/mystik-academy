@@ -194,12 +194,16 @@ function mountLivePotions(content,choosePotion=false){
  // Reuse the classroom artwork in world coordinates, including its animated steam.
  const smallPot=[[423,652],[430,641],[433,629],[450,619],[449,573],[457,546],[492,509],[517,519],[521,593],[495,621],[512,638],[522,643],[510,656],[500,660],[493,694],[484,714],[470,712],[464,699],[443,705],[429,700],[434,691],[423,678]]
  const flasks=[[491,655],[519,652],[535,680],[543,660],[541,643],[562,641],[564,666],[577,690],[570,716],[541,717],[526,728],[500,729],[490,715],[491,695],[503,671],[502,658]]
- const closedBook=new Image()
- closedBook.onload=()=>dirty=true
- closedBook.src='./lab/art/closed-book.png'
- const recipeArt=new Image()
- recipeArt.onload=()=>dirty=true
- recipeArt.src='./lab/art/recipes.png'
+ const bookSprites={
+   closed:{src:'closed-book',rect:[303,646,72,55]},
+   recipes:{src:'recipes',rect:[1246,646,112,68]},
+   stack:{src:'book-stack',rect:[1115,326,58,39]}
+ }
+ for(const book of Object.values(bookSprites)){
+   book.img=new Image()
+   book.img.onload=()=>dirty=true
+   book.img.src='./lab/art/'+book.src+'.png'
+ }
  const bookRight=[[1274,671],[1284,661],[1332,648],[1348,650],[1366,649],[1395,690],[1352,699],[1340,708],[1300,709]]
  function detail(shape,u,v,k,source=potionColor(overlay)){
    ctx.save();ctx.translate(u,v);ctx.scale(k,k);ctx.beginPath()
@@ -213,7 +217,7 @@ function mountLivePotions(content,choosePotion=false){
    [[bluePot,-612,176,.70,'pot'],[flasks,1,122,.73],[flasks,245,245,.61],[redBooks,107,91,.9,'closed']],
    [[smallPot,768,137,.78,'pot'],[bookRight,21,32,.96,'recipes'],[flasks,1166,237,.59]],
    [[flasks,163,-55,.65],[bookShape,148,-51,.74,'book']],
-   [[flasks,1041,16,.52],[redBooks,937,-144,.78,'book']]
+   [[flasks,1041,16,.52],[redBooks,937,-144,.78,'stack']]
  ]
  function decorAt(u,v){
    if(!tables.naturalWidth)return
@@ -221,11 +225,15 @@ function mountLivePotions(content,choosePotion=false){
      for(let i=items.length-1;i>=0;i--){
        const [shape,l,t,k,action]=items[i]
        if(!action)continue
-       if(action==='closed'&&u*1672>=303&&u*1672<=375&&v*941>=646&&v*941<=701)return 'book'
-       if(action==='recipes'&&u*1672>=1246&&u*1672<=1358&&v*941>=646&&v*941<=714)return action
+       const book=bookSprites[action]
+       if(book?.img.naturalWidth){
+         const [left,top,w,h]=book.rect
+         if(u*1672>=left&&u*1672<=left+w&&v*941>=top&&v*941<=top+h)return action==='recipes'?'recipes':'book'
+         continue
+       }
        const a=(u*1672-l)/k,b=(v*941-t)/k
        if(action==='pot'&&b<615)continue
-       if(inside(a,b,shape))return action==='closed'?'book':action
+       if(inside(a,b,shape))return book&&action!=='recipes'?'book':action
      }
    }
  }
@@ -241,14 +249,11 @@ function mountLivePotions(content,choosePotion=false){
      ctx.drawImage(potionColor(tables),...src,...box)
      ctx.restore()
      for(const [shape,l,t,k,action] of deskDecor[i]){
-       if(action==='closed'&&closedBook.naturalWidth){
-         ctx.save();ctx.shadowColor='#210f08a8';ctx.shadowBlur=4;ctx.shadowOffsetY=3
-         ctx.drawImage(closedBook,303,646,72,55);ctx.restore();continue
-       }
-       if(action==='recipes'&&recipeArt.naturalWidth){
+       const book=bookSprites[action]
+       if(book?.img.naturalWidth){
          ctx.save()
          ctx.shadowColor='#210f08a8';ctx.shadowBlur=4;ctx.shadowOffsetY=3
-         ctx.drawImage(recipeArt,1246,646,112,68)
+         ctx.drawImage(book.img,...book.rect)
          ctx.restore()
          continue
        }
