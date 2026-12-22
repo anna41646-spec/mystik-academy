@@ -100,7 +100,7 @@ const recipes=entries.split('\n').map((line,i)=>{
  const speed=level<4?null:[.25,Number((1.85-level*.06).toFixed(2))]
  const steps=[]
  for(const [j,p] of parts.entries()) {
- for(const op of p.methods)if(op!=='whole')steps.push({op,j,target:({cut:4+slot%3,grind:3+slot%3,sift:6,filter:4,distil:5,press:3})[op]||p.amount})
+ for(const op of p.methods)if(op!=='whole')steps.push({op,j,target:({cut:8+slot%3,grind:5+slot%3,sift:16,filter:7,distil:8,press:6})[op]||p.amount})
  steps.push({op:'add',j})
  }
  steps.push({op:'heat',range,duration},{op:'stir',dir,turns,speed},{op:'pour',target:50})

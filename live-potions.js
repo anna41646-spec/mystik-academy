@@ -186,7 +186,7 @@ function mountLivePotions(content,choosePotion=false){
   {src:[665,10,553,554],box:[1110,237,329,319],stand:[1210,525],ops:['distil','filter','drop'],title:'Дистиляція й фільтрування'},
   {stand:[873,659],ops:['add','heat','stir','pour'],title:'Казан'}
  ];
- const tables=new Image();tables.onload=()=>dirty=true;tables.src='./lab/art/tables.png'
+ const tables=new Image();tables.onload=()=>dirty=true;tables.src='./lab/art/tables.png?v=0993'
  const bookShape=[[310,679],[319,671],[356,650],[369,653],[389,650],[428,671],[429,685],[385,713],[365,704],[309,693]]
  // Reuse the classroom artwork in world coordinates, including its animated steam.
  const smallPot=[[423,652],[430,641],[433,629],[450,619],[449,573],[457,546],[492,509],[517,519],[521,593],[495,621],[512,638],[522,643],[510,656],[500,660],[493,694],[484,714],[470,712],[464,699],[443,705],[429,700],[434,691],[423,678]]
@@ -210,13 +210,13 @@ function mountLivePotions(content,choosePotion=false){
      ctx.restore()
      if(i===1){
        detail(smallPot,768,137,.78,steamFrame||potionColor(overlay))
-       detail(bookRight,274,165,.77)
+       detail(bookRight,21,32,.96)
      }
-     if(i===2)detail(flasks,233,34,.5)
+     if(i===2)detail(flasks,163,-55,.65)
      if(i===3)detail(flasks,1041,16,.52)
      if(i===0){
-       detail(flasks,101,217,.59)
-       detail(flasks,270,307,.49)
+       detail(flasks,1,122,.73)
+       detail(flasks,245,245,.61)
        // Keep the original open encyclopedia on its own small reading stand.
        const furniture=potionColor(overlay)
        ctx.save();ctx.beginPath()
@@ -308,7 +308,7 @@ function mountLivePotions(content,choosePotion=false){
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
  c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){let [bw,bh]=geometry();if(!follow){ox=drag.ox+a;oy=drag.oy+b;dirty=true}else if(!drag.last||Math.hypot(p[0]-drag.last[0],p[1]-drag.last[1])>W*.035){drag.last=p;clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}};
- function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;const bookOutline=(tables.naturalWidth?[[227,715],[368,715],[368,793],[227,793]]:[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]]).map(([a,b])=>[a/1672,b/941]);const desk=deskAt(u,v);if(inside(u,v,bookOutline)||(tables.naturalWidth&&inside(u,v,bookRight.map(([a,b])=>[(274+a*.77)/1672,(165+b*.77)/941])))){route=[];tx=x;ty=y;openIngredientBook();}else if((tables.naturalWidth&&u*1672>=1098&&u*1672<=1170&&v*941>=620&&v*941<=695)||inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openCauldronLessons();}else if(desk>=0)openTable(desk);else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}
+ function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;const bookOutline=(tables.naturalWidth?[[227,715],[368,715],[368,793],[227,793]]:[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]]).map(([a,b])=>[a/1672,b/941]);const desk=deskAt(u,v);if(inside(u,v,bookOutline)||(tables.naturalWidth&&inside(u,v,bookRight.map(([a,b])=>[(21+a*.96)/1672,(32+b*.96)/941])))){route=[];tx=x;ty=y;openIngredientBook();}else if((tables.naturalWidth&&u*1672>=1098&&u*1672<=1170&&v*941>=620&&v*941<=695)||inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openCauldronLessons();}else if(desk>=0)openTable(desk);else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
  const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];tx=x;ty=y;stick.style.transform=''};

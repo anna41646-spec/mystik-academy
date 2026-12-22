@@ -37,6 +37,8 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  const {op,target:T}=s, part=r.parts[s.j], controls=$('controls')
  const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(...args)=>Academy.penalize(run,...args)
  let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,cutAge=0,full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
+ const preparing=Academy.prep.includes(op)
+ let prepared=false
  let last=performance.now(),wash=0
  const portions=s.count||1
  let served=run.portions||0,impact=false
@@ -224,17 +226,17 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  done()
  },true)
  canvas.onpointerdown=e=>{
- if(!e.isPrimary||held)return
+ if(!e.isPrimary||held||(preparing&&value>=T))return
  canvas.setPointerCapture(e.pointerId)
  const p=point(e);held={...p,id:e.pointerId,start:p,a:null,travel:0}
  if(op==='drop')drip()
  if(op==='weigh'&&p.x>235)value++
  if(op==='weigh'&&p.x<160)weights.pop()
 
- if(op==='grind'&&Math.hypot(p.x-200,p.y-115)<110){value+=.12;flash=.24;angle=Math.atan2((p.y-104)*1.8,p.x-200)}
+ if(op==='grind'&&Math.hypot(p.x-200,p.y-115)<110){held.inMortar=true;flash=.24;angle=Math.atan2((p.y-104)*1.8,p.x-200)}
  }
  canvas.onpointermove=e=>{
- if(!held||held.id!==e.pointerId||readyAt)return
+ if(!held||held.id!==e.pointerId||readyAt||(preparing&&value>=T))return
  const p=point(e),x=p.x-200,y=(p.y-(lit&&op==='stir'?88:116))*1.45,a=Math.atan2(y,x),radius=Math.hypot(x,y)
  if(op==='cut'&&!held.cut&&value<T&&p.y-held.start.y>50&&held.start.y<170&&p.y>66){
    held.cut=true;knife=.38;cutAge=0;value++
@@ -256,7 +258,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  }
  angle=op==='grind'?a:angle+d;held.travel+=Math.abs(d)
  const diff=d*(op==='stir'?s.dir:1)
- if(op==='grind'){held.arc=(held.arc||0)+d;value+= (Math.abs(held.arc)-Math.abs(held.arc-d))/(2*Math.PI)}
+ if(op==='grind'){value=Math.min(T,value+Math.abs(d)/(2*Math.PI));if(T-value<.001)value=T}
  else{
  if(diff>0&&wrong<.1)hint('');value=Math.max(0,value+diff/(2*Math.PI));wrong=Math.max(0,wrong-diff)
  if(wrong>1.8){fine('stir',r.penalties.reverse,'Зворотний рух ложки');wrong=0;hint('Зміни напрямок.')}
@@ -266,7 +268,10 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  }
  Object.assign(held,p)
  }
- canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{held=null;pot?.end()}
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{
+   if(op==='grind'&&held?.inMortar&&held.travel<.1&&value<T)value=Math.min(T,value+.12)
+   held=null;pot?.end()
+ }
  function pic(name,x,y,w,h,rotation=0){
  const img=art(name);if(!img.naturalWidth)return
  g.save();g.translate(x,y);g.rotate(rotation);h=h||w*img.height/img.width;g.drawImage(img,-w/2,-h/2,w,h);g.restore()
@@ -389,7 +394,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
      const progress=i===value-1?clamp((cutAge-.11)/.36):1
      if(!progress)continue
      const f=1-(1-progress)**3
-     g.save();g.translate(470+(42+42*(i%3))*f,235+(65+44*Math.floor(i/3))*f)
+     g.save();g.translate(470+(42+42*(i%4))*f,235+(65+44*Math.floor(i/4))*f)
      g.rotate((i%3-1)*.31*f);g.shadowColor='#210d09';g.shadowBlur=6;g.shadowOffsetY=4
      g.beginPath();g.ellipse(0,0,16,13,-.72,0,2*Math.PI);g.clip()
      crop(512,219,36,36,-18,-18);g.restore()
@@ -421,11 +426,11 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(flash)stream(200,202,41);oval(200,244,56*u,9,r.color);oval(191,241,26*u,2,'#fff7')
  }else if(op==='sift'){
  g.save();g.translate(200+dx,58);g.rotate(dx*.002)
- pic('sieve',0,0,283,162);pic('pieces',0,-13,130-50*u,44-24*u);g.restore()
+ pic('sieve',0,0,283,162);pic('pieces',0,-13,130*(1-u),44*(1-u));g.restore()
  if(u)pic('powder',200,207,180*Math.sqrt(u),78*Math.sqrt(u))
  if(flash)for(let j=0;j<40;j++){const v=(j*13+t/6)%95;oval(139+j*3+dx*(1-v/95),112+v,1.4,1.7,'#ede7bd')}
  }else if(op==='distil'||op==='filter'){
- if(pouring)value+=dt
+ if(pouring)value=Math.min(T,value+dt)
  if(op==='distil'){
    pic('still',200,115,264,296)
    g.save();g.beginPath();g.ellipse(277,196,37,29,0,0,7);g.clip()
@@ -494,24 +499,30 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  reading=(s.dir===1?'↻ ':'↺ ')+value.toFixed(1)+' / '+s.turns+' об. · '+(value/Math.max(.01,spinTime)).toFixed(1)+' об/с'
  }
  }
- if(op==='measure'||op==='drop'||Academy.prep.includes(op))reading=(op==='grind'?value.toFixed(1):Math.floor(value+.001))+' / '+T
+ if(op==='measure'||op==='drop'||preparing)reading=(op==='grind'?value.toFixed(1):Math.floor(value+.001))+' / '+T
  if(op==='filter'||op==='distil')reading=Math.min(value,T).toFixed(1)+' / '+T+' с'
  if(op==='measure')reading=Math.round(value)+' / '+T+' мл'
  if(op==='drop')reading+=' · У піпетці '+full
  meter.value=clamp(op==='heat'? (s.duration?wash/s.duration:s.exact?clamp((temp-s.from)/s.delta):clamp((temp-20)/Math.max(1,goal-20))):op==='add'?served/portions:u)
- if(Academy.prep.includes(op)&&value>=T){
- if(op==='cut'&&cutAge<.68){$('readout').textContent=reading;return}
- done()
- }
  if(alive)$('readout').textContent=reading
+ // Let the last slice settle or the last grains fall before offering the next step.
+ if(preparing&&value>=T&&!prepared){
+   if((op==='cut'&&cutAge<.68)||flash>0)return
+   prepared=true
+   pouring=false
+   meter.value=1
+   controls.replaceChildren()
+   hint(({cut:'Нарізано',sift:'Просіяно',press:'Сік відтиснуто',grind:'Розтерто',filter:'Відфільтровано',distil:'Дистилят зібрано'})[op])
+   button('Далі',done,true)
+ }
  }
  function frame(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now
  if(!document.hidden){
- if(run.remaining!==null){run.remaining=Math.max(0,run.remaining-dt);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){stop();expire();return}}
+ if(!prepared&&run.remaining!==null){run.remaining=Math.max(0,run.remaining-dt);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){stop();expire();return}}
  render(dt,now,elapsed)
  }
- if(alive)raf=requestAnimationFrame(frame)
+ if(alive&&!prepared)raf=requestAnimationFrame(frame)
  }
  raf=requestAnimationFrame(frame)
  return stop
