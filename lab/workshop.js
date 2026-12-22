@@ -53,16 +53,95 @@ function workshop(r,s,run,finish,expire){
  }
  const sum=()=>weights.reduce((a,b)=>a+b,0)
  const point=e=>{const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*400/b.width,y:(e.clientY-b.top)*235/b.height}}
+ // Beam pivots at the pin. Move each pan and its load in the same local frame.
+ let sway=0,swayRate=0,displayMass=0,settled=0
+ function weightPic(n,x,y,w){
+   pic('weight',x,y,w,1.48*w)
+   g.save();g.fillStyle='#372411';g.textAlign='center'
+   g.font='bold '+Math.round(w*.53)+'px Georgia'
+   g.fillText(String(n),x,y+.39*w,w*.8);g.restore()
+ }
+ function drawScales(dt){
+   const left=sum(),error=value-left
+   const goal=.154*Math.tanh(error/5)
+   // Substeps keep the damping similar on 30, 60 and 120 Hz screens.
+   for(let remaining=dt;remaining>0;remaining-=1/120){
+     const h=Math.min(remaining,1/120)
+     const acceleration=80*(goal-tilt)-8.8*velocity
+     velocity+=acceleration*h;tilt+=velocity*h
+     swayRate+=(.22*acceleration-61*sway-5.8*swayRate)*h
+     sway+=swayRate*h
+   }
+   displayMass+=(value-displayMass)*(1-Math.exp(-dt*11))
+   const quiet=Math.abs(velocity)<.025&&Math.abs(tilt)<.004&&Math.abs(sway)<.005
+   settled=value>0&&!error&&quiet?settled+dt:0
+   pic('base',200,119,150,206)
+   g.save();g.translate(200,36);g.rotate(tilt);pic('beam',0,8,303,49);g.restore()
+   for(const sign of [-1,1]){
+     const x=200+sign*142*Math.cos(tilt)-28*Math.sin(tilt)
+     const y=36+sign*142*Math.sin(tilt)+28*Math.cos(tilt)
+     g.save();g.translate(x,y);g.rotate(sway)
+     pic('pan',0,56,104,121)
+     if(sign<0){
+       const visible=weights.slice(-6)
+       visible.forEach((n,j)=>{
+         const count=Math.min(3,visible.length-3*Math.floor(j/3))
+         const w=15+Math.log2(n)*1.34
+         weightPic(n,(j%3-(count-1)/2)*23,98-Math.floor(j/3)*22-w*.74,w)
+       })
+     }else{
+       if(displayMass>.02){
+         const size=Math.min(74,29*Math.cbrt(displayMass))
+         pic('powder',0,99-size*.23,size,size*.49)
+       }
+       if(value-displayMass>.05){
+         for(let j=0;j<20;j++){
+           const p=(j*.618+displayMass*.53)%1
+           oval(12+Math.sin(j*51)*5,24+p*p*61,.8,.9,'#d7dc92')
+         }
+       }
+     }
+     // The front lip hides the bottom edge of the load.
+     const pan=art('pan')
+     if(pan.naturalWidth)g.drawImage(pan,0,259,pan.width,41,-52,99.96,104,16.54)
+     g.restore()
+     text((sign<0?left:value)+' г',sign<0?58:342,228,15)
+   }
+   if(drag)weightPic(drag,ghost.x,ghost.y,25)
+   reading=!left&&!value?'Додай гирі та компонент':error?'Різниця · '+Math.abs(error)+' г':settled>=.18?'Рівновага':'Чаші вирівнюються…'
+   if(settled>=.18)hint('')
+ }
  function weigh(){
+ for(const name of ['weight','base','pan','beam','powder'])art(name)
  for(const n of [1,2,5,10,20,50]){
  const el=button(n+' г',e=>{if(!e.detail)weights.push(n)})
  el.style.touchAction='none'
  el.onpointerdown=e=>{if(!e.isPrimary)return;el.setPointerCapture(e.pointerId);drag=n;ghost=point(e)}
  el.onpointermove=e=>{if(drag)ghost=point(e)}
  el.onpointerup=e=>{if(drag&&((point(e).x<166&&point(e).y<220&&point(e).y>25)||document.elementFromPoint(e.clientX,e.clientY)===el))weights.push(n);drag=0}
- el.onpointercancel=()=>drag=0
+ el.onpointercancel=el.onlostpointercapture=()=>drag=0
  }
- button('Зняти гирю',()=>weights.pop());button('−1 г',()=>value=Math.max(0,value-1));button('+1 г',()=>value++);button('+5 г',()=>value+=5)
+ // Touch browsers can suppress the compatibility click immediately after a drag.
+ function adjust(label,change){
+   const el=button(label,e=>{if(e.detail===0)change()})
+   el.style.touchAction='none'
+   let active=null
+   el.onpointerdown=e=>{
+     if(!e.isPrimary||e.button!==0)return
+     active=e.pointerId
+     el.setPointerCapture(active)
+   }
+   el.onpointerup=e=>{
+     if(e.pointerId!==active)return
+     active=null
+     if(document.elementFromPoint(e.clientX,e.clientY)===el)change()
+   }
+   el.onpointercancel=el.onlostpointercapture=()=>active=null
+ }
+ adjust('Зняти гирю',()=>weights.pop())
+ adjust('−1 г',()=>value=Math.max(0,value-1))
+ adjust('+1 г',()=>value++)
+ adjust('+5 г',()=>value+=5)
  }
  if(op==='weigh')weigh()
  if(op==='drop'){button('Набрати',()=>{if(!drop)full=7});button('Крапля',drip)}
@@ -95,7 +174,7 @@ function workshop(r,s,run,finish,expire){
  }
  if(Academy.dose.includes(op))button('Відміряно',()=>{
  if(drop||Math.round(value)<1)return hint('Спочатку відміряй компонент.')
- if(op==='weigh'&&(sum()!==value||Math.abs(tilt)>.006||Math.abs(velocity)>.03))return hint('Зрівняй чаші й дочекайся спокою.')
+ if(op==='weigh'&&(sum()!==value||settled<.18||!!drag))return hint('Зрівняй чаші й дочекайся спокою.')
  fine('dose',Math.abs(Math.round(value)-T)/T,'Відхилення дози · '+part.name+' '+Math.round(value)+' замість '+T)
  done()
  },true)
@@ -225,18 +304,7 @@ function workshop(r,s,run,finish,expire){
  flash=Math.max(0,flash-dt);knife=Math.max(0,knife-dt)
  g.clearRect(0,0,400,236)
  if(op==='weigh'){
- velocity+=(Math.tanh((value-sum())/6)*.178-tilt)*82*dt;velocity*=Math.exp(-8*dt);tilt+=velocity*dt
- pic('base',200,119,150,206)
- g.save();g.translate(200,36);g.rotate(tilt);pic('beam',0,8,303,49);g.restore()
- for(const sign of [-1,1]){
- const x=200+sign*142*Math.cos(tilt)-25*Math.sin(tilt),y=62+sign*142*Math.sin(tilt)
- pic('pan',x,y+58,104,121,-velocity*.08)
- if(sign<0)weights.slice(-6).forEach((n,j)=>pic('weight',x+(j%3-1)*21,y+81-Math.floor(j/3)*18,13+Math.sqrt(n),24))
- else if(value)pic('powder',x,y+84,Math.min(76,20+value*3),28)
- text((sign<0?sum():value)+' г',x,226,16)
- }
- if(drag)pic('weight',ghost.x,ghost.y,25)
- reading=value===sum()&&Math.abs(tilt)<.006&&Math.abs(velocity)<.03?'Рівновага':'Різниця · '+Math.abs(value-sum())+' г'
+ drawScales(dt)
  }else if(op==='cut'){
  pic('board',200,118,346,220);pic('leaf',200,119,277,100)
  for(const x of cuts){rect(x-2,68,4,104,'#392218');pic('pieces',x,166,43,32)}
