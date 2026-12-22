@@ -33,40 +33,48 @@ for(const [name,radii] of Object.entries({
 }
 function workshop(r,s,run,finish,expire){
  const $=id=>document.getElementById(id),canvas=$('surface'),g=canvas.getContext('2d')
- canvas.width=1000;canvas.height=588;g.scale(2.5,2.5)
+ canvas.width=1000;canvas.height=800;g.scale(2.5,2.5);g.translate(0,42)
  const {op,target:T}=s, part=r.parts[s.j], controls=$('controls')
  const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(...args)=>Academy.penalize(run,...args)
- let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,bladeX=305,cuts=[],full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
+ let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,cutAge=0,full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
  let last=performance.now(),wash=0
  // Share the full-size renderer and decoded artwork with the room.
- const usePot=['add','heat','stir'].includes(op)&&window.frameElement?.academy&&parent.mountIgnarionCauldron
+ const mount=window.frameElement?.academy?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
+ const usePot=['add','heat','stir'].includes(op)&&mount
  let pot,layer,lit=false,readyAt=0
  if(usePot){
    layer=document.createElement('canvas')
    layer.hidden=true
    canvas.after(layer)
    if(op==='stir')temp=run.temperature??Math.round((r.range[0]+r.range[1])/2)
-   pot=parent.mountIgnarionCauldron(layer,()=>({
+   pot=mount(layer,()=>({
      temp,done:!!readyAt,paused:!alive,
      color:readyAt?r.color:op==='add'&&!run.spent.length?'#89afab':r.id==='restoration_training_potion'?'#77d3ae':r.color
    }))
    pot.ready.then(()=>{lit=alive},()=>{pot.destroy()})
  }
- const stop=()=>{pot?.destroy();layer?.remove();alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',pause)}
+ const stop=()=>{pot?.destroy();layer?.remove();window.removeEventListener('blur',pause);alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',pause)}
  const done=()=>{if(!alive)return;stop();finish()}
- const pause=()=>{last=performance.now();held=null;pouring=false;drag=0}
+ const meter=document.createElement('progress')
+ meter.max=1;meter.setAttribute('aria-label','Виконання дії')
+ $('readout').after(meter)
+ const pause=()=>{last=performance.now();held=null;pouring=false;drag=0;pot?.end()}
+ window.addEventListener('blur',pause)
  document.addEventListener('visibilitychange',pause)
  function button(text,fn,primary=false){
  const el=document.createElement('button');el.textContent=text;el.onclick=fn;if(primary)el.className='primary';controls.append(el);return el
  }
  const hint=t=>$('note').textContent=t
  function hold(label){
- const el=button(label,()=>{});el.style.touchAction='none';el.oncontextmenu=e=>e.preventDefault()
- el.onpointerdown=e=>{if(e.isPrimary){el.setPointerCapture(e.pointerId);pouring=true}}
+ const el=button(label,()=>{},true)
+ el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();pouring=true}}
+ el.onblur=el.onkeyup=()=>pouring=false
+ el.style.touchAction='none';el.oncontextmenu=e=>e.preventDefault()
+ el.onpointerdown=e=>{if(e.isPrimary){e.preventDefault();el.setPointerCapture(e.pointerId);pouring=true}}
  el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>pouring=false
  }
  const sum=()=>weights.reduce((a,b)=>a+b,0)
- const point=e=>{const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*400/b.width,y:(e.clientY-b.top)*235/b.height}}
+ const point=e=>{const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*400/b.width,y:(e.clientY-b.top)*320/b.height-42}}
  // Beam pivots at the pin. Move each pan and its load in the same local frame.
  let sway=0,swayRate=0,displayMass=0,settled=0
  function weightPic(n,x,y,w){
@@ -157,6 +165,7 @@ function workshop(r,s,run,finish,expire){
  adjust('+1 г',()=>value++)
  adjust('+5 г',()=>value+=5)
  }
+ if(op==='cut')art('A-06')
  if(op==='weigh')weigh()
  if(op==='drop'){button('Набрати',()=>{if(!drop)full=7});button('Крапля',drip)}
  function drip(){if(full&&!drop){drop=.001;full--}else if(!full)hint('Спочатку набери есенцію.')}
@@ -201,15 +210,14 @@ function workshop(r,s,run,finish,expire){
  if(op==='drop')drip()
  if(op==='weigh'&&p.x>235)value++
  if(op==='weigh'&&p.x<160)weights.pop()
- if(op==='grind'&&Math.hypot(p.x-200,p.y-115)<85)value+=.12
+
+ if(op==='grind'&&Math.hypot(p.x-200,p.y-115)<110){value+=.12;flash=.24;angle=Math.atan2((p.y-104)*1.8,p.x-200)}
  }
  canvas.onpointermove=e=>{
  if(!held||held.id!==e.pointerId||readyAt)return
- const p=point(e),x=p.x-200,y=(p.y-(lit&&op==='stir'?96:116))*1.45,a=Math.atan2(y,x),radius=Math.hypot(x,y)
- if(op==='cut'&&!held.cut&&p.y-held.start.y>46&&p.y>112&&held.start.y<105&&p.x>65&&p.x<335){
- bladeX=p.x;knife=.28;held.cut=true
- if(cuts.every(q=>Math.abs(p.x-q)>10)){cuts.push(p.x);value++}
- else hint('Посунь ніж трохи далі.')
+ const p=point(e),x=p.x-200,y=(p.y-(lit&&op==='stir'?88:116))*1.45,a=Math.atan2(y,x),radius=Math.hypot(x,y)
+ if(op==='cut'&&!held.cut&&value<T&&p.y-held.start.y>50&&held.start.y<170&&p.y>66){
+   held.cut=true;knife=.38;cutAge=0;value++
  }
  if(op==='press'&&!held.cut&&p.y-held.start.y>62){held.cut=true;value++;flash=.55}
  if(op==='sift'){
@@ -226,7 +234,7 @@ function workshop(r,s,run,finish,expire){
  pot.move({x:627+distance*Math.cos(a),y:504+.66*distance*Math.sin(a)},d*1000/Math.max(8,e.timeStamp-(held.last??e.timeStamp-16)))
  held.last=e.timeStamp
  }
- angle+=d;held.travel+=Math.abs(d)
+ angle=op==='grind'?a:angle+d;held.travel+=Math.abs(d)
  const diff=d*(op==='stir'?s.dir:1)
  if(op==='grind'){held.arc=(held.arc||0)+d;value+= (Math.abs(held.arc)-Math.abs(held.arc-d))/(2*Math.PI)}
  else{
@@ -320,47 +328,105 @@ function workshop(r,s,run,finish,expire){
  oval(200,y,w,w*.49,grad)
  for(let j=0;j<12;j++){let a=angle*.38+j*2.4;oval(200+Math.cos(a)*w*.73,y+Math.sin(a)*w*.32,2,1.3,'#fff6')}
  }
+ // The liquid is bounded by the inside wall and rounded bottom of the glass.
+ function glass(x,b,w,h,f){
+   pic('cup',x,b-h/2,w,h)
+   if(!f)return
+   const a=w*.39,y=b-h*(.095+.76*f),bottom=b-h*.095
+   g.save()
+   const shade=g.createLinearGradient(x-a,0,x+a,0)
+   shade.addColorStop(0,'#273b46');shade.addColorStop(.24,r.color);shade.addColorStop(.77,r.color);shade.addColorStop(1,'#24343e')
+   g.globalAlpha=.78;oval(x,bottom,a,h*.056,shade);rect(x-a,y,a*2,bottom-y,shade)
+   oval(x,y,a,h*.05,r.color);oval(x,y,a,h*.05,'#fff4')
+   rect(x-a*.74,y,a*.1,bottom-y,'#ffffff82')
+   g.globalAlpha=.22;pic('cup',x,b-h/2,w,h);g.restore()
+ }
  function render(dt,t){
  const u=clamp(value/(T||s.turns||1))
  flash=Math.max(0,flash-dt);knife=Math.max(0,knife-dt)
- g.clearRect(0,0,400,236)
+ g.clearRect(0,-42,400,320)
  if(op==='weigh'){
  drawScales(dt)
  }else if(op==='cut'){
- pic('board',200,118,346,220);pic('leaf',200,119,277,100)
- for(const x of cuts){rect(x-2,68,4,104,'#392218');pic('pieces',x,166,43,32)}
- pic('knife',bladeX+101,90+38*Math.sin(knife/.28*Math.PI),264,59,-.06)
+ const img=art('A-06')
+ if(img.naturalWidth){
+   // Composite only at draw time. At rest the original reference is the whole scene.
+   g.save();g.translate(0,-15);g.scale(.5,.5)
+   g.beginPath();g.rect(0,0,800,533);g.clip()
+   const crop=(x,y,w,h,X,Y,W=w,H=h)=>g.drawImage(img,x*1.92,y*1.92,w*1.92,h*1.92,X,Y,W,H)
+   crop(0,0,800,533,0,0)
+   const phase=1-knife/.38
+   const stroke=knife?Math.sin(phase*Math.PI):0
+   if(knife){
+     crop(411,196,20,251,441,196)
+     crop(405,447,32,86,431,447,45,86)
+     const lift=stroke*19
+     crop(447,212,9,269,447,212+lift)
+     crop(433,480,41,53,433,480+lift)
+   }
+   cutAge+=dt
+   for(let i=0;i<value;i++){
+     const progress=i===value-1?clamp((cutAge-.11)/.36):1
+     if(!progress)continue
+     const f=1-(1-progress)**3
+     g.save();g.translate(470+(42+42*(i%3))*f,235+(65+44*Math.floor(i/3))*f)
+     g.rotate((i%3-1)*.31*f);g.shadowColor='#210d09';g.shadowBlur=6;g.shadowOffsetY=4
+     g.beginPath();g.ellipse(0,0,16,13,-.72,0,2*Math.PI);g.clip()
+     crop(512,219,36,36,-18,-18);g.restore()
+   }
+   g.restore()
+ }
  }else if(op==='grind'){
- pic('mortar',200,145,192,158);g.globalAlpha=1-u;pic('pieces',200,93,125,48);g.globalAlpha=u;pic('powder',200,93,125,48);g.globalAlpha=1
- pic('pestle',227+38*Math.cos(angle),57+16*Math.sin(angle)+(held?10:0),42,112,.46)
+ oval(201,238,106,11,'#08181380');pic('mortar',200,137,264,224)
+ // Clip the moving stone and herbs behind the near rim.
+ g.save();g.beginPath();g.moveTo(90,-42);g.lineTo(310,-42);g.lineTo(310,75)
+ g.ellipse(200,75,110,43,0,0,Math.PI);g.closePath();g.clip()
+ g.globalAlpha=1-u;pic('pieces',200,94,164,66);g.globalAlpha=u;pic('powder',200,94,170,64);g.globalAlpha=1
+ const px=200+56*Math.cos(angle),py=99+17*Math.sin(angle)+12*Math.sin(flash/.24*Math.PI)
+ g.translate(px,py);g.rotate(.34+.22*Math.cos(angle));pic('pestle',0,-43,49,139);g.restore()
  }else if(op==='drop'){
- pic('dropper',200,64,39,119);rect(196,103-full*7,8,full*7,r.color)
+ pic('dropper',200,44,47,146);rect(195,95-full*8,10,full*8,r.color);rect(196,95-full*8,2,full*8,'#fff9')
  pool(184,87)
- if(drop){drop+=dt*2.2;oval(200,122+60*drop*drop,4,6,r.color);if(drop>=1){drop=0;value++;flash=.42;hint('')}}
+ if(drop){drop+=dt*2.2;oval(200,117+67*drop*drop,4,6,r.color);if(drop>=1){drop=0;value++;flash=.42;hint('')}}
  if(flash){g.strokeStyle='#ffffff99';g.beginPath();g.ellipse(200,184,(.43-flash)*118,7,0,0,7);g.stroke()}
  }else if(op==='measure'){
  if(pouring)value=clamp(value+dt*13,75)
- pic('cup',200,128,142,180);g.globalAlpha=.72;rect(145,207-value*2,110,value*2,r.color);g.globalAlpha=1
- for(let n=0;n<=75;n+=5){rect(236,206-n*2,22,1,'#ffeaca');if(n%10===0)text(n,280,211-n*2)}
- if(pouring)stream(186,0,207-value*2)
+ glass(200,251,198,254,value/75)
+ for(let n=0;n<=75;n+=5){rect(246,227-n*2.574,29,1,'#fff4d7');if(n%10===0)text(n,302,232-n*2.574,16)}
+ if(pouring&&value<75)stream(186,-42,269-value*2.574)
  }else if(op==='press'){
- pic('press',200,103,170,178);pic('leaf',200,132,90,44-35*u);rect(147,93+31*u,106,11,'#aa8450')
- if(flash)stream(208,149,58);oval(208,204,46*u,8,r.color)
+ const push=flash?Math.sin(flash/.55*Math.PI):held?clamp((held.y-held.start.y)/80):0
+ g.save();g.beginPath();g.rect(0,58,400,225);g.clip();pic('press',200,102,211,255);g.restore()
+ g.save();g.beginPath();g.rect(0,-42,400,100+push*10);g.clip();pic('press',200,102+push*10,211,255);g.restore()
+ if(flash)stream(200,202,41);oval(200,244,56*u,9,r.color);oval(191,241,26*u,2,'#fff7')
  }else if(op==='sift'){
- pic('sieve',200+dx,75,215,95);pic('pieces',200+dx,61,73,28);pic('powder',200,191,125*u,57*u)
- if(flash)for(let j=0;j<22;j++)oval(160+j*4,111+(j*13+t/6)%72,1.5,2,'#ede7bd')
+ g.save();g.translate(200+dx,58);g.rotate(dx*.002)
+ pic('sieve',0,0,283,162);pic('pieces',0,-13,130-50*u,44-24*u);g.restore()
+ if(u)pic('powder',200,207,180*Math.sqrt(u),78*Math.sqrt(u))
+ if(flash)for(let j=0;j<40;j++){const v=(j*13+t/6)%95;oval(139+j*3+dx*(1-v/95),112+v,1.4,1.7,'#ede7bd')}
  }else if(op==='distil'||op==='filter'){
  if(pouring)value+=dt
- const dist=op==='distil'
- pic(dist?'still':'filter',155,112,185,188);pic('cup',299,174,79,98);rect(269,213-61*u,60,61*u,r.color)
- if(dist&&pouring){for(let j=0;j<6;j++)oval(143+Math.sin(j+t*.004)*10,132-(j*13+t*.04)%86,8,6,'#fff3');oval(143,205,47,5,'#efaa52')}
- if(!dist)pic('pieces',156,70,53,24)
- if(pouring)oval(298,84+t*.1%68,3,5,r.color)
+ if(op==='distil'){
+   pic('still',200,115,264,296)
+   g.save();g.beginPath();g.ellipse(277,196,37,29,0,0,7);g.clip()
+   g.globalAlpha=.67;rect(238,225-53*u,80,54*u,r.color);oval(277,225-53*u,36,5,'#fff6');g.restore()
+   if(pouring){
+     for(let j=0;j<6;j++)oval(148+Math.sin(j+t*.004)*18,144-(j*13+t*.04)%72,7,5,'#fff3')
+     oval(148,214,44,6,'#efaa52');oval(277,161+(t%560/560)**2*(63-53*u),3,5,r.color)
+   }
+ }else{
+   pic('filter',200,100,202,276);pic('pieces',200,16,96,39)
+   glass(200,259,92,98,u)
+   if(pouring){
+     const y=159+(t%370/370)**2*(90-74*u)
+     oval(200,y,3.8,5.6,r.color);oval(199,y-2,1.2,2,'#fffa')
+   }
+ }
  }else if(op==='pour'){
- if(!stage){Object.keys(bottleNames).forEach((n,i)=>{pic(bottleNames[n],75+125*i,104,art(bottleNames[n]).naturalWidth*142/300,142);text(n,75+125*i,206)})}
+ if(!stage){reading='Обери форму флакона';Object.keys(bottleNames).forEach((n,i)=>{pic(bottleNames[n],75+125*i,104,art(bottleNames[n]).naturalWidth*166/300,166);text(n,75+125*i,206)})}
  else drawBottle(dt,t)
  }else{
- if(lit)g.drawImage(layer,80,0,240,240)
+ if(lit)g.drawImage(layer,40,-41,320,320)
  else pool(116,142)
  if(readyAt){
    reading='Зілля готове'
@@ -368,7 +434,7 @@ function workshop(r,s,run,finish,expire){
    if(t-readyAt>=1800)done()
    return
  }
- if(op==='add'){if(!lit&&(run.practice||!r.exam||r.level<=2))text(part.name,200,215);if(flash){if(!lit)pic('leaf',200,116-150*flash,55*flash);if(flash<=dt+.001)done()}else if(run.spent.includes(part.id))done()}
+ if(op==='add'){reading=flash?'Компонент у казані':'Обери компонент';if(!lit&&(run.practice||!r.exam||r.level<=2))text(part.name,200,215);if(flash){if(!lit)pic('leaf',200,116-150*flash,55*flash);if(flash<=dt+.001)done()}else if(run.spent.includes(part.id))done()}
  if(op==='heat'){
  temp+=(goal-temp)*(1-Math.exp(-dt*1.6))
  const current=Math.round(temp),ok=current>=s.range[0]&&current<=s.range[1]
@@ -376,7 +442,7 @@ function workshop(r,s,run,finish,expire){
  if(hot>2&&r.level>1){fine('temp',r.penalties.hot,'Тривалий перегрів');hot=0;hint('Перегрів. Зменш вогонь.')}
  if(ok){wash+=dt;if(wash>=s.duration){run.temperature=temp;done()}}else if(wash>0){if(wash>1)fine('time',r.penalties.time,'Перервана витримка');wash=0}
  if(!lit)for(let i=0;i<Math.floor((temp-20)/4);i++)oval(200+Math.sin(i*8)*93,122+Math.cos(i*9)*30,(t*.008+i)%6,3,'#fffa')
- reading=current+' °C → '+goal+' °C · '+wash.toFixed(1)+' / '+s.duration+' с'
+ reading=current+' °C → '+goal+' °C'+(s.duration?' · '+wash.toFixed(1)+' / '+s.duration+' с':'')
  }
  if(op==='stir'){
  if(held)spinTime+=dt
@@ -387,11 +453,12 @@ function workshop(r,s,run,finish,expire){
  }
  }
  if(op==='measure'||op==='drop'||Academy.prep.includes(op))reading=(op==='grind'?value.toFixed(1):Math.floor(value+.001))+' / '+T
+ if(op==='filter'||op==='distil')reading=Math.min(value,T).toFixed(1)+' / '+T+' с'
+ if(op==='measure')reading=Math.round(value)+' / '+T+' мл'
+ if(op==='drop')reading+=' · У піпетці '+full
+ meter.value=clamp(op==='heat'? (s.duration?wash/s.duration:clamp((temp-20)/Math.max(1,goal-20))):op==='add'?(flash?1-flash/.6:0):u)
  if(Academy.prep.includes(op)&&value>=T){
- if(op==='cut'){
- const ideal=270/(T+1)
- if(cuts.sort((a,b)=>a-b).some((x,i)=>Math.abs(x-65-(i+1)*ideal)>ideal*.45))fine('prep',r.penalties.cut,'Нерівні шматочки')
- }
+ if(op==='cut'&&cutAge<.68){$('readout').textContent=reading;return}
  done()
  }
  if(alive)$('readout').textContent=reading

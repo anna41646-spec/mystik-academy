@@ -69,7 +69,7 @@ function journal(){
 }
 function guide(r,s){
  const n=s.target
- return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи вниз через листок. Рівних розрізів — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Набери есенцію. Додай '+n+' кр.',press:'Потягни важіль униз '+n+' рази.',sift:'Хитай сито ліворуч і праворуч '+n+' разів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:r.range.join('–')+' °C'+(r.duration?' · утримуй '+r.duration+' с':''),stir:r.turns+' об. '+A.direction(r)+(r.speed?' · '+r.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
+ return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи пальцем униз по дошці, щоб відрізати скибочку. Потрібно — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Набери есенцію. Додай '+n+' кр.',press:'Проведи пальцем униз '+n+' рази.',sift:'Хитай сито ліворуч і праворуч '+n+' разів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:r.range.join('–')+' °C'+(r.duration?' · утримуй '+r.duration+' с':''),stir:r.turns+' об. '+A.direction(r)+(r.speed?' · '+r.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
 }
 function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2))
@@ -120,15 +120,32 @@ function quiz(l){
 function studio(){
  page('Майстерня')
  html('<h1>Випробування інструментів</h1><p>Кожна вправа триває один крок. Результати не потраплять у журнал.</p>')
- const grid=stack()
+ const grid=stack();grid.classList.add('instruments')
  for(const [op,title] of Object.entries(tools)){
  const r=recipes.find(r=>r.steps.some(s=>s.op===op)),s=r.steps.find(s=>s.op===op)
- const names={weigh:'pan',cut:'knife',grind:'mortar',drop:'dropper',measure:'cup',press:'press',sift:'sieve',filter:'filter',distil:'still',add:'leaf',heat:'round',stir:'pieces',pour:'tear'}
- btn('<img width="52" height="58" style="object-fit:contain" src="'+art(names[op]).src+'">'+title,()=>{
+ const names={weigh:'pan',cut:'A-06',grind:'mortar',drop:'dropper',measure:'cup',press:'press',sift:'sieve',filter:'filter',distil:'still',add:'leaf',heat:'round',stir:'pieces',pour:'tear'}
+ const tryTool=()=>{
  page(title,studio)
  html('<h2>'+title+'</h2><div class="bench"><canvas id="surface"></canvas><div><div id="readout"></div>'+guide(r,s)+'<div id="controls"></div><div id="note"></div></div></div>')
- const run=A.start(r,true);stop=workshop(r,s,run,()=>{page(title,studio);html('<h2>Вправу виконано</h2><p>'+(run.mistakes.join(', ')||'Точно за завданням.')+'</p>');btn('До майстерні',studio)},()=>{})
- },'tile',grid)
+ const tip={
+ weigh:'Торкнися гирі або перетягни її на ліву чашу. Коли додаси компонент, дай терезам зупинитися.',
+ cut:'Починай рух над стеблом. Після кожного руху праворуч з’явиться свіжа скибочка.',
+ grind:'Веди пальцем навколо середини ступки. З кожним обертом листя стає дрібнішим.',
+ drop:'Одного набору вистачає на сім крапель. Дочекайся, поки крапля торкнеться рідини.',
+ measure:'Відпусти кнопку трохи раніше й доведи об’єм до позначки кнопками «+1 мл» та «−1 мл».',
+ press:'Починай із верхньої частини преса. Після кожного натискання піднімай палець.',
+ sift:'Веди сито від одного краю до іншого, не відриваючи пальця.',
+ filter:'Затисни кнопку під склянкою. Можна зробити паузу й продовжити з того самого місця.',
+ distil:'Поки тримаєш кнопку, конденсат збирається у правій колбі.',
+ add:'Торкнися назви потрібного компонента під казаном. Для цієї вправи обери кришталеву росу.',
+ heat:'Пересунь повзунок до середини потрібного діапазону. Рідина нагрівається поступово.',
+ stir:'Почни біля краю рідини й веди пальцем по колу. Напрямок має значення.',
+ pour:'Відпусти кнопку на позначці 50 мл. Закрий флакон корком і наклей етикетку.'
+ }[op]
+ html('<aside class="advice"><small class="eyebrow">Порада майстра</small><p>'+tip+'</p></aside>')
+ const run=A.start(r,true);stop=workshop(r,s,run,()=>{page(title,studio);html('<h2>Вправу виконано</h2><p>'+(run.mistakes.join(', ')||'Точно за завданням.')+'</p>');btn('Повторити',tryTool,'primary');btn('До майстерні',studio)},()=>{})
+ }
+ btn('<img alt="" width="52" height="58" style="object-fit:contain" src="'+art(names[op]).src+'">'+title,tryTool,'tile',grid)
  }
 }
 function pourOnly(id){

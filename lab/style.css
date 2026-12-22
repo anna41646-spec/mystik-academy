@@ -34,3 +34,36 @@ progress{width:100%;height:6px;accent-color:#e6c27f}
 @media(orientation:landscape) and (max-height:550px){.bench{display:grid;grid-template-columns:49% 49%;gap:2%}#surface{max-height:66dvh}main{padding-top:5px}h1{margin:7px 0;font-size:22px}header{padding-bottom:3px}}
 .vial:after{content:'';position:absolute;bottom:9px;width:34px;height:29px;border-radius:32% 32% 55% 55%;background:radial-gradient(at 25% 19%,#fffa,transparent 28%),linear-gradient(transparent 8%,var(--liquid) 12%,#172924);mix-blend-mode:multiply;opacity:.92}
 .vial{isolation:isolate}
+
+/* Mobile workbench */
+html{min-height:100%;background:#0e2420}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 42% 0,#294b41,transparent 65%),linear-gradient(165deg,#16342c,#091b19)}
+button,.bench,.bench *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button img{-webkit-user-drag:none;pointer-events:none}
+.instruments{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.instruments .tile{justify-content:center;flex-direction:column;gap:6px;min-height:132px;font-size:17px}
+.instruments img{width:98px;height:76px;filter:drop-shadow(0 6px 6px #0004);border-radius:8px}
+.bench{isolation:isolate;border-radius:20px;box-shadow:0 12px 30px #04131166,0 0 0 1px #cfb37573;background:linear-gradient(145deg,#29473d,#102923 75%);margin:16px auto;overflow:hidden}
+.bench>div{padding:16px;line-height:1.45;min-width:0}
+#surface{max-height:none;aspect-ratio:5/4;height:auto;border-radius:0;background:radial-gradient(ellipse at 50% 42%,#546554,#243e34 65%,#0d2421);box-shadow:inset 0 0 32px #0005,inset 0 -1px #cfb37591}
+#readout{font:20px/1.35 Georgia,serif;color:#f8d695}
+.bench progress{display:block;margin:9px 0 15px;height:7px;appearance:none;-webkit-appearance:none;background:#071e19;border:0;border-radius:10px;overflow:hidden}
+.bench progress::-webkit-progress-bar{background:#071e19}
+.bench progress::-webkit-progress-value{background:linear-gradient(90deg,#bd8d48,#ffe8aa)}
+#controls:not(:empty){margin:16px 0 0;gap:8px}
+#controls button{min-height:48px;flex:auto;min-width:48px}
+#controls input{height:48px;touch-action:none}
+#note:not(:empty){margin-top:12px}
+#lab:has(.bench)>h2{text-align:center;margin:20px 0;font-size:clamp(23px,6vw,32px)}
+@media(orientation:landscape) and (max-height:550px),(min-width:780px){
+.bench{display:grid;grid-template-columns:50% 50%;gap:0;align-items:center;margin:8px auto}
+#lab:has(.bench)>h2{font-size:20px;margin:6px}
+.bench>div{padding:10px;font-size:15px}
+#controls:not(:empty){margin-top:8px;gap:4px}
+#controls button{min-height:44px;padding:6px}
+#surface{width:min(100%,85dvh);margin:auto;border-radius:12px}
+}
+.advice{margin:24px 8px 0;padding:0 12px 0 16px;border-left:2px solid #c8a5629c;font-size:16px;color:#ddd9be}
+.advice p{margin:5px 0}
+#lab>.primary+button{margin-left:8px}
+@media (max-height:550px) and (orientation:landscape){.advice{margin-top:16px}}

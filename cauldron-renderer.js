@@ -1,6 +1,7 @@
 /* Ignarion • cauldron layers in the original 1254 px coordinate system */
 (() => {
   "use strict";
+  const base = new URL(".",document.currentScript?.src || location.href);
   const assets = {},
     jobs = new Map(),
     tau = Math.PI * 2;
@@ -13,7 +14,7 @@
         ok();
       };
       i.onerror = no;
-      i.src = url;
+      i.src = url.startsWith("./") ? new URL(url,base).href : url;
     });
   }
   function load(id) {
@@ -21,7 +22,7 @@
       const p =
         id === "splash"
           ? image(id, "./SPLASH-009-approved.png?v=31")
-          : fetch("./cauldron-art-" + id + ".json?v=0973")
+          : fetch(new URL("./cauldron-art-" + id + ".json?v=0973",base))
               .then((r) => r.json())
               .then((data) =>
                 Promise.all(Object.entries(data).map(([k, v]) => image(k, v))),

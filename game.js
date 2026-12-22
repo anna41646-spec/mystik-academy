@@ -606,7 +606,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return saved?copy.revision:false;
     }
   };
-  frame.src="./lab/index.html?v=0987";
+  frame.src="./lab/index.html?v=0988";
   document.body.append(frame);
 }
 for(const recipe of Course.recipes){
