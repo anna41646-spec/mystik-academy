@@ -109,5 +109,62 @@ const recipes=entries.split('\n').map((line,i)=>{
  rarity:['звичайне','незвичайне','рідкісне','епічне','легендарне'][Math.floor((level-1)/2)],texture:['водяниста','шовкова','сиропна'][i%3],
  reaction:['перламутрові кільця','дрібні бульбашки','світла спіраль'][i%3],flask:['Куля','Ромб','Крапля'][i%3],cost:parts.reduce((s,p,j)=>s+ingredients[ids[j]].price,0),xp:10*level*(exam?3:1),coins:level*5+(exam?25:0),points:exam?level*5:1}
 })
+// Preserve the original action list for lessons already underway on older saves.
+for(const [i,r] of recipes.entries()){
+ const {level,parts}=r,slot=i%6
+ r.legacy={...r,parts:parts.map(p=>({...p}))}
+ const steps=[]
+ let temperature=20
+ function add(j,count=1,unit=''){
+   steps.push(...r.legacy.steps.filter(s=>s.j===j&&s.op!=='add'))
+   if(unit){parts[j].unit=unit;parts[j].amount=count}
+   steps.push({op:'add',j,count,unit})
+ }
+ function warm(to,seconds=0){
+   steps.push({op:'heat',range:[to,to],from:temperature,delta:to-temperature,duration:seconds,exact:true})
+   temperature=to
+ }
+ function stir(turns,dir=1){
+   steps.push({op:'stir',turns,dir,speed:r.speed})
+ }
+ const peak=Math.round((r.range[0]+r.range[1])/2)
+ const mid=peak-4-(i%8),time=r.duration||[3,10,5,4,6,8][slot]
+ // Early lessons teach each gesture before combining them in the exams.
+ if(level===1){
+   switch(slot){
+    case 0:add(0);warm(60);add(1);stir(2);add(2,2,'кр.');warm(70,time);break
+    case 1:add(0,3,'кр.');warm(25);add(1,2,'ложки');stir(1);stir(2,-1);warm(32);add(2);warm(32,10);break
+    case 2:add(0);stir(1,-1);add(1,3,'ложки');warm(55);stir(2);add(2,4,'кр.');warm(58,time);break
+    case 3:add(0,4,'кр.');warm(65);add(1);stir(2,-1);warm(60);add(2,2,'кр.');stir(1);warm(60,time);break
+    case 4:add(0);warm(52);add(1,2,'ложки');stir(3);warm(59);stir(1,-1);add(2);warm(59,time);break
+    case 5:add(0,5,'кр.');warm(61);stir(1);add(1);warm(68);stir(2,-1);add(2,3,'кр.');stir(1);warm(68,time)
+   }
+ }else{
+   const first=r.dir,turns=r.turns
+   add(0)
+   if(slot===2||slot===4)stir(1,-first)
+   warm(slot===3?peak+5:mid,slot===0?2:0)
+   if(slot===1||slot===5)stir(1,first)
+   add(1)
+   if(slot===3||slot===4)warm(peak)
+   stir(slot===1?2:1+(i%3),first)
+   if(slot%2===1)stir(1+(level%2),-first)
+   if(slot===0||slot===2)warm(peak)
+   for(let j=2;j<parts.length;j++){
+     add(j)
+     if(j<parts.length-1){
+       if((j+slot)%2)warm(peak-2-(i+j)%6,2)
+       else stir(1+(j%2),j%3===0?first:-first)
+     }
+   }
+   if(slot!==2)stir(Math.max(1,turns-2),-first)
+   warm(peak,time)
+   if(slot===2||slot===5)stir(2,first)
+ }
+ steps.at(-1).final=true
+ steps.push({op:'pour',target:50})
+ const initial=steps.find(s=>s.op==='stir')
+ Object.assign(r,{steps,range:[temperature,temperature],duration:time,turns:initial.turns,dir:initial.dir})
+}
 return {levels,titles,recipes,ingredients,tools}
 })()

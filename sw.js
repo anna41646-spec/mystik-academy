@@ -2,17 +2,17 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.88";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.89";
 
 const GAME_FILES = [
   "./",
   "./index.html",
   "./lab/index.html",
-  "./lab/index.html?v=0988",
-  "./lab/course.js",
-  "./lab/engine.js",
-  "./lab/workshop.js?v=0988",
-  "./lab/ui.js?v=0988",
+  "./lab/index.html?v=0989",
+  "./lab/course.js?v=0989",
+  "./lab/engine.js?v=0989",
+  "./lab/workshop.js?v=0989",
+  "./lab/ui.js?v=0989",
   "./lab/style.css?v=0988",
   "./lab/art/base.png",
   "./lab/art/beam.png",
@@ -38,14 +38,14 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=0972",
-  "./game.js?v=0988",
+  "./game.js?v=0989",
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
   "./live-library.js?v=0956",
   "./manifest.json",
   "./live-potions.js?v=0982",
-  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=0988","./brewing.js?v=0987","./brewing.css?v=0984",
+  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=0989","./brewing.js?v=0987","./brewing.css?v=0984",
   "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",

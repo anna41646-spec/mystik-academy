@@ -532,6 +532,7 @@
         aim = tip = null;
       },
       ready,
+      get ladle(){return assets["004-ladle"]},
       point,
       inside,
       drop(p, info) {

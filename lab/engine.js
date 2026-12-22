@@ -6,7 +6,7 @@ const dose=['weigh','measure','drop'],prep=['cut','grind','sift','press','filter
 const fresh=()=>({version:1,history:[],bag:{},certificates:{},passed:{},best:{},xp:0,coins:0,points:0,run:null})
 function start(r,practice=false){
  const active=Object.keys(weights).filter(k=>k==='dose'?r.steps.some(s=>dose.includes(s.op)):k==='prep'?r.steps.some(s=>prep.includes(s.op)):k!=='time'||r.duration)
- return {id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],remaining:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
+ return {sequence:2,temperature:20,id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],remaining:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
 }
 function penalize(run,key,fraction,why){
  if(!(key in run.loss)||fraction<=0)return
@@ -48,8 +48,8 @@ function record(db,name,score,passed){
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const direction=r=>r.dir===1?'за годинниковою стрілкою':'проти годинникової стрілки'
 const measure=p=>p.name+' · '+p.amount+' '+p.unit
-const facts=r=>[r.parts[0].name,r.range.join('–')+' °C',direction(r),r.turns+' об.',r.effect,r.flask,r.duration+' с',measure(r.parts.at(-1))]
-const prompts=['Що потрапляє в казан першим?','Який діапазон температур потрібен?','У який бік вести ложку?','Скільки повних обертів потрібно?','Яка дія зілля?','Яка форма флакона?','Скільки триває витримка?','Який останній компонент і його кількість?']
+const facts=r=>[r.parts[0].name,r.range[0]+' °C',direction(r),r.turns+' об.',r.effect,r.flask,r.duration+' с',measure(r.parts.at(-1))]
+const prompts=['Що потрапляє в казан першим?','Яка температура останньої витримки?','У який бік спочатку вести ложку?','Скільки обертів під час першого перемішування?','Яка дія зілля?','Яка форма флакона?','Скільки триває остання витримка?','Який останній компонент і його кількість?']
 function quiz(l){
  const pool=recipes.filter(r=>!r.exam&&r.level===l),questions=[]
  for(const r of shuffle(pool)){
@@ -74,7 +74,7 @@ const observations=[
   "Крижана м’ята охолоджує лілію зсередини. Перед перемішуванням перевір, чи температура вже перестала рости.",
   "Бурштин довго утримує жар. Після зміни цілі спостерігай за поточною температурою, щоб не перегріти настій.",
   "Рожевий серпанок над казаном легко сплутати з парою. Довіряй термометру, коли визначаєш час витримки.",
-  "У великому казані квітку, росу й кристал додають за трьох різних температур. Тут відпрацьовуємо останній нагрів окремо.",
+  "У великому казані квітку, росу й кристал додають за трьох різних температур. Стеж за термометром після кожного додавання.",
   "Дві чаші можуть зрівнятися навіть із хибною масою. Додай номінали гир і порівняй суму з рецептом.",
   "Лісова ягода залишає слід на чаші. Уяви, що відміряєш другу порцію, і перевір, чи зняті попередні гирі.",
   "Мох займає більше місця, ніж м’ята тієї самої маси. Не порівнюй висоту гірок на чаші.",

@@ -31,13 +31,20 @@ for(const [name,radii] of Object.entries({
  }
  bottles[name]={surface,shape}
 }
-function workshop(r,s,run,finish,expire){
+function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  const $=id=>document.getElementById(id),canvas=$('surface'),g=canvas.getContext('2d')
  canvas.width=1000;canvas.height=800;g.scale(2.5,2.5);g.translate(0,42)
  const {op,target:T}=s, part=r.parts[s.j], controls=$('controls')
  const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(...args)=>Academy.penalize(run,...args)
  let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,cutAge=0,full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
  let last=performance.now(),wash=0
+ const portions=s.count||1
+ let served=run.portions||0,impact=false
+ temp=goal=run.temperature??20
+ function finishPhase(){
+   if(lit&&(s.final||(!r.legacy&&op==='stir'))){pot.end();readyAt=performance.now()}
+   else done()
+ }
  // Share the full-size renderer and decoded artwork with the room.
  const mount=window.frameElement?.academy?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
  const usePot=['add','heat','stir'].includes(op)&&mount
@@ -49,7 +56,7 @@ function workshop(r,s,run,finish,expire){
    if(op==='stir')temp=run.temperature??Math.round((r.range[0]+r.range[1])/2)
    pot=mount(layer,()=>({
      temp,done:!!readyAt,paused:!alive,
-     color:readyAt?r.color:op==='add'&&!run.spent.length?'#89afab':r.id==='restoration_training_potion'?'#77d3ae':r.color
+     color:readyAt?r.color:op==='add'&&!run.spent.length&&!served?'#89afab':r.id==='restoration_training_potion'?'#77d3ae':r.color
    }))
    pot.ready.then(()=>{lit=alive},()=>{pot.destroy()})
  }
@@ -172,15 +179,28 @@ function workshop(r,s,run,finish,expire){
  if(op==='measure'){hold('Утримуй, щоб наливати');button('−1 мл',()=>value=Math.max(0,Math.round(value)-1));button('+1 мл',()=>value=Math.min(75,Math.round(value)+1))}
  if(op==='distil'||op==='filter')hold(op==='filter'?'Утримуй клапан':'Утримуй нагрівач')
  if(op==='heat'){
- const el=document.createElement('input');el.type='range';el.min=20;el.max=120;el.value=20;el.ariaLabel='Температура';el.oninput=()=>goal=+el.value;controls.append(el)
+ const el=document.createElement('input');el.type='range';el.min=20;el.max=120;el.value=goal;el.ariaLabel='Температура';el.oninput=()=>goal=+el.value
+ if(s.exact){
+   function adjustGoal(d){el.value=goal+d;goal=+el.value}
+   button('−5 °C',()=>adjustGoal(-5));button('−1 °C',()=>adjustGoal(-1))
+   button('+1 °C',()=>adjustGoal(1));button('+5 °C',()=>adjustGoal(5))
+ }
+ controls.append(el)
  }
  if(op==='add'){
- for(const p of r.parts.filter(p=>!run.spent.includes(p.id)))button(p.name,()=>{
- if(p!==part){fine('order',r.penalties.order,'Порушено порядок додавання');hint('Звір послідовність у записі.');return}
- if(!flash){flash=.6;run.spent.push(p.id)
- if(lit)pot.drop({x:627,y:504},{life:450,angle:0,float:0,w:95,size:545})
+ if(s.unit==='кр.')art('dropper')
+ if(s.unit==='ложки')art('pieces')
+ for(const p of r.parts.filter(p=>!run.spent.includes(p.id))){
+   const label=p.name+(p===part&&portions>1?(s.unit==='кр.'?' · +1 крапля':' · +1 ложка'):'')
+   button(label,()=>{
+     if(flash||served>=portions||!alive)return
+     if(p!==part){fine('order',r.penalties.order,'Порушено порядок додавання');hint('Звір послідовність у записі.');return}
+     hint('');flash=.56;impact=false;served++
+     run.portions=served
+     if(served===portions)run.spent.push(p.id)
+     checkpoint()
+   })
  }
- })
  }
  if(op==='pour'){
  for(const name of [...Object.values(bottleNames),'cork','label'])art(name)
@@ -238,7 +258,7 @@ function workshop(r,s,run,finish,expire){
  const diff=d*(op==='stir'?s.dir:1)
  if(op==='grind'){held.arc=(held.arc||0)+d;value+= (Math.abs(held.arc)-Math.abs(held.arc-d))/(2*Math.PI)}
  else{
- value=Math.max(0,value+diff/(2*Math.PI));wrong=Math.max(0,wrong-diff)
+ if(diff>0&&wrong<.1)hint('');value=Math.max(0,value+diff/(2*Math.PI));wrong=Math.max(0,wrong-diff)
  if(wrong>1.8){fine('stir',r.penalties.reverse,'Зворотний рух ложки');wrong=0;hint('Зміни напрямок.')}
  }
  }}
@@ -341,7 +361,7 @@ function workshop(r,s,run,finish,expire){
    rect(x-a*.74,y,a*.1,bottom-y,'#ffffff82')
    g.globalAlpha=.22;pic('cup',x,b-h/2,w,h);g.restore()
  }
- function render(dt,t){
+ function render(dt,t,elapsed){
  const u=clamp(value/(T||s.turns||1))
  flash=Math.max(0,flash-dt);knife=Math.max(0,knife-dt)
  g.clearRect(0,-42,400,320)
@@ -434,13 +454,35 @@ function workshop(r,s,run,finish,expire){
    if(t-readyAt>=1800)done()
    return
  }
- if(op==='add'){reading=flash?'Компонент у казані':'Обери компонент';if(!lit&&(run.practice||!r.exam||r.level<=2))text(part.name,200,215);if(flash){if(!lit)pic('leaf',200,116-150*flash,55*flash);if(flash<=dt+.001)done()}else if(run.spent.includes(part.id))done()}
+ if(op==='add'){
+   reading=portions>1?served+' / '+portions+' '+s.unit+' · '+Math.round(temp)+' °C':flash?'Компонент у казані':'Обери компонент'
+   const progress=1-flash/.56
+   if(s.unit==='кр.'){
+     pic('dropper',200,3,24,86)
+     if(flash&&progress<.55){
+       const y=46+44*(progress/.55)**2
+       oval(200,y,4,6,r.color);oval(199,y-2,1.3,1.8,'#fff')
+     }
+   }
+   if(s.unit==='ложки'&&flash){
+     g.save();g.translate(200,40+48*Math.sin(progress*Math.PI));g.rotate(.69+progress*.93)
+     if(pot?.ladle)g.drawImage(pot.ladle,-16,-106,32,118)
+     else{rect(-3,-102,6,102,'#b4864a');oval(0,0,13,20,'#deb675');oval(0,0,10,17,'#724d2b')}
+     if(progress<.55)pic('pieces',0,0,20,27)
+     g.restore()
+   }
+   if(flash&&!impact&&progress>=.54){
+     impact=true
+     if(lit)pot.drop({x:627,y:504},{life:420,angle:0,float:0,w:95,size:portions>1?280:545,icon:s.unit==='ложки'?art('pieces'):null})
+   }
+   if(!flash&&run.spent.includes(part.id)){done();return}
+ }
  if(op==='heat'){
  temp+=(goal-temp)*(1-Math.exp(-dt*1.6))
- const current=Math.round(temp),ok=current>=s.range[0]&&current<=s.range[1]
+ const current=Math.round(temp),ok=current>=s.range[0]&&current<=s.range[1]&&(!s.exact||goal===s.range[0])
  hot=current>s.range[1]+4?hot+dt:0
  if(hot>2&&r.level>1){fine('temp',r.penalties.hot,'Тривалий перегрів');hot=0;hint('Перегрів. Зменш вогонь.')}
- if(ok){wash+=dt;if(wash>=s.duration){run.temperature=temp;done()}}else if(wash>0){if(wash>1)fine('time',r.penalties.time,'Перервана витримка');wash=0}
+ if(ok){wash+=elapsed;if(wash>=s.duration){run.temperature=s.exact?goal:temp;finishPhase();return}}else if(wash>0){if(wash>1)fine('time',r.penalties.time,'Перервана витримка');wash=0}
  if(!lit)for(let i=0;i<Math.floor((temp-20)/4);i++)oval(200+Math.sin(i*8)*93,122+Math.cos(i*9)*30,(t*.008+i)%6,3,'#fffa')
  reading=current+' °C → '+goal+' °C'+(s.duration?' · '+wash.toFixed(1)+' / '+s.duration+' с':'')
  }
@@ -448,15 +490,15 @@ function workshop(r,s,run,finish,expire){
  if(held)spinTime+=dt
  const x=200+90*Math.cos(angle),y=116+48*Math.sin(angle)
  if(!lit){oval(x,y,17,11,'#d7ad69');g.save();g.translate(x,y);g.rotate(.48);rect(-4,-112,8,111,'#c49a59');g.restore()}
- if(value>=s.turns-.02){const rate=value/Math.max(.01,spinTime);if(s.speed&&(rate<s.speed[0]||rate>s.speed[1]))fine('stir',r.penalties.speed,'Темп ложки поза діапазоном');if(lit){pot.end();readyAt=t}else done()}
- reading=value.toFixed(1)+' / '+s.turns+' об. · '+(value/Math.max(.01,spinTime)).toFixed(1)+' об/с'
+ if(value>=s.turns-.02){const rate=value/Math.max(.01,spinTime);if(s.speed&&(rate<s.speed[0]||rate>s.speed[1]))fine('stir',r.penalties.speed,'Темп ложки поза діапазоном');finishPhase();return}
+ reading=(s.dir===1?'↻ ':'↺ ')+value.toFixed(1)+' / '+s.turns+' об. · '+(value/Math.max(.01,spinTime)).toFixed(1)+' об/с'
  }
  }
  if(op==='measure'||op==='drop'||Academy.prep.includes(op))reading=(op==='grind'?value.toFixed(1):Math.floor(value+.001))+' / '+T
  if(op==='filter'||op==='distil')reading=Math.min(value,T).toFixed(1)+' / '+T+' с'
  if(op==='measure')reading=Math.round(value)+' / '+T+' мл'
  if(op==='drop')reading+=' · У піпетці '+full
- meter.value=clamp(op==='heat'? (s.duration?wash/s.duration:clamp((temp-20)/Math.max(1,goal-20))):op==='add'?(flash?1-flash/.6:0):u)
+ meter.value=clamp(op==='heat'? (s.duration?wash/s.duration:s.exact?clamp((temp-s.from)/s.delta):clamp((temp-20)/Math.max(1,goal-20))):op==='add'?served/portions:u)
  if(Academy.prep.includes(op)&&value>=T){
  if(op==='cut'&&cutAge<.68){$('readout').textContent=reading;return}
  done()
@@ -464,10 +506,10 @@ function workshop(r,s,run,finish,expire){
  if(alive)$('readout').textContent=reading
  }
  function frame(now){
- const dt=Math.min(.06,(now-last)/1000);last=now
+ const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now
  if(!document.hidden){
  if(run.remaining!==null){run.remaining=Math.max(0,run.remaining-dt);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){stop();expire();return}}
- render(dt,now)
+ render(dt,now,elapsed)
  }
  if(alive)raf=requestAnimationFrame(frame)
  }
