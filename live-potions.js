@@ -187,6 +187,9 @@ function mountLivePotions(content,choosePotion=false){
   {stand:[873,659],ops:['add','heat','stir','pour'],title:'Казан'}
  ];
  const tables=new Image();tables.onload=()=>dirty=true;tables.src='./lab/art/tables.png?v=0993'
+ const encyclopedia=new Image()
+ encyclopedia.onload=()=>dirty=true
+ encyclopedia.src='./lab/art/encyclopedia.png'
  const bookShape=[[310,679],[319,671],[356,650],[369,653],[389,650],[428,671],[429,685],[385,713],[365,704],[309,693]]
  // Reuse the classroom artwork in world coordinates, including its animated steam.
  const smallPot=[[423,652],[430,641],[433,629],[450,619],[449,573],[457,546],[492,509],[517,519],[521,593],[495,621],[512,638],[522,643],[510,656],[500,660],[493,694],[484,714],[470,712],[464,699],[443,705],[429,700],[434,691],[423,678]]
@@ -238,9 +241,12 @@ function mountLivePotions(content,choosePotion=false){
        ctx.save();ctx.beginPath()
        for(const [a,b] of [[253,751],[266,735],[300,729],[328,734],[340,747],[335,774],[350,828],[335,840],[314,800],[311,854],[292,854],[287,800],[268,839],[255,832],[261,775]])ctx.lineTo(a,b)
        ctx.closePath();ctx.clip();ctx.drawImage(furniture,0,0,1672,941);ctx.restore()
-       ctx.save();ctx.translate(-72,67);ctx.beginPath()
-       for(const pt of bookShape)ctx.lineTo(...pt)
-       ctx.closePath();ctx.clip();ctx.drawImage(furniture,0,0,1672,941);ctx.restore()
+       if(encyclopedia.naturalWidth){
+         ctx.save()
+         ctx.shadowColor='#210f08a8';ctx.shadowBlur=4;ctx.shadowOffsetY=3
+         ctx.drawImage(encyclopedia,235,713,126,76)
+         ctx.restore()
+       }else detail(bookShape,-72,67,1,furniture)
      }
    }
    ctx.restore()
