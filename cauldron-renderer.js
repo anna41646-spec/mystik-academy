@@ -281,7 +281,7 @@
       grad.addColorStop(front, "#fffbe4b0");
       grad.addColorStop(front + 0.035, "#fff4bf30");
       grad.addColorStop(front + 0.12, "#fff4bf00");
-      g.globalAlpha = Math.sin(Math.PI * u) * 0.82;
+      g.globalAlpha = Math.sin(Math.PI * u) * 0.656; // READY-010 · approved, 20% softer
       g.fillStyle = grad;
       g.fillRect(-350, -350, 700, 700);
       g.restore();
