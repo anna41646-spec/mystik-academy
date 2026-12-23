@@ -2,10 +2,10 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.108";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.109";
 
 const GAME_FILES = [
-  "./index.html",
+  "./index.html?v=09109",
   "./lab/index.html?v=09106",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=0993",
@@ -63,9 +63,10 @@ const GAME_FILES = [
   "./hero-idle-v0923.png",
   "./library-furniture-v0924.png",
   "./potions-room.png", "./potions-furniture.png", "./campus.svg",
-  "./book-basics.png", "./book-art-095.svg", "./encyclopedia-v2.2.html",
+  "./book-basics.png", "./book-art-095.svg",
   ...Array.from({length:6}, (_, i) => "./shelf-" + (i+1) + ".webp"),
-  ...[1,2,3,4,5,6,8].map(i => "./cauldron-art-00" + i + ".json?v=0973")
+  ...[1,2,3,4,5,6,8].map(i => "./cauldron-art-00" + i + ".json?v=0973"),
+  "./encyclopedia-v2.2.html"
 ];
 
 const scope = new URL(self.registration.scope);
@@ -73,6 +74,32 @@ const files = new Map(GAME_FILES.map(path => {
   const url = new URL(path, scope);
   return [url.pathname, url.href];
 }));
+
+const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
+// Releases 107–109 have identical assets apart from the menu.
+// Keep the active cache intact while installing the new menu under its own key.
+const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+let selected;
+function gameCache() {
+  if (!selected) selected = (async () => {
+    const keys = await caches.keys();
+    const active = self.registration.active;
+    let best = CACHE_NAME, score = -1;
+    for (const key of compatible) {
+      if (!keys.includes(key)) continue;
+      const cache = await caches.open(key);
+      const size = (await cache.keys()).length;
+      if (size > score) { score = size; best = key; }
+    }
+    if (!active) {
+      for (const key of compatible) {
+        if (key !== best && keys.includes(key)) await caches.delete(key);
+      }
+    }
+    return {name:best, cache:await caches.open(best)};
+  })().catch(error => { selected = null; throw error; });
+  return selected;
+}
 
 async function report(state, count, detail) {
   const pages = await self.clients.matchAll({type:"window", includeUncontrolled:true});
@@ -112,20 +139,30 @@ async function download(cache, url) {
   }
 }
 
-let pending;
+let pending, bookFailure;
 function prepare(installing = false) {
   if (pending) return pending;
   pending = (async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const queue = await missing(cache);
-    let count = files.size - queue.length;
+    const {cache} = await gameCache();
+    const queue = (await missing(cache)).filter(url => url !== bookURL);
+    let bookSaved = !!(await cache.match(bookURL));
+    let count = files.size - queue.length - Number(!bookSaved);
     if (queue.length) {
       await report("loading", count);
       let failure;
       async function next() {
         while (queue.length) {
           try {
-            await download(cache, queue.shift());
+            const url = queue.shift();
+            try {
+              await download(cache, url);
+            } catch (error) {
+              if (error.name !== "QuotaExceededError" || !bookSaved || self.registration.active) throw error;
+              bookSaved = false;
+              await cache.delete(bookURL);
+              count--;
+              await download(cache, url);
+            }
             await report("loading", ++count);
           } catch (error) {
             if (error.name === "QuotaExceededError" || !self.navigator.onLine) {
@@ -137,9 +174,23 @@ function prepare(installing = false) {
       }
       await Promise.all([next(), next(), next()]);
       if (failure) throw failure;
-      if ((await missing(cache)).length) throw new Error("Incomplete game cache");
+      if ((await missing(cache)).some(url => url !== bookURL)) throw new Error("Incomplete game cache");
     }
-    if (!installing) await report("ready", count);
+    if (!bookSaved) {
+      if (bookFailure) {
+        if (!installing) await report("partial", count, bookFailure);
+        return;
+      }
+      await report("loading", count);
+      try {
+        await download(cache, bookURL);
+      } catch (error) {
+        bookFailure = error.name === "QuotaExceededError" ? "quota" : "book";
+        if (!installing) await report("partial", count, bookFailure);
+        return;
+      }
+    }
+    if (!installing) await report("ready", files.size);
   })().catch(async error => {
     await report("failed", 0, error.name === "QuotaExceededError" ? "quota" : error.file);
     throw error;
@@ -153,16 +204,19 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
+    const {name, cache} = await gameCache();
     await self.clients.claim();
-    await prepare();
     const keys = await caches.keys();
     await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) &&
-      key !== CACHE_NAME).map(key => caches.delete(key)));
+      key !== name).map(key => caches.delete(key)));
+    await cache.delete(new URL("./index.html", scope).href);
+    await prepare().catch(console.warn);
   })());
 });
 
 self.addEventListener("message", event => {
-  if (event.data === "check-offline") event.waitUntil(prepare().catch(console.warn));
+  if (event.data === "retry-offline") bookFailure = null;
+  if (event.data === "retry-offline" || event.data === "check-offline") event.waitUntil(prepare().catch(console.warn));
 });
 
 self.addEventListener("fetch", event => {
@@ -175,8 +229,9 @@ self.addEventListener("fetch", event => {
   if (!key) return;
   event.respondWith((async () => {
     try {
-      const cache = await caches.open(CACHE_NAME);
+      const {cache} = await gameCache();
       let response = await cache.match(key);
+      if (!response && key === bookURL && bookFailure) return fetch(request);
       if (!response) {
         await download(cache, key);
         response = await cache.match(key);

@@ -56,7 +56,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.108 · Алхімія
+        Ignarion Magic Academy · Prototype 0.9.109 · Алхімія
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -206,7 +206,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.108";
+  const version = "mystic-academy-v0.9.109";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;
@@ -226,6 +226,9 @@
     if (data?.type !== "offline-pack" || data.version !== version) return;
     ready = data.state === "ready" && source === sw.controller;
     if (ready) displayReady();
+    else if (data.state === "partial") {
+      show(data.detail === "quota" ? "Офлайн без енциклопедії · Для книги бракує місця" : "Офлайн без енциклопедії · Підключись, щоб додати книгу", true);
+    }
     else if (data.state === "failed") failed(data.detail);
     else show("Підготовка до гри офлайн · " + data.count + " / " + data.total);
   });
@@ -246,8 +249,12 @@
       if (!sw.controller) failed();
     }
   }
-  retry.onclick = () => { show("Підготовка до гри офлайн…"); connect(); };
-  window.addEventListener("online", connect);
+  function retryFiles() {
+    sw.controller?.postMessage("retry-offline");
+    connect();
+  }
+  retry.onclick = () => { show("Підготовка до гри офлайн…"); retryFiles(); };
+  window.addEventListener("online", retryFiles);
   window.addEventListener("offline", () => { if (ready) displayReady(); });
   window.addEventListener("pageshow", check);
   document.addEventListener("visibilitychange", () => {
