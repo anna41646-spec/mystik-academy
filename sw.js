@@ -2,12 +2,10 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.106";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.107";
 
 const GAME_FILES = [
-  "./",
   "./index.html",
-  "./lab/index.html",
   "./lab/index.html?v=09106",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=0993",
@@ -63,140 +61,109 @@ const GAME_FILES = [
   "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",
-  "./library-furniture-v0924.png"
+  "./library-furniture-v0924.png",
+  "./potions-room.png", "./potions-furniture.png", "./campus.svg",
+  "./book-basics.png", "./book-art-095.svg", "./encyclopedia-v2.2.html",
+  ...Array.from({length:6}, (_, i) => "./shelf-" + (i+1) + ".webp"),
+  ...[1,2,3,4,5,6,8].map(i => "./cauldron-art-00" + i + ".json?v=0973")
 ];
 
+const scope = new URL(self.registration.scope);
+const files = new Map(GAME_FILES.map(path => {
+  const url = new URL(path, scope);
+  return [url.pathname, url.href];
+}));
+
+async function report(state, count) {
+  const pages = await self.clients.matchAll({type:"window", includeUncontrolled:true});
+  for (const page of pages) {
+    if (page.url.startsWith(scope.href)) {
+      page.postMessage({type:"offline-pack", version:CACHE_NAME, state, count, total:files.size});
+    }
+  }
+}
+
+async function missing(cache) {
+  const saved = new Set((await cache.keys()).map(key => key.url));
+  return [...files.values()].filter(url => !saved.has(url));
+}
+
+async function download(cache, url) {
+  const response = await fetch(url, {cache:"reload"});
+  if (response.status !== 200 || response.redirected ||
+      (!new URL(url).pathname.endsWith(".html") && /text\/html/i.test(response.headers.get("content-type")))) {
+    throw new Error("Missing game file: " + url);
+  }
+  await cache.put(url, response);
+}
+
+let pending;
+function prepare(installing = false) {
+  if (pending) return pending;
+  pending = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const queue = await missing(cache);
+    let count = files.size - queue.length;
+    if (queue.length) {
+      await report("loading", count);
+      let failure;
+      async function next() {
+        while (queue.length && !failure) {
+          try {
+            await download(cache, queue.shift());
+            await report("loading", ++count);
+          } catch (error) { failure = error; }
+        }
+      }
+      await Promise.all([next(), next(), next()]);
+      if (failure) throw failure;
+      if ((await missing(cache)).length) throw new Error("Incomplete game cache");
+    }
+    if (!installing) await report("ready", count);
+  })().catch(async error => {
+    await report("failed");
+    throw error;
+  }).finally(() => { pending = null; });
+  return pending;
+}
+
 self.addEventListener("install", event => {
-
-  event.waitUntil(
-
-    caches.open(CACHE_NAME)
-      .then(cache => {
-
-        return cache.addAll(GAME_FILES.map(path => new Request(path, {cache: "reload"})))
-          .then(() => Promise.allSettled(["./potions-room.png","./potions-furniture.png"].map(path => cache.add(new Request(path,{cache:"reload"})))));
-
-      })
-      .then(() => self.skipWaiting())
-
-  );
-
+  event.waitUntil(prepare(true).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    await prepare();
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) &&
+      key !== CACHE_NAME).map(key => caches.delete(key)));
+  })());
+});
 
-  event.waitUntil(
-
-    caches.keys()
-      .then(keys => {
-
-        return Promise.all(
-
-          keys
-            .filter(key =>
-
-              key.startsWith(CACHE_PREFIX) &&
-              key !== CACHE_NAME
-
-            )
-            .map(key => caches.delete(key))
-
-        );
-
-      })
-      .then(() => self.clients.claim())
-
-  );
-
+self.addEventListener("message", event => {
+  if (event.data === "check-offline") event.waitUntil(prepare().catch(console.warn));
 });
 
 self.addEventListener("fetch", event => {
-
   const request = event.request;
+  if (!["GET", "HEAD"].includes(request.method)) return;
   const url = new URL(request.url);
-
-  if (request.method !== "GET") return;
-
-  if (url.origin !== self.location.origin) return;
-
-  if (!url.href.startsWith(
-    self.registration.scope
-  )) return;
-
-  event.respondWith(
-
-    (async () => {
-      if (/cauldron-art-0[0-9]+\.json$/.test(url.pathname) || /shelf-[1-6]\.webp$/.test(url.pathname) || ["live-library-hd.png", "hero-idle-v0923.png", "hero-walk-v0923.png"].includes(url.pathname.split("/").pop())) {
-        const cached = await (await caches.open(CACHE_NAME)).match(request);
-        if (cached) return cached;
+  if (url.origin !== scope.origin) return;
+  const path = url.pathname === scope.pathname ? scope.pathname + "index.html" : url.pathname;
+  const key = files.get(path);
+  if (!key) return;
+  event.respondWith((async () => {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      let response = await cache.match(key);
+      if (!response) {
+        await download(cache, key);
+        response = await cache.match(key);
       }
-      return fetch(request, {cache: "no-cache"});
-    })()
-
-      .then(async response => {
-
-        if (response.ok) {
-
-          const cache = await caches.open(
-            CACHE_NAME
-          );
-
-          try {
-
-            await cache.put(
-              request,
-              response.clone()
-            );
-
-          } catch (error) {
-
-            console.warn(
-              "Cache update failed:",
-              error
-            );
-
-          }
-
-        }
-
-        return response;
-
-      })
-
-      .catch(async () => {
-
-        const cache = await caches.open(
-          CACHE_NAME
-        );
-
-        const cached = await cache.match(request);
-
-        if (cached) return cached;
-
-        if (request.mode === "navigate") {
-
-          const fallback = await cache.match(
-            "./index.html"
-          );
-
-          if (fallback) return fallback;
-
-        }
-
-        return new Response(
-          "Ресурс недоступний без інтернету.",
-          {
-            status: 503,
-            headers: {
-              "Content-Type":
-                "text/plain; charset=utf-8"
-            }
-          }
-        );
-
-      })
-
-  );
-
+      if (response) return request.method === "HEAD"
+        ? new Response(null, {headers:response.headers}) : response;
+    } catch (error) { console.warn(error); }
+    return fetch(request);
+  })());
 });
-

@@ -17,6 +17,11 @@
 
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css?v=082">
+  <style>
+    #offline-status {display:block;color:#cbe3cb;font-size:14px;line-height:1.45;margin-top:4px}
+    #offline-retry {min-height:32px;font-size:14px;padding:4px 14px;margin-top:5px}
+    #offline-retry[hidden] {display:none}
+  </style>
 </head>
 
 <body>
@@ -51,7 +56,9 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.106 · Алхімія
+        Ignarion Magic Academy · Prototype 0.9.107 · Алхімія
+        <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
+        <button id="offline-retry" hidden>Повторити</button>
       </p>
 
     </section>
@@ -191,20 +198,61 @@
 
 
 <script>
-  if ('serviceWorker' in navigator) {
-    let reloading = false;
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloading) { reloading = true; location.reload(); }
-    });
-    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(reg => {
-      const check = () => reg.update().catch(()=>{});
-      check();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-      window.addEventListener('pageshow', check);
-    }).catch(console.warn);
+(() => {
+  const status = document.getElementById("offline-status");
+  const retry = document.getElementById("offline-retry");
+  const sw = navigator.serviceWorker;
+  if (!sw) {
+    status.textContent = "Офлайн-режим недоступний у цьому браузері";
+    return;
   }
+  const version = "mystic-academy-v0.9.107";
+  let ready = false;
+  function show(message, failed = false) {
+    status.textContent = message;
+    retry.hidden = !failed;
+  }
+  function failed() {
+    if (!ready) show("Для офлайн-гри перевір з’єднання й вільне місце", true);
+  }
+  function displayReady() {
+    show(navigator.onLine ? "Готово до гри офлайн" : "Офлайн · Можна грати");
+  }
+  sw.addEventListener("message", ({data, source}) => {
+    if (data?.type !== "offline-pack" || data.version !== version) return;
+    ready = data.state === "ready" && source === sw.controller;
+    if (ready) displayReady();
+    else if (data.state === "failed") failed();
+    else show("Підготовка до гри офлайн · " + data.count + " / " + data.total);
+  });
+  const check = () => sw.controller?.postMessage("check-offline");
+  const original = sw.controller;
+  sw.addEventListener("controllerchange", () => {
+    if (original && document.getElementById("main-menu").classList.contains("active")) {
+      location.reload();
+    } else check();
+  });
+  async function connect() {
+    check();
+    try {
+      const reg = await sw.register("./sw.js", {updateViaCache:"none"});
+      if (!reg.installing) await reg.update();
+      check();
+    } catch (error) {
+      if (!sw.controller) failed();
+    }
+  }
+  retry.onclick = () => { show("Підготовка до гри офлайн…"); connect(); };
+  window.addEventListener("online", connect);
+  window.addEventListener("offline", () => { if (ready) displayReady(); });
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) connect();
+  });
+  connect();
+})();
 </script>
+
 
 </body>
 </html>
