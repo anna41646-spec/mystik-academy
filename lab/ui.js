@@ -57,12 +57,13 @@ function home(){
  html('<h2>'+([5,10].includes(current)?'Урочистий іспит ради':'Іспити')+'</h2>')
  btn(db.passed[current]?'Теорія · складено ✓':'Теорія · після п’яти зіль',()=>quiz(current),'',root,!A.eligible(db,current))
  tile(set[5],stack())
- html('<p class="meta">Усі формули вигадані для гри. Матеріали для навчання надає академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
+ html('<p class="meta">Усі формули вигадані для гри. Перший набір для кожного рецепта, рідкісні складники та тренування оплачує академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
 }
 function library(){page(link?.recipeBook?'Книга рецептів':'Бібліотека',link?.recipeBook?null:home);html('<h1>Записки Елари Вейл</h1>');for(const [i,title] of levels.entries()){html('<h3>'+title+'</h3>');const grid=stack();recipes.filter(r=>r.level===i+1&&!r.exam).forEach(r=>tile(r,grid))}}
 function registry(){
  page('Довідник');html('<h1>Компоненти · 43</h1>')
- for(const a of Object.values(ingredients))html('<details><summary>'+a.name+' · '+a.category+'</summary><p>'+a.property+'. '+a.source+' · '+a.price+' аур. '+(a.sold?'':'(оцінка)')+'</p>'+a.methods.map(m=>tools[m]||'Цілий компонент').join(' · ')+'<p>'+a.uses.map(id=>recipe(id).name).join(', ')+'</p></details>')
+ for(const a of Object.values(ingredients)){html('<details><summary>'+a.name+' · '+a.category+'</summary><p>'+a.property+'. '+a.source+' · '+a.price+' аур. '+(a.sold?'':'(оцінка)')+'</p>'+a.methods.map(m=>tools[m]||'Цілий компонент').join(' · ')+'<p>'+a.uses.map(id=>recipe(id).name).join(', ')+'</p></details>')
+ const img=specimen({...a,methods:['whole']});img.style.cssText+=';width:48px;height:44px;object-fit:contain;vertical-align:middle';root.lastElementChild.querySelector('summary').prepend(img)}
 }
 function journal(){
  page('Журнал');html('<h1>Залікова книжка</h1>')
@@ -79,9 +80,9 @@ function guide(r,s){
    if(!s.delta)return 'Вари при '+target+(s.duration?' ще '+s.duration+' с':'')+'.'
    return (s.delta>0?'Підвищ':'Знизь')+' температуру до '+target+(s.duration?' і підтримуй її '+s.duration+' с':'')+'.'
  }
- if(s.op==='add'&&s.count>1)return 'Додай «'+r.parts[s.j].name+'» · '+s.count+' '+(s.unit==='кр.'?(s.count===5?'крапель':'краплі'):s.unit)+'. Один дотик — одна порція.'
+ if(s.op==='add'&&s.count>1)return 'Додай «'+r.parts[s.j].name+'» · '+s.count+' '+(s.unit==='кр.'?(s.count===5?'крапель':'краплі'):s.unit)+'.'
  
- return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи пальцем униз по дошці. Кількість зрізів — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Набери есенцію. Додай '+n+' кр.',press:'Проведи пальцем униз '+n+' разів.',sift:'Веди сито з боку в бік. Усього '+n+' рухів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:s.range?.join('–')+' °C'+(s.duration?' · утримуй '+s.duration+' с':''),stir:(s.dir===1?'↻ ':'↺ ')+s.turns+' об. '+A.direction(s)+(s.speed?' · '+s.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
+ return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи пальцем униз по дошці. Кількість зрізів — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Торкнися флакона, потім піпетки. Додай '+n+' кр.',press:'Проведи пальцем униз '+n+' разів.',sift:'Веди сито з боку в бік. Усього '+n+' рухів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:s.range?.join('–')+' °C'+(s.duration?' · утримуй '+s.duration+' с':''),stir:(s.dir===1?'↻ ':'↺ ')+s.turns+' об. '+A.direction(s)+(s.speed?' · '+s.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
 }
 function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2),link?.recipeBook?library:home)
@@ -103,7 +104,16 @@ function activate(next){
  current=recipe(next.id).level
  save();station()
 }
-function begin(r,practice){activate(A.start(r,practice))}
+function begin(r,practice){
+ const run=A.start(r,practice)
+ if(!practice&&link?.stock){
+   db.issued??={}
+   run.supplies={}
+   for(const p of r.parts)if(!db.issued[r.id]||!materials.get(p.id).sold)run.supplies[p.id]=true
+   db.issued[r.id]=true
+ }
+ activate(run)
+}
 function station(){
  const run=db.run,base=recipe(run.id)
  const r=run.sequence===3?base:run.sequence===2?{...base,steps:base.previousSteps}:base.legacy
@@ -115,6 +125,14 @@ function station(){
  }else showStation(r,run,s)
 }
 function showStation(r,run,s){
+ if(brewingOps.includes(s.op)){
+   stop();window.scrollTo(0,0)
+   stop=hearth(r,run,s,()=>{run.index++;save();station()},()=>{
+     run.index=r.steps.length;for(const k in run.loss)run.loss[k]=1
+     run.mistakes.push('Час вичерпано');result(r,run)
+   },save,guide,home,()=>{db.run=null;save();home()})
+   return
+ }
  page(run.practice?'Тренування':'Крок '+(run.index+1)+' / '+r.steps.length,home)
  html('<progress max="'+r.steps.length+'" value="'+run.index+'"></progress><h2>'+tools[s.op]+' · '+(s.j!=null&&s.op!=='add'?r.parts[s.j].name:r.name)+'</h2><div class="bench"><canvas id="surface"></canvas><div><div id="readout"></div><div id="instructions"></div><div id="controls"></div><div id="note"></div></div></div>')
  const info=document.getElementById('instructions')
@@ -122,15 +140,22 @@ function showStation(r,run,s){
  if(r.exam&&!run.practice&&r.level>=5&&['add','stir','heat','pour'].includes(s.op))info.textContent='Дій за рецептом іспиту.'
  else show()
  html('<p class="meta">Додано · '+(run.spent.map(id=>r.parts.find(p=>p.id===id).name).join(' → ')||'—')+'</p>')
- btn('Завершити спробу',e=>{e.currentTarget.remove();btn('Відмовитися від цієї суміші',()=>{db.run=null;save();home()})})
- stop=workshop(r,s,run,()=>{delete run.portions;run.index++;save();station()},()=>{run.index=r.steps.length;for(const k in run.loss)run.loss[k]=1;run.mistakes.push('Час вичерпано');result(r,run)},save)
+ const extra=document.createElement('details')
+ extra.innerHTML='<summary>Меню спроби</summary>';root.append(extra)
+ btn('Відмовитися від суміші',()=>{if(confirm('Завершити цю спробу?')){db.run=null;save();home()}},'',extra)
+ stop=workshop(r,s,run,()=>{delete run.portions;delete run.dosing;delete run.volume;run.index++;save();station()},()=>{run.index=r.steps.length;for(const k in run.loss)run.loss[k]=1;run.mistakes.push('Час вичерпано');result(r,run)},save)
 }
 function result(r,run){
  const {first,passed,score,rows}=A.complete(db,r,run);save();page('Підсумок')
- html('<h1>'+r.name+' · '+score+'%</h1><div class="paper">'+rows.map(x=>'<p>'+x.name+' · '+x.earned.toFixed(1)+' / '+x.max.toFixed(1)+'</p>').join('')+'<hr>'+(run.mistakes.join('<br>')||'Усі дії точні.')+'</div><p>'+(run.practice?'Вільне тренування':passed?'Зараховано':'Спробуй ще раз')+'</p>')
+ html('<div style="text-align:center">'+icon({...r,flask:run.bottle?.flask||r.flask})+'</div><h1>'+r.name+' · '+score+'%</h1><div class="paper">'+rows.map(x=>'<p>'+x.name+' · '+x.earned.toFixed(1)+' / '+x.max.toFixed(1)+'</p>').join('')+'<hr>'+(run.mistakes.join('<br>')||'Усі дії точні.')+'</div><p>'+(run.practice?'Вільне тренування':passed?'Зараховано':'Спробуй ще раз')+'</p>')
  if(link&&!run.practice&&run.remaining!==0)html('<p>У сумці · 1 флакон</p>')
  if(first)html('<p>+'+r.xp+' XP · +'+r.coins+' аур. · +'+r.points+' б. факультету</p>')
  if(first&&r.exam){html('<div class="paper"><h2>'+db.certificates[r.level].title+'</h2>' +([5,10].includes(r.level)?'Рада академії вручає почесний сертифікат під дзвін кришталевих дзвонів.':'Сертифікат додано в журнал.')+'</div>');current=Math.min(10,r.level+1)}
+ const next=recipes[recipes.indexOf(recipe(r.id))+1]
+ if(passed&&next&&A.open(db,next))btn('Наступний урок',()=>detail(next),'primary')
+ btn('Повторити рецепт',()=>detail(recipe(r.id)))
+ btn('Книга рецептів',library)
+ if(link)btn(link.backLabel,()=>link.close())
  btn('До практикуму',home,'primary')
 }
 function quiz(l){
@@ -161,6 +186,11 @@ function studio(){
  let selected=r.parts[s.j]?.id
  const tryTool=()=>{
  page(title,studio)
+ if(brewingOps.includes(op)){
+   const run=A.start(r,true);run.index=r.steps.indexOf(s);run.temperature=op==='stir'?65:20
+   stop=hearth(r,run,s,()=>{page(title,studio);html('<h2>Вправу виконано</h2>');btn('Повторити',tryTool,'primary');btn('До майстерні',studio)},()=>{},()=>{},guide,studio,null,true)
+   return
+ }
  html('<h2>'+title+'</h2><div class="bench"><canvas id="surface"></canvas><div><div id="readout"></div>'+guide(r,s)+'<div id="controls"></div><div id="note"></div></div></div>')
  let practiceRecipe=r
  if(['cut','grind','sift'].includes(op)){
@@ -184,10 +214,10 @@ function studio(){
  sift:'Веди сито від одного краю до іншого, не відриваючи пальця.',
  filter:'Затисни кнопку під склянкою. Можна зробити паузу й продовжити з того самого місця.',
  distil:'Поки тримаєш кнопку, конденсат збирається у правій колбі.',
- add:'Торкнися назви потрібного компонента під казаном. Для цієї вправи обери кришталеву росу.',
+ add:'Перетягни компонент у казан. Для цієї вправи обери кришталеву росу.',
  heat:'Пересунь повзунок до середини потрібного діапазону. Рідина нагрівається поступово.',
  stir:'Почни біля краю рідини й веди пальцем по колу. Напрямок має значення.',
- pour:'Відпусти кнопку на позначці 50 мл. Закрий флакон корком і наклей етикетку.'
+ pour:'Торкнися колби й утримуй до 50 мл. Перетягни корок та етикетку.'
  }[op]
  html('<aside class="advice"><small class="eyebrow">Порада майстра</small><p>'+tip+'</p></aside>')
  const run=A.start(r,true);delete run.temperature;stop=workshop(practiceRecipe,s,run,()=>{page(title,studio);html('<h2>Вправу виконано</h2><p>'+(run.mistakes.join(', ')||'Точно за завданням.')+'</p>');btn('Повторити',tryTool,'primary');btn(desk?'До столу':'До майстерні',studio)},()=>{})

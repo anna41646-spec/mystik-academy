@@ -229,7 +229,7 @@
       draw("004-ladle", -55, -365, 110, 400);
       g.restore();
     }
-    // Blend both drifting plumes before applying the 30% opacity limit.
+    // Blend drifting plumes before compositing once.
     const mist = document.createElement("canvas");
     mist.width = 400;
     mist.height = 272;
@@ -261,11 +261,12 @@
         210 + 45 * rolling,
         0.35 + 0.58 * rolling,
       );
+      if (hot>.42) plume(mistTime*.63+11, 42-drift, 50, 180, 214, (hot-.42)*1.3);
       vapor.globalCompositeOperation = "source-atop";
       vapor.globalAlpha = 0.24 + 0.12 * rolling;
       vapor.fillStyle = "#fff8e7";
       vapor.fillRect(0, 0, 400, 272);
-      g.globalAlpha = 0.3 * Math.min(1, Math.sqrt(hot * 3.25));
+      g.globalAlpha = (.54 + .25 * rolling) * Math.min(1, Math.sqrt(hot * 3.25));
       g.drawImage(mist, 227, 0, 800, 544);
       g.globalAlpha = 1;
     }
@@ -299,11 +300,11 @@
       if (frames && rolling && !reduced.matches) {
         g.save();
         g.globalCompositeOperation = "screen";
-        for (let j=0;j<3;j++) {
+        for (let j=0;j<5;j++) {
           const u = (boilTime/1950+j*.37)%1;
           const a = j*2.094 + spin*.45 + t*.00014;
           const size = 125 + 55*rolling;
-          g.globalAlpha = .67*clamp(3*rolling-j)*Math.sin(Math.PI*u);
+          g.globalAlpha = .67*clamp(5*rolling-j)*Math.sin(Math.PI*u);
           g.drawImage(frames[Math.floor(16*u)],627+170*Math.cos(a)-size*.5,
             504+96*Math.sin(a)-size*.71,size,size);
         }
@@ -316,7 +317,7 @@
         const u = (boilTime / b.period + i * 0.618) % 1,
           burst = clamp((u - 0.8) / 0.2),
           r =
-            b.sz * (1 + 0.27 * rolling) * (0.36 + 0.86 * u) * (1 + burst * 0.8);
+            b.sz * (1.14 + 0.64 * rolling) * (0.36 + 0.86 * u) * (1 + burst * 0.8);
         const x =
             627 + 320 * b.r * Math.cos(b.a + spin * (0.76 - 0.32*b.r)) + 5 * Math.sin(5 * u),
           y = 504 + 210 * b.r * Math.sin(b.a + spin * (0.76 - 0.32*b.r)) - 7 * u;
@@ -356,20 +357,20 @@
       last = now;
       if ((s.paused && t > 0) || document.hidden) return;
       t += dt * 1000;
-      flame = s.done ? Math.max(0, flame - dt / 1.45) : 1;
+      flame = s.done ? Math.max(0, flame - dt / 1.85) : 1;
       const h = clamp((s.temp - 20) / 100),
-        hot = clamp((s.temp - 42) / 74),
+        hot = clamp((s.temp - 35) / 72),
         time = t * 0.001;
-      const rolling = clamp((s.temp - 82) / 30);
+      const rolling = clamp((s.temp - 72) / 38);
       boilTime += dt * 1000 * (1 + rolling * 1.15);
       mistTime += dt * (9.4 + rolling * 2.7);
       if (s.done && !wasDone) finish = t;
       wasDone = s.done;
       speed += (drag - speed) * (1 - Math.exp(-dt * 5));
-      drag *= Math.exp(-dt * 7);
+      drag *= Math.exp(-dt * 3.4);
       spin += speed * dt;
       const swirl = clamp(Math.abs(speed) / 2.55);
-      opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * 14));
+      opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * (aim?14:4)));
       if (aim) {
         if (!tip || opacity < 0.02) tip = { ...aim };
         const prevX = tip.x,
@@ -398,9 +399,10 @@
       }
       g.setTransform(size / 1254, 0, 0, size / 1254, 0, 0);
       g.clearRect(0, 0, 1254, 1254);
-      if (h * flame > 0.005) {
-        g.globalAlpha = flame * clamp(h * 1.6);
-        layer("008", Math.floor(t / 82) % 16, 277, 813, 700, 397);
+      const fire = clamp(h*.8+clamp(((s.goal??s.temp)-20)/100)*.8)
+      if (fire * flame > 0.005) {
+        g.globalAlpha = flame * fire;
+        layer("008", Math.floor(t / 82) % 16, 277, 813 + (1-fire)*96, 700, 397 - (1-fire)*96);
         g.globalAlpha = 1;
       }
       draw("001-cauldron", 0, 0, 1254, 1254);
@@ -409,7 +411,7 @@
         g.save();
         g.globalCompositeOperation = "source-atop";
         g.globalAlpha =
-          flame * clamp(h * 1.6) * (0.42 + 0.04 * Math.sin(time * 13));
+          flame * fire * (0.42 + 0.04 * Math.sin(time * 13));
         g.translate(627, 1082);
         g.scale(1, 0.52);
         const firelight = g.createRadialGradient(0, 0, 0, 0, 0, 375);
@@ -422,7 +424,7 @@
       g.save();
       clip();
       water(h, swirl, time);
-      impacts = impacts.filter((p) => t - p.t < 1100);
+      impacts = impacts.filter((p) => t - p.t < Math.max(1300,p.life));
       if (
         dyes.at(-1)?.color !== s.color &&
         (!dyes.length ? color !== s.color : true)
@@ -479,12 +481,21 @@
           u = clamp(age / p.life);
         if (u < 1 && p.icon?.naturalWidth) {
           g.save();
-          g.translate(p.x + Math.sin(u * 3) * p.float, p.y + u * 14);
+          g.translate(p.x + Math.sin(u * 3 + spin) * p.float, p.y + u * 14 + Math.cos(spin)*u*9);
           g.rotate(p.angle + u * 0.44);
           g.globalAlpha = (1 - u) ** 1.4 * 0.88;
           const w = p.w * (1 - u * 0.36);
           g.drawImage(p.icon, -w / 2, -w * 0.46, w, w * 0.85);
           g.restore();
+        }
+        if (age < 1240 && p.tint) {
+          const v=age/1240;
+          g.save();g.globalAlpha=(1-v)*.58;
+          const cloud=g.createRadialGradient(p.x,p.y,0,p.x,p.y,32+140*v);
+          cloud.addColorStop(0,p.tint);cloud.addColorStop(1,p.tint+"00");
+          g.fillStyle=cloud;g.fillRect(p.x-180,p.y-180,360,360);
+          g.strokeStyle="#fff6cd";g.lineWidth=2;g.beginPath();
+          g.ellipse(p.x,p.y,p.size*v*.42,p.size*v*.27,0,0,tau);g.stroke();g.restore();
         }
         if (age < 960 && assets.splash) {
           const sheet = assets.splash,
@@ -507,7 +518,7 @@
       g.restore();
       spoon(false);
       draw("003-aligned-front", 0, 0, 1254, 1254);
-      if (hot > 0) steam(hot, rolling, time);
+      if (hot > 0) steam(hot*(.3+.7*flame), rolling*flame, time);
     }
     const ready = Promise.all(
       ["001", "002", "003", "004", "splash"].map(load),

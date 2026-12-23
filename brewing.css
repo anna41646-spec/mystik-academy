@@ -606,3 +606,6 @@ article button {
     }
   }
 }
+
+#pipette{position:absolute;height:calc(min(100cqw,100cqh)*.26);width:64px;object-fit:contain;top:calc(50% - min(100cqw,100cqh)*.46);left:calc(50% - 32px);touch-action:none;user-select:none;-webkit-touch-callout:none}
+.ghost.bead{width:9px;height:14px;border-radius:60% 55% 60% 60%;background:radial-gradient(at 25% 35%,#fffcea,#f7cc63,#c48f34)}

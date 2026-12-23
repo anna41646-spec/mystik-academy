@@ -49,7 +49,7 @@
     quality: 100,
     done: false,
   });
-  const styleURL = "./brewing.css?v=0984";
+  const styleURL = "./brewing.css?v=09110";
   function soundBank() {
     let ac,
       master,
@@ -203,7 +203,7 @@
     root.innerHTML = `<div id="intro" style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;color:#ffe0a6;font:19px Georgia,serif;background:radial-gradient(ellipse,#294238,#10221f)"><span role="status">Готуємо казан…</span><button style="background:#243c32;color:#ffe0a6;border:1px solid #97764e;border-radius:12px;padding:12px 20px;font:16px Georgia,serif">До кабінету</button></div><main style="display:none">
  <header><button id="leave" aria-label="До кабінету">‹</button><div><small>АЛХІМІЯ</small><h1></h1></div><button id="book">Рецепт</button></header>
  <div id="steps"></div><div id="tray"></div>
- <div id="stage"><canvas aria-label="Казан. Перемішуй пальцем по колу"></canvas><div id="loading">Готуємо казан…</div></div>
+ <div id="stage"><canvas aria-label="Казан. Перемішуй пальцем по колу"></canvas><img id="pipette" src="./lab/art/dropper.png" alt="Піпетка" draggable="false" hidden><div id="loading">Готуємо казан…</div></div>
  <section><div class="temp"><strong id="degrees"></strong><span id="target"></span></div>
  <input id="heat" type="range" min="0" max="100" step="1" value="${s.heat}" aria-label="Нагрівання">
  <div class="marks"><span>20°</span><span>45°</span><span>70°</span><span>95°</span><span>120°</span></div></section>
@@ -252,7 +252,7 @@
     const art = window.mountIgnarionCauldron(canvas, () => ({
       paused: frozen(),
       color: r.colors[s.done ? 4 : s.step],
-      temp: s.temp,
+      temp: s.temp, goal: s.heat+20,
       done: s.done,
       warn: () => tell("Пару чи вогонь не завантажено"),
     }));
@@ -478,6 +478,7 @@
         temp = Math.round(s.temp),
         mix = mid() || (s.step === 3 && !s.done && !cooling());
       const needed = !mid() && !rest() && r.items[s.step];
+      q("#pipette").hidden = needed!=="essence" || !count("essence") || !ready || paused;
       const missing = needed && !count(needed) ? needed : null;
       const vials = count("vial"),
         needsVial = s.done && !vials;
@@ -557,7 +558,7 @@
       } else if (needed) {
         const phase = magic() ? r.phases[s.step] : null;
         tip =
-          "Перетягни · " +
+          (needed==="essence"?"Натисни на піпетку · ":"Перетягни · ") +
           item(needed).name +
           (phase ? " · " + phase[2] + "–" + phase[3] + " с" : "");
       }
@@ -735,6 +736,28 @@
         end(v);
       };
     }
+    const pipette=q("#pipette");
+    pipette.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0 || frozen() || busy || drag || pipette.hidden)return;
+      e.preventDefault();
+      const stamp=epoch,drop=document.createElement("i");
+      drop.className="ghost bead";
+      const rect=canvas.getBoundingClientRect();
+      drop.style.left=rect.left+rect.width*.5+"px";
+      drop.style.top=rect.top+rect.height*.402+"px";
+      root.append(drop);
+      busy=true;
+      pipette.animate([{scale:"1"},{scale:".93 .89"},{scale:"1"}],{duration:420});
+      drop.animate([{transform:"translate(-50%,-"+rect.height*.10+"px) scale(0)"},{offset:.48,transform:"translate(-50%,-"+rect.height*.09+"px)"},{transform:"translate(-50%,0)"}],{duration:650,easing:"ease-in"}).finished.then(()=>{
+        drop.remove();
+        if(stamp!==epoch)return;
+        busy=false;
+        if(frozen()||r.items[s.step]!=="essence"||!use("essence"))return;
+        s.step++;until=0;wrong=0;
+        art.drop({x:627,y:504},{life:450,float:0,w:40,angle:0,size:204,tint:"#efc96a"});
+        audio.drop();save();render();
+      });
+    };
     function readyPotion() {
       s.done = true;
       q("#steps").classList.add("finished");
@@ -976,11 +999,11 @@
       s.elapsed += dt;
       s.temp += (20 + s.heat - s.temp) * (1 - Math.exp(-dt / 1800));
 
-      // Only a sustained overshoot with ingredients in the advanced brew counts.
-      if (magic() && s.step && !cooling() && !s.overheated) {
-        const tooHot = Math.round(s.temp) > 105;
+      // Penalize a sustained overshoot once per batch in both recipes.
+      if (!s.done && !cooling() && !s.overheated) {
+        const tooHot = Math.round(s.temp) > range()[1]+5;
         s.hotMs = tooHot ? (s.hotMs || 0) + dt : 0;
-        if (s.hotMs >= 3000) {
+        if (s.hotMs >= (s.temp>105?700:2400)) {
           s.overheated = true;
           s.quality = Math.max(0, s.quality - 5);
           tell("Перегрів · якість −5");

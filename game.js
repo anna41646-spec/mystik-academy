@@ -582,6 +582,20 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   frame.academy={
     backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,
     balance:()=>aurinBalance(),
+    stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
+    purchase(id){
+      const a=Object.values(Course.ingredients).find(a=>a.id===id)
+      if(!active()||!a?.sold||!spendAurins(a.price))return false
+      let item=hero.inventory.find(e=>e.id===id)
+      if(item)item.quantity++
+      else hero.inventory.push({id,quantity:1})
+      if(!saveGame()){
+        if(item)item.quantity--;else hero.inventory.pop()
+        if(!unlimitedAurins())hero.coins+=a.price
+        return false
+      }
+      updateHeader();return true
+    },
     read:()=>hero.alchemy?structuredClone(hero.alchemy):null,
     write(next){
       if(!active() || pourId)return false;
@@ -589,6 +603,13 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       if(copy.version!==1 || copy.revision!==(prev?.revision??0))return false;
       const xp=copy.xp-(prev?.xp??0), coins=copy.coins-(prev?.coins??0);
       if(![xp,coins].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+      if(copy.run?.consume){
+        const id=copy.run.consume
+        const idx=hero.inventory.findIndex(e=>e.id===id&&e.quantity>0)
+        if(idx<0)return false
+        if(!--hero.inventory[idx].quantity)hero.inventory.splice(idx,1)
+        delete copy.run.consume
+      }
       for(const [key,n] of Object.entries(copy.bag)){
         const delta=n-(prev?.bag?.[key]??0);
         if(delta<=0)continue;
@@ -606,10 +627,11 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return saved?copy.revision:false;
     }
   };
-  frame.src="./lab/index.html?v=09106";
+  frame.src="./lab/index.html?v=09110";
   document.body.append(frame);
   return frame;
 }
+for(const a of Object.values(Course.ingredients))GAME_DATA.items[a.id]??={name:a.name,category:"ingredient"}
 for(const recipe of Course.recipes){
   GAME_DATA.items[recipe.id]??={name:recipe.name,category:"potion",sellable:false,description:recipe.effect};
 }
@@ -778,12 +800,17 @@ function renderInventory() {
 
     if (!item) return;
 
-    addText(
+    const inventoryLabel=addText(
       content,
       `${item.name} × ${entry.quantity}${Number.isFinite(entry.quality) ? " · Якість: "+entry.quality+"%" : ""}`,
       "h3"
     );
 
+    if(materials.has(entry.id)){
+      const img=specimen({...materials.get(entry.id),methods:["whole"]})
+      img.style.cssText+=";width:59px;height:53px;object-fit:contain;vertical-align:middle;margin-right:10px"
+      inventoryLabel.prepend(img)
+    }
     if(item.category==="potion" && item.description) addText(content,item.description);
     if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
       const stat=entry.id==='magic_energy_potion'?'magic':'health',statName=stat==='magic'?'магії':'здоров’я';
