@@ -372,12 +372,11 @@
       const swirl = clamp(Math.abs(speed) / 2.55);
       opacity += ((aim ? 1 : 0) - opacity) * (1 - Math.exp(-dt * (aim?14:4)));
       if (aim) {
-        if (!tip || opacity < 0.02) tip = { ...aim };
+        if (!tip) tip = { ...aim };
         const prevX = tip.x,
           prevY = tip.y;
-        const a = 1 - Math.exp(-dt * 32);
-        tip.x += (aim.x - tip.x) * a;
-        tip.y += (aim.y - tip.y) * a;
+        tip.x = aim.x;
+        tip.y = aim.y;
         const dx = tip.x - prevX,
           dy = (tip.y - prevY) / 0.66;
         if (t - lastWake > 83 && Math.hypot(dx, dy) > 1.5) {
@@ -550,6 +549,11 @@
         impacts.push({ ...p, ...info, t });
       },
       move(p, d = 0) {
+        if (!aim) {
+          tip = { ...p };
+          opacity = 1;
+          tilt = -0.47 - 0.00056 * (p.x - 627) + 0.00034 * (p.y - 504);
+        }
         aim = p;
         drag = Math.max(-5, Math.min(5, d));
       },

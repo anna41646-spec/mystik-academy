@@ -89,7 +89,6 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  function checkpoint(){run.temperature=level;run.setpoint=goal;run.tint=color;save();delete run.consume}
  function cancel(){
    if(hand?.ghost)hand.ghost.remove()
-   if(hand?.type==='stir'&&m)m.net=m.input??m.arc
    hand=null;pot.end();$('pot')?.classList.remove('over')
    stage.querySelectorAll('.lifting').forEach(e=>e.classList.remove('lifting'))
  }
@@ -174,6 +173,11 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  }
  function setup(){
    m=run.phase??={served:run.portions||0,full:7,x:627,y:504,arc:0,spinTime:0,hold:0,hot:0}
+   // Credit already traced arcs from 0.9.111 without replaying the old motion.
+   if(s.op==='stir'&&m.input!=null){
+     m.arc=clamp(m.input,0,tau*s.turns)
+     delete m.input;delete m.net;delete m.angle;delete m.radius
+   }
    part=s.op==='add'?r.parts[s.j]:null
    qty=s.count||1;drops=s.unit==='кр.';spoons=s.unit==='ложки'
    locked=r.exam&&!run.practice&&r.level>=5
@@ -190,7 +194,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    $('coach').textContent=drops?'Натискай на грушу піпетки':spoons?'Перенеси ложку до компонента, а тоді над зіллям':part?'Перетягни компонент на поверхню зілля':s.op==='stir'?'Веди ложку плавно · близько 2 с на оберт':'Встанови нагрівання під казаном'
    $('feedback').textContent='';notice=0
    rack();paintTool()
-   if((part&&m.served>=qty)||(s.op==='stir'&&m.arc>=tau*s.turns-.025))ending=.5
+   if((part&&m.served>=qty)||(s.op==='stir'&&m.arc>=tau*s.turns-.06))ending=.5
  }
  setup()
  function adjust(n){
@@ -202,23 +206,25 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  stage.querySelector('#thermo button:last-child').onclick=()=>adjust(goal+1)
 
 
- function steer(p){
-   const x=(p.x-627)/341,y=(p.y-504)/221,rad=Math.hypot(x,y)
-   if(rad>1||rad<.25){hand.prev=null;pot.end();return}
-   const a=Math.atan2(y,x),prev=hand.prev
+ function stirRadius(p){return Math.hypot((p.x-627)/341,(p.y-504)/221)}
+ function steer(p,now){
+   const rad=stirRadius(p),scale=rad>.95?.95/rad:1
+   const tip={x:627+(p.x-627)*scale,y:504+(p.y-504)*scale}
+   const elapsed=Math.max(0,now-hand.moved)/1000
+   hand.moved=now
+   // Keep the spoon in contact through the centre and over the rim.
+   // Crossing the middle or moving far outside never earns a turn.
+   if(rad>1.38||rad<.19){hand.prev=null;pot.move(tip);return}
+   const a=Math.atan2((p.y-504)/221,(p.x-627)/341),prev=hand.prev
    hand.prev=a
-   if(prev==null){pot.move(p);return}
+   if(prev==null){pot.move(tip);return}
    const d=Math.atan2(Math.sin(a-prev),Math.cos(a-prev))
-   if(Math.abs(d)>1.25)return
-   m.radius=rad
+   if(Math.abs(d)>1.25){pot.move(tip);return}
+   pot.move(tip,d/Math.max(.008,elapsed))
    const change=d*s.dir
-   m.net=(m.net??m.arc)+change
-   m.input=clamp(m.net,0,tau*s.turns)
-   m.angle=a-(m.input-m.arc)*s.dir
-   if(m.input<=m.arc){m.arc=m.input;pot.move(p,d*15)}
-   if(hand.wrong>1.3&&m.net<0)m.net=0
+   m.arc=clamp(m.arc+change,0,tau*s.turns)
    hand.wrong=Math.max(0,hand.wrong-change)
-   m.spinTime+=Math.min(.24,clock-hand.moved);hand.moved=clock
+   m.spinTime+=Math.min(.24,elapsed)
    if(hand.wrong>1.3&&!hand.warned){
      fine('stir',r.penalties.reverse,'Зміни напрямок ложки');hand.warned=true
    }
@@ -229,24 +235,15 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    }
    if(change>.04&&hand.wrong===0)hand.warned=false
    if(clock>hand.sound){if(rad>.93)audio.play(1450,.1,.036,.83);audio.rush(630,.15,.13);hand.sound=clock+.14}
-   if(m.input>=tau*s.turns-.025){m.input=tau*s.turns;cancel();checkpoint()}
- }
- // Only play the angle traced by the player. A fast swipe cannot skip the spoon animation.
- function stir(dt){
-   const pending=(m.input??m.arc)-m.arc
-   if(pending<=0)return
-   const step=Math.min(pending,dt*tau/1.8)
-   m.arc+=step;m.angle+=step*s.dir
-   pot.move({x:627+341*m.radius*Math.cos(m.angle),y:504+221*m.radius*Math.sin(m.angle)},step*s.dir/dt*.8||0)
-   if(m.arc>=tau*s.turns-.025){
+   if(m.arc>=tau*s.turns-.06){
      const speed=s.turns/Math.max(.01,m.spinTime)
      if(s.speed&&(speed<s.speed[0]||speed>s.speed[1]))fine('stir',r.penalties.speed,'Темп ложки поза діапазоном')
      m.arc=tau*s.turns;complete()
-   }else if(!hand&&step===pending)pot.end()
+   }
  }
  function place(e){
    const p=pot.point(e)
-   if(hand.type==='stir'){steer(p);return}
+   if(hand.type==='stir'){steer(p,e.timeStamp);return}
    if(hand.type==='pipette'){
      if(Math.hypot(hand.cx-e.clientX,hand.cy-e.clientY)>7)hand.shift=true
      if(hand.shift){
@@ -263,7 +260,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    const item=e.target.closest('.sample:not(:disabled)'),picked=e.target.closest('.pipette,.scoop')
    const p=pot.point(e)
    let type
-   if(s.op==='stir'&&pot.inside(p)&&!(m.input>=tau*s.turns-.025))type='stir'
+   if(s.op==='stir'&&stirRadius(p)<=1.18)type='stir'
    else if(part){
      if(picked)type=drops?'pipette':'scoop'
      else if(item){
@@ -278,7 +275,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    }
    if(!type)return
    e.preventDefault();stage.setPointerCapture(e.pointerId)
-   hand={id:e.pointerId,type,item,start:p,cx:e.clientX,cy:e.clientY,x:m.x,y:m.y,moved:clock,wrong:0,sound:0}
+   hand={id:e.pointerId,type,item,start:p,cx:e.clientX,cy:e.clientY,x:m.x,y:m.y,moved:e.timeStamp,wrong:0,sound:0}
    if(type==='sample'||type==='scoop'){
      const ghost=hand.ghost=(type==='sample'?item.firstChild:tool).cloneNode(true)
      ghost.classList.add('carried');document.body.append(ghost)
@@ -287,11 +284,11 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    place(e)
  }
  stage.onpointermove=e=>{if(hand?.id===e.pointerId)place(e)}
- stage.onpointercancel=stage.onlostpointercapture=e=>{if(hand?.id===e.pointerId)cancel()}
+ stage.onpointercancel=stage.onlostpointercapture=e=>{if(hand?.id===e.pointerId){const stirring=hand.type==='stir';cancel();if(stirring)checkpoint()}}
  stage.onpointerup=e=>{
    if(hand?.id!==e.pointerId)return
    const {type,item,shift,ghost}=hand,p=pot.point(e)
-   if(type==='stir'){cancel();checkpoint();return}
+   if(type==='stir'){steer(p,e.timeStamp);if(hand){cancel();checkpoint()}return}
    if(type==='pipette'){
      cancel()
      if(shift){checkpoint();return}
@@ -403,7 +400,6 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
          run.index++;s=next;checkpoint();setup()
        }else{stop();finish();return}
      }
-   }else if(s.op==='stir'){stir(dt)
    }else if(s.op==='heat'){
      level+=(goal-level)*(1-Math.exp(-dt*1.52))
      const t=Math.round(level),ok=t>=lo&&t<=hi&&(!s.exact||goal===lo)
