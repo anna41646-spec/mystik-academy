@@ -56,7 +56,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.107 · Алхімія
+        Ignarion Magic Academy · Prototype 0.9.108 · Алхімія
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -206,14 +206,18 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.107";
+  const version = "mystic-academy-v0.9.108";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;
     retry.hidden = !failed;
   }
-  function failed() {
-    if (!ready) show("Для офлайн-гри перевір з’єднання й вільне місце", true);
+  function failed(detail) {
+    if (ready) return;
+    if (detail === "quota") show("Для офлайн-гри бракує вільного місця", true);
+    else if (!navigator.onLine) show("Підключись до інтернету, щоб завершити завантаження", true);
+    else if (detail) show("Не вдалося зберегти " + detail, true);
+    else show("Не вдалося підготувати гру офлайн", true);
   }
   function displayReady() {
     show(navigator.onLine ? "Готово до гри офлайн" : "Офлайн · Можна грати");
@@ -222,7 +226,7 @@
     if (data?.type !== "offline-pack" || data.version !== version) return;
     ready = data.state === "ready" && source === sw.controller;
     if (ready) displayReady();
-    else if (data.state === "failed") failed();
+    else if (data.state === "failed") failed(data.detail);
     else show("Підготовка до гри офлайн · " + data.count + " / " + data.total);
   });
   const check = () => sw.controller?.postMessage("check-offline");

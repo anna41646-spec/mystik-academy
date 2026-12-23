@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.107";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.108";
 
 const GAME_FILES = [
   "./index.html",
@@ -74,11 +74,11 @@ const files = new Map(GAME_FILES.map(path => {
   return [url.pathname, url.href];
 }));
 
-async function report(state, count) {
+async function report(state, count, detail) {
   const pages = await self.clients.matchAll({type:"window", includeUncontrolled:true});
   for (const page of pages) {
     if (page.url.startsWith(scope.href)) {
-      page.postMessage({type:"offline-pack", version:CACHE_NAME, state, count, total:files.size});
+      page.postMessage({type:"offline-pack", version:CACHE_NAME, state, count, detail, total:files.size});
     }
   }
 }
@@ -89,12 +89,27 @@ async function missing(cache) {
 }
 
 async function download(cache, url) {
-  const response = await fetch(url, {cache:"reload"});
-  if (response.status !== 200 || response.redirected ||
-      (!new URL(url).pathname.endsWith(".html") && /text\/html/i.test(response.headers.get("content-type")))) {
-    throw new Error("Missing game file: " + url);
+  const resource = new URL(url);
+  const name = resource.pathname.slice(scope.pathname.length);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      // Only static game assets may use the plain URL as a fallback.
+      const plain = attempt === 1 && /[.](json|png|jpg|webp|svg)$/i.test(name);
+      const response = await fetch(plain ? resource.pathname : url, {cache:"reload"});
+      if (response.status !== 200 || response.redirected ||
+          (!name.endsWith(".html") && /text\/html/i.test(response.headers.get("content-type")))) {
+        throw new Error("HTTP " + response.status);
+      }
+      await cache.put(url, response);
+      return;
+    } catch (error) {
+      if (error.name === "QuotaExceededError") throw error;
+      if (attempt === 2 || !self.navigator.onLine) {
+        throw Object.assign(new Error("Cannot save " + name), {file:name});
+      }
+      await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)));
+    }
   }
-  await cache.put(url, response);
 }
 
 let pending;
@@ -108,11 +123,16 @@ function prepare(installing = false) {
       await report("loading", count);
       let failure;
       async function next() {
-        while (queue.length && !failure) {
+        while (queue.length) {
           try {
             await download(cache, queue.shift());
             await report("loading", ++count);
-          } catch (error) { failure = error; }
+          } catch (error) {
+            if (error.name === "QuotaExceededError" || !self.navigator.onLine) {
+              queue.length = 0;
+              failure = error;
+            } else failure ||= error;
+          }
         }
       }
       await Promise.all([next(), next(), next()]);
@@ -121,7 +141,7 @@ function prepare(installing = false) {
     }
     if (!installing) await report("ready", count);
   })().catch(async error => {
-    await report("failed");
+    await report("failed", 0, error.name === "QuotaExceededError" ? "quota" : error.file);
     throw error;
   }).finally(() => { pending = null; });
   return pending;
