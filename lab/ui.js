@@ -59,7 +59,92 @@ function home(){
  tile(set[5],stack())
  html('<p class="meta">Усі формули вигадані для гри. Перший набір для кожного рецепта, рідкісні складники та тренування оплачує академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
 }
-function library(){page(link?.recipeBook?'Книга рецептів':'Бібліотека',link?.recipeBook?null:home);html('<h1>Записки Елари Вейл</h1>');for(const [i,title] of levels.entries()){html('<h3>'+title+'</h3>');const grid=stack();recipes.filter(r=>r.level===i+1&&!r.exam).forEach(r=>tile(r,grid))}}
+function library(){
+ page('Книга рецептів',link?.recipeBook?null:home)
+ root.classList.add('reading')
+ stop=()=>root.classList.remove('reading')
+ const mount=document.createElement('section')
+ root.append(mount)
+ let level=current,selected=null
+ const chapter=()=>recipes.filter(r=>r.level===level)
+ const mini=(i,atlas=false)=>'<i aria-hidden="true" class="'+(atlas?'herb':'mini')+'" style="background-position:'+((i%(atlas?5:3))*(atlas?25:50))+'% '+(Math.floor(i/(atlas?5:3))*(atlas?25:100))+'%"></i>'
+ function render(mode,dir=1){
+   mount.innerHTML='<nav></nav><article class="spread"><section></section><section></section></article>'
+   const [bar,book]=mount.children,[left,right]=book.children
+   const go=(label,fn)=>btn(label,fn,'',bar)
+   const head=(side,title)=>side.innerHTML='<h2>'+title+'</h2>'
+   let prev,next
+   if(mode==='index'){
+     go('Обкладинка',cover)
+     go('Мій розділ ›',()=>{level=current;render('chapter')})
+     head(left,'Зміст');head(right,'Вища майстерність')
+     levels.forEach((name,i)=>{
+       const n=i+1,done=recipes.filter(r=>r.level===n&&!r.exam&&db.best[r.id]).length
+       btn(mini([3,5,0,1,7,9,13,16,19,23][i],true)+'<span>'+n+'. '+name+'</span><em>'+(db.certificates[n]?'✓':done+'/5')+'</em>',()=>{level=n;render('chapter')},'entry',i<5?left:right)
+     })
+     prev=cover;next=()=>{level=1;render('chapter')}
+   }else if(mode==='chapter'){
+     go('Зміст',()=>render('index',-1))
+     const shift=d=>()=>{level+=d;render('chapter',d)}
+     if(level>1)prev=shift(-1)
+     if(level<levels.length)next=shift(1)
+     head(left,level+'. '+levels[level-1]);head(right,'Записки Елари Вейл')
+     chapter().forEach((r,i)=>{
+       const status=db.best[r.id]?' · '+db.best[r.id]+'%':A.open(db,r)?'':' · тренування'
+       btn(mini(i)+'<span>'+r.name+'<small>'+(r.exam?'Іспит':'Урок '+(recipes.indexOf(r)-level+2))+status+'</small></span>',()=>{selected=r;render('recipe')},'entry formula',i<3?left:right)
+     })
+   }else{
+     const r=selected,i=recipes.indexOf(r)
+     go('Зміст',()=>render('index',-1))
+     go('Розділ '+level,()=>render('chapter',-1))
+     const turn=d=>()=>{selected=recipes[i+d];level=selected.level;render('recipe',d)}
+     if(i)prev=turn(-1)
+     if(i<recipes.length-1)next=turn(1)
+     head(left,r.name)
+     left.insertAdjacentHTML('beforeend',mini(i%6)+'<p>'+r.effect+'</p>')
+     for(const p of r.parts){
+       const row=document.createElement('div')
+       row.className='dose';row.textContent=A.measure(p)
+       const pic=specimen({...p,methods:['whole']});pic.alt='';pic.onerror=()=>pic.remove();row.prepend(pic);left.append(row)
+     }
+     const unlocked=A.open(db,r)
+     if(!unlocked)left.insertAdjacentHTML('beforeend','<p>Для заліку '+(r.exam&&!db.passed[level]?'склади теорію цього рівня':'отримай попередній сертифікат')+'.</p>')
+     const active=db.run?.id===r.id||db.paused?.[r.id]
+     btn(active?'Продовжити':unlocked?(r.exam?'Скласти іспит':'Почати заняття'):'Тренування без нагород',()=>{
+       current=r.level
+       if(db.run?.id===r.id)station()
+       else if(db.paused?.[r.id])activate(db.paused[r.id])
+       else begin(r,!unlocked)
+     },'brewNow',left)
+     head(right,'Спосіб приготування')
+     const list=document.createElement('ol');right.append(list)
+     for(const s of r.steps){
+       const li=document.createElement('li')
+       li.textContent=s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s)
+       list.append(li)
+     }
+   }
+   if(prev)go('‹',prev).ariaLabel='Попередня сторінка'
+   if(next)go('›',next).ariaLabel='Наступна сторінка'
+   let start
+   book.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null}
+   book.ontouchend=e=>{
+     if(!start||e.touches.length)return
+     const t=e.changedTouches[0],x=t.clientX-start.clientX,y=t.clientY-start.clientY
+     if(Math.abs(x)>Math.max(58,2*Math.abs(y)))(x<0?next:prev)?.()
+   }
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     const leaf=dir>0?right:left
+     leaf.animate([{transform:'perspective(900px) rotateY('+(-dir*75)+'deg)',opacity:.25},{transform:'none',opacity:1}],{duration:320,easing:'ease-out'})
+   }
+   window.scrollTo(0,0)
+ }
+ function cover(){
+   mount.innerHTML=''
+   btn('<small>Академія Ігнаріон</small>'+mini(4)+'<strong>Книга рецептів</strong><em>Записки Елари Вейл</em><span>Відкрити книгу ›</span>',()=>render('index'),'binding',mount)
+ }
+ cover()
+}
 function registry(){
  page('Довідник');html('<h1>Компоненти · 43</h1>')
  for(const a of Object.values(ingredients)){html('<details><summary>'+a.name+' · '+a.category+'</summary><p>'+a.property+'. '+a.source+' · '+a.price+' аур. '+(a.sold?'':'(оцінка)')+'</p>'+a.methods.map(m=>tools[m]||'Цілий компонент').join(' · ')+'<p>'+a.uses.map(id=>recipe(id).name).join(', ')+'</p></details>')

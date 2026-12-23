@@ -2,22 +2,23 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.112";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.113";
 
 const GAME_FILES = [
-  "./index.html?v=09112",
-  "./lab/index.html?v=09112",
+  "./index.html?v=09113",
+  "./lab/index.html?v=09113",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09111",
   "./lab/workshop.js?v=09110",
   "./lab/materials.js?v=09110",
   "./lab/hearth.js?v=09112",
-  "./lab/ui.js?v=09111",
-  "./lab/style.css?v=09110",
+  "./lab/ui.js?v=09113",
+  "./lab/style.css?v=09113",
   "./lab/art/base.png",
   "./lab/art/tables.png?v=0993",
   "./lab/art/encyclopedia.png",
   "./lab/art/recipes.png",
+  "./lab/art/codex.webp", "./lab/art/miniatures.webp", "./lab/art/atlas.webp",
   "./lab/art/closed-book.png",
   "./lab/art/book-stack.png",
   "./lab/art/flask-round.png",
@@ -52,7 +53,7 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=0972",
-  "./game.js?v=09112",
+  "./game.js?v=09113",
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
@@ -80,7 +81,7 @@ const files = new Map(GAME_FILES.map(path => {
 const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
 // Only reuse exact versioned asset URLs.
 // Keep the active cache intact while installing the new menu under its own key.
-const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
 let selected;
 function gameCache() {
   if (!selected) selected = (async () => {

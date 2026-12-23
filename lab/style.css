@@ -190,3 +190,54 @@ button img{-webkit-user-drag:none;pointer-events:none}
 .hearth .sample.used small{color:#b4efbd}
 .hearth .sample{min-height:0}
 .hearth dialog button:disabled{opacity:.8}
+
+/* Elara's recipe book */
+main.reading{max-width:1060px;padding-block:5px 10px}
+.reading header{padding-bottom:4px}
+.reading nav{justify-content:center;margin:4px auto;gap:4px}
+.reading nav button{flex:none;padding:5px 10px;min-width:44px;font-size:15px}
+.reading .mini,.reading .herb{display:block;flex:none;width:52px;aspect-ratio:1;background:url(art/miniatures.webp) 0 0/300% 200% no-repeat;margin:auto}
+.reading .herb{width:36px;background-image:url(art/atlas.webp);background-size:500% 500%}
+.reading .binding{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(7px,2vh,21px);margin:2vh auto;width:min(94%,390px);min-height: min(81dvh,590px);background:radial-gradient(ellipse,#285144,#122b24 85%);border:6px double #b79457;box-shadow:inset 12px 0 12px #080f0dc9,inset 0 0 0 8px #183128,inset 0 0 0 9px #b79457,0 12px 24px #0006;color:#f5d69c;padding:22px}
+.binding strong{font:normal clamp(25px,4vw,36px) Georgia}
+.binding small{color:#ebc785;letter-spacing:2px;text-transform:uppercase}
+.binding span{border-block:1px solid #b79457;padding:8px}
+.reading .binding i{margin:0;width:clamp(74px,22vh,170px)}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));filter:drop-shadow(0 6px 6px #0005)}
+.spread section{background:#efd198 url(art/codex.webp) left center/200% 100% no-repeat;color:#472810;padding:clamp(26px,5vh,48px) 9% 40px;min-height:min(70dvh,550px);transform-origin:right;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;border-radius:10px 0 0 10px}
+.spread section+section{background-position:right center;transform-origin:left;border-radius:0 10px 10px 0}
+.spread h2,.spread p{text-align:center;color:#643117;margin:4px 0 9px}
+.spread h2{font-size:clamp(20px,2.7vw,28px)}
+.spread .entry,.spread .dose{display:flex;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid #79491c66;border-radius:0;color:#48270f;gap:8px;padding:6px 0;font:17px/1.15 Georgia;min-height:48px}
+.spread .entry i{margin:0}
+.spread .entry em{margin-left:auto;font-size:14px}
+.spread .entry small{display:block;color:#734522;font:italic 14px Georgia;margin-top:3px}
+.spread .formula{padding:10px 0}
+.spread .dose img{width:36px;height:36px;object-fit:contain}
+.spread ol{margin:4px 0;padding-left:23px}
+.spread li{margin-bottom:7px;line-height:1.28}
+.spread li::marker{color:#8f421e;font-weight:bold}
+.spread .brewNow{align-self:center;margin:12px auto 0;flex:none}
+.spread section>i.mini{width:88px;margin:6px auto}
+@media(max-width:670px){
+ .spread{grid-template-columns:minmax(0,1fr);gap:5px}
+ .spread section,.spread section+section{min-height:0;border-radius:8px;padding:35px 9% 44px}
+ .reading nav button{padding-inline:7px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .spread section{padding-block:20px 29px;justify-content:flex-start;max-height:calc(100dvh - 116px);overflow-y:auto;scrollbar-width:thin}
+ .spread .entry{padding-block:3px;min-height:44px;font-size:16px}
+ .spread .formula{min-height:56px}
+ .spread .herb{width:30px}
+ .spread section>i.mini{display:none}
+}
+.spread section{padding-inline:11%}
+.spread .entry em{background:#f4d398bd;border-radius:5px;padding:1px 3px}
+.spread .dose img{flex:none}
+.spread li{background:#f9ddaa80;border-radius:4px}
+@media(orientation:landscape) and (max-height:500px){
+ .spread section{padding-block:19px 24px}
+ .spread li{margin-bottom:5px;font-size:16px}
+ .spread .dose{min-height:41px;padding-block:2px}
+ .spread .brewNow{margin-top:7px}
+}
