@@ -31,6 +31,71 @@ for(const [name,radii] of Object.entries({
  }
  bottles[name]={surface,shape}
 }
+// Whole ingredient and matching cut piece in cutting.png, indexed by recipe ID.
+const cuttingArt={
+ alchemy_009:[[7,85,463,214],[478,123,136,140]],
+ alchemy_021:[[628,95,471,186],[1103,110,146,153]],
+ alchemy_026:[[7,382,469,209],[482,430,132,134]],
+ alchemy_012:[[634,380,465,218],[1101,416,147,155]],
+ alchemy_029:[[7,690,464,183],[479,730,135,110]],
+ alchemy_019:[[630,679,470,205],[1104,727,145,116]],
+ alchemy_020:[[5,974,464,211],[477,1041,133,126]],
+ alchemy_024:[[632,964,468,242],[1101,1024,146,154]]
+}
+function drawCutting(g,img,atlas,id,count,total,age,knife){
+ const [whole,piece]=cuttingArt[id]
+ const crop=(x,y,w,h,X,Y,W=w,H=h)=>g.drawImage(img,x*1.92,y*1.92,w*1.92,h*1.92,X,Y,W,H)
+ g.save();g.translate(0,-15);g.scale(.5,.5)
+ g.beginPath();g.rect(0,0,800,533);g.clip()
+ crop(0,0,800,533,0,0)
+ // Reuse clear wood below the original flower, preserving the rim and fittings.
+ g.save()
+ g.beginPath();g.roundRect(51,72,695,370,34);g.clip()
+ for(let row=0;row<3;row++){
+   g.save();g.translate(0,72+124*(row+(row%2)));g.scale(1,row%2?-1:1)
+   crop(86,355,338,85,50,0,698,125);g.restore()
+ }
+ g.restore()
+ const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3)
+ const hit=age>=.11
+ const n=count&&!hit?count-1:count
+ const step=338/total,advance=count&&hit?ease((age-.11)/.34):0
+ const width=338-step*n,height=338*whole[3]/whole[2]
+ const left=451+step-338+step*Math.max(0,n-1+advance)
+ g.save();g.shadowColor='#210d09ac';g.shadowBlur=9;g.shadowOffsetY=7
+ if(n<total)g.drawImage(atlas,whole[0],whole[1],whole[2]*width/338,whole[3],left,242-height/2,width,height)
+ const w=62,h=w*piece[3]/piece[2]
+ for(let i=0;i<n;i++){
+   const f=i===count-1?ease((age-.11)/.42):1
+   const x=695-72*(i%3)+4*Math.sin(i*3),y=158+68*Math.floor(i/3)+9*(i%3)
+   g.save();g.translate(470+(x-470)*f,242+(y-242)*f-17*Math.sin(f*Math.PI))
+   g.rotate((i%5-2)*.34*f);g.scale(.53+.47*f,.53+.47*f)
+   g.drawImage(atlas,...piece,-w/2,-h/2,w,h);g.restore()
+ }
+ g.restore()
+ // Original edge-on blade above the ingredient; the handle follows each stroke.
+ const stroke=knife?Math.sin((1-knife/.38)*Math.PI):0
+ g.save();g.translate(0,stroke*16)
+ g.shadowColor='#160b07bb';g.shadowBlur=9;g.shadowOffsetX=6;g.shadowOffsetY=5
+ crop(448.8,209,5.6,13,448.8,143,5.6,14)
+ crop(448.8,265,5.6,181,448.8,157,5.6,324)
+ crop(432,479,43,54,432,479);g.restore()
+ g.restore()
+}
+// Paired rows of coarse ingredients and fine powders in grinding.png.
+const grindingArt={
+ training_mist:[0,'#ddaaff'],alchemy_020:[1,'#ffb73f'],alchemy_026:[2,'#d79661'],
+ alchemy_046:[3,'#dedcec'],alchemy_052:[4,'#ffb51f'],alchemy_059:[5,'#cdecff'],
+ alchemy_074:[6,'#608bff'],alchemy_087:[7,'#ff5463'],alchemy_089:[8,'#f7d8af']
+}
+function drawPile(g,material,fine,x,y,w,h){
+ if(!material||w<=0||h<=0)return
+ const atlas=art('grinding')
+ if(!atlas.naturalWidth)return
+ const i=material[0], row=2*Math.floor(i/3)+Number(fine)
+ const top=[23,242,429,647,826,1034][row],height=[210,171,208,169,200,189][row]
+ g.drawImage(atlas,i%3*418+2,top,414,height,x-w/2,y-h/2,w,h)
+}
 function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  const $=id=>document.getElementById(id),canvas=$('surface'),g=canvas.getContext('2d')
  canvas.width=1000;canvas.height=800;g.scale(2.5,2.5);g.translate(0,42)
@@ -174,7 +239,14 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  adjust('+1 г',()=>value++)
  adjust('+5 г',()=>value+=5)
  }
- if(op==='cut')art('A-06')
+ const material=['grind','sift'].includes(op)&&grindingArt[part.id]
+ if(material){
+   art('grinding')
+   canvas.setAttribute('aria-label',Course.tools[op]+' · '+part.name)
+ }
+ const cutArt=op==='cut'?[art('A-06'),art('cutting')]:null
+ if(cutArt)canvas.setAttribute('aria-label','Нарізання · '+part.name)
+ const cutReady=()=>cutArt.every(i=>i.naturalWidth)&&cuttingArt[part.id]
  if(op==='weigh')weigh()
  if(op==='drop'){button('Набрати',()=>{if(!drop)full=7});button('Крапля',drip)}
  function drip(){if(full&&!drop){drop=.001;full--}else if(!full)hint('Спочатку набери есенцію.')}
@@ -238,7 +310,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  canvas.onpointermove=e=>{
  if(!held||held.id!==e.pointerId||readyAt||(preparing&&value>=T))return
  const p=point(e),x=p.x-200,y=(p.y-(lit&&op==='stir'?88:116))*1.45,a=Math.atan2(y,x),radius=Math.hypot(x,y)
- if(op==='cut'&&!held.cut&&value<T&&p.y-held.start.y>50&&held.start.y<170&&p.y>66){
+ if(op==='cut'&&cutReady()&&!held.cut&&value<T&&p.y-held.start.y>50&&held.start.y<170&&p.y>66){
    held.cut=true;knife=.38;cutAge=0;value++
  }
  if(op==='press'&&!held.cut&&p.y-held.start.y>62){held.cut=true;value++;flash=.55}
@@ -373,40 +445,19 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(op==='weigh'){
  drawScales(dt)
  }else if(op==='cut'){
- const img=art('A-06')
- if(img.naturalWidth){
-   // Composite only at draw time. At rest the original reference is the whole scene.
-   g.save();g.translate(0,-15);g.scale(.5,.5)
-   g.beginPath();g.rect(0,0,800,533);g.clip()
-   const crop=(x,y,w,h,X,Y,W=w,H=h)=>g.drawImage(img,x*1.92,y*1.92,w*1.92,h*1.92,X,Y,W,H)
-   crop(0,0,800,533,0,0)
-   const phase=1-knife/.38
-   const stroke=knife?Math.sin(phase*Math.PI):0
-   if(knife){
-     crop(411,196,20,251,441,196)
-     crop(405,447,32,86,431,447,45,86)
-     const lift=stroke*19
-     crop(447,212,9,269,447,212+lift)
-     crop(433,480,41,53,433,480+lift)
-   }
+ if(cutReady()){
    cutAge+=dt
-   for(let i=0;i<value;i++){
-     const progress=i===value-1?clamp((cutAge-.11)/.36):1
-     if(!progress)continue
-     const f=1-(1-progress)**3
-     g.save();g.translate(470+(42+42*(i%4))*f,235+(65+44*Math.floor(i/4))*f)
-     g.rotate((i%3-1)*.31*f);g.shadowColor='#210d09';g.shadowBlur=6;g.shadowOffsetY=4
-     g.beginPath();g.ellipse(0,0,16,13,-.72,0,2*Math.PI);g.clip()
-     crop(512,219,36,36,-18,-18);g.restore()
-   }
-   g.restore()
+   drawCutting(g,...cutArt,part.id,value,T,cutAge,knife)
+ }else{
+   text(cutArt.some(i=>i.complete&&!i.naturalWidth)?'Не вдалося завантажити малюнок':'Готуємо дошку…',200,112,17)
  }
  }else if(op==='grind'){
  oval(201,238,106,11,'#08181380');pic('mortar',200,137,264,224)
  // Clip the moving stone and herbs behind the near rim.
  g.save();g.beginPath();g.moveTo(90,-42);g.lineTo(310,-42);g.lineTo(310,75)
  g.ellipse(200,75,110,43,0,0,Math.PI);g.closePath();g.clip()
- g.globalAlpha=1-u;pic('pieces',200,94,164,66);g.globalAlpha=u;pic('powder',200,94,170,64);g.globalAlpha=1
+ if(u)drawPile(g,material,true,200,97,176*Math.sqrt(u),65*Math.sqrt(u))
+ g.globalAlpha=1-u;drawPile(g,material,false,200,87,164-55*u,73-38*u);g.globalAlpha=1
  const px=200+56*Math.cos(angle),py=99+17*Math.sin(angle)+12*Math.sin(flash/.24*Math.PI)
  g.translate(px,py);g.rotate(.34+.22*Math.cos(angle));pic('pestle',0,-43,49,139);g.restore()
  }else if(op==='drop'){
@@ -426,9 +477,9 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(flash)stream(200,202,41);oval(200,244,56*u,9,r.color);oval(191,241,26*u,2,'#fff7')
  }else if(op==='sift'){
  g.save();g.translate(200+dx,58);g.rotate(dx*.002)
- pic('sieve',0,0,283,162);pic('pieces',0,-13,130*(1-u),44*(1-u));g.restore()
- if(u)pic('powder',200,207,180*Math.sqrt(u),78*Math.sqrt(u))
- if(flash)for(let j=0;j<40;j++){const v=(j*13+t/6)%95;oval(139+j*3+dx*(1-v/95),112+v,1.4,1.7,'#ede7bd')}
+ pic('sieve',0,0,283,162);drawPile(g,material,true,0,-13,145*Math.sqrt(1-u),52*(1-u));g.restore()
+ if(u)drawPile(g,material,true,200,207,180*Math.sqrt(u),78*Math.sqrt(u))
+ if(flash)for(let j=0;j<40;j++){const v=(j*13+t/6)%95;oval(139+j*3+dx*(1-v/95),112+v,1.4,1.7,material[1])}
  }else if(op==='distil'||op==='filter'){
  if(pouring)value=Math.min(T,value+dt)
  if(op==='distil'){
