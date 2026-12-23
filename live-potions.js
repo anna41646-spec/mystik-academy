@@ -230,6 +230,10 @@ function mountLivePotions(content,choosePotion=false){
      for(let i=items.length-1;i>=0;i--){
        const [shape,l,t,k,action]=items[i]
        if(!action)continue
+       if(shape===smallPot&&copper.naturalWidth){
+         if(inside(u*1672,v*941,copperOutline))return 'pot'
+         continue
+       }
        if(shape===bluePot&&bronze.naturalWidth){
          if(inside(u*1672,v*941,bronzeOutline))return "pot"
          continue
@@ -251,18 +255,25 @@ function mountLivePotions(content,choosePotion=false){
  const bronze=new Image()
  bronze.onload=()=>dirty=true
  bronze.src='./lab/art/bronze-pot.png'
- function bronzeLayers(t){
+ const copperOutline=[[1091,655],[1101,650],[1103,640],[1116,634],[1130,632],[1144,634],[1157,640],[1159,650],[1169,656],[1169,669],[1162,671],[1156,694],[1141,695],[1136,703],[1124,703],[1120,695],[1104,694],[1098,670],[1091,668]]
+ const copper=new Image()
+ copper.onload=()=>dirty=true
+ copper.src='./lab/art/copper-pot.png'
+ function potLayers(t,isCopper){
    ctx.save()
    ctx.shadowColor='#210f08a8';ctx.shadowBlur=4;ctx.shadowOffsetY=3
-   ctx.drawImage(bronze,207,615,75,68.54)
+   if(isCopper)ctx.drawImage(copper,1086,631,88,72.35)
+   else ctx.drawImage(bronze,207,615,75,68.54)
    ctx.restore()
-   // The surface sits below the lip. Clip to the inner wall of the bronze bowl.
+   // The surface sits below the lip. Clip to the inner wall of each bowl.
    ctx.save()
-   ctx.translate(244,633)
+   if(isCopper){ctx.translate(1130,647);ctx.scale(1.12,1.06)}
+   else ctx.translate(244,633)
    ctx.beginPath();ctx.ellipse(0,0,22.7,11.8,0,0,2*Math.PI);ctx.clip()
    ctx.translate(0,4)
    const light=ctx.createRadialGradient(3*Math.sin(t),0,1,0,1,24)
-   light.addColorStop(0,'#acf3ff');light.addColorStop(.6,'#39a6dd');light.addColorStop(1,'#135070')
+   if(isCopper){light.addColorStop(0,'#f8ceff');light.addColorStop(.6,'#bd65ea');light.addColorStop(1,'#652a89')}
+   else {light.addColorStop(0,'#acf3ff');light.addColorStop(.6,'#39a6dd');light.addColorStop(1,'#135070')}
    ctx.fillStyle=light
    ctx.beginPath();ctx.ellipse(0,0,23,11,0,0,2*Math.PI);ctx.fill()
    ctx.strokeStyle='#e3faff96';ctx.lineWidth=.8
@@ -272,8 +283,9 @@ function mountLivePotions(content,choosePotion=false){
      ctx.beginPath();ctx.ellipse((i-1)*6,-1,1+phase*12,.5+phase*5,0,0,2*Math.PI);ctx.stroke()
    }
    ctx.restore()
-   // Place the existing animated blue plume above the liquid independently.
-   detail([[1187,619],[1187,560],[1206,537],[1251,541],[1258,589],[1240,619]],-609,202,.70,steamFrame||potionColor(overlay))
+   // Only the moving vapor from the original furniture layer sits above the new surface.
+   if(isCopper)detail([[437,623],[444,575],[455,541],[490,505],[519,516],[523,592],[501,623]],763,165,.78,steamFrame||potionColor(overlay))
+   else detail([[1187,619],[1187,560],[1206,537],[1251,541],[1258,589],[1240,619]],-609,202,.70,steamFrame||potionColor(overlay))
  }
  function drawDesks(front,bw,bh){
    ctx.save();ctx.translate(ox,oy);ctx.scale(bw/1672,bh/941)
@@ -295,7 +307,10 @@ function mountLivePotions(content,choosePotion=false){
          ctx.restore()
          continue
        }
-       if(shape===bluePot&&bronze.naturalWidth){bronzeLayers(performance.now()/1000);continue}
+       if((shape===bluePot&&bronze.naturalWidth)||(shape===smallPot&&copper.naturalWidth)){
+         potLayers(performance.now()/1000,shape===smallPot)
+         continue
+       }
        if(shape)detail(shape,l,t,k,action==='pot'?steamFrame||potionColor(overlay):potionColor(overlay))
      }
      if(i===0){
