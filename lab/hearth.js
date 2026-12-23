@@ -64,6 +64,9 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  '<div id="statusLine"><span id="clock"></span><span id="count"></span><button id="bag">Сумка</button></div><progress id="progress" max="1"></progress></div><dialog></dialog>'
  stage.querySelector('h2').textContent=r.name
  const modal=stage.querySelector('dialog'),slider=stage.querySelector('input'),fx=$('fall').getContext('2d')
+ const guided=single||Course.recipes.slice(0,3).some(x=>x.id===r.id)
+ $('target').parentElement.hidden=!guided
+ stage.querySelector('#rail i').hidden=!guided
  const mount=link?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
  let s=first,alive=true,ready=false,paused=false,ending=0,anim,hand,frameID,notice=0,last=0,autosave=0,clock=0
  let m,part,drops,spoons,qty,lo,hi,locked=false,tool,level=run.temperature??20
@@ -73,10 +76,20 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  pot.ready.then(()=>{if(alive){ready=true;$('loading').remove();paintTool()}},()=>{if(alive)$('loading').textContent='Казан не завантажився. Перевір з’єднання й відкрий урок знову.'})
  function note(str){$('feedback').textContent=str;notice=clock+2.3}
  function fine(k,v,label){Academy.penalize(run,k,v,label);note(label);audio.play(235,.19,.09,.63)}
+ function spoil(reason){
+   stop();expire(reason)
+ }
+ function strike(reason){
+   if(single)return
+   run.faults=(run.faults||0)+1
+   if(run.faults>=3){spoil('Три серйозні помилки. '+reason);return}
+   note(reason+' · '+run.faults+' із 3')
+   checkpoint()
+ }
  function checkpoint(){run.temperature=level;run.setpoint=goal;run.tint=color;save();delete run.consume}
  function cancel(){
    if(hand?.ghost)hand.ghost.remove()
-   if(hand?.type==='stir'&&m)m.net=m.arc
+   if(hand?.type==='stir'&&m)m.net=m.input??m.arc
    hand=null;pot.end();$('pot')?.classList.remove('over')
    stage.querySelectorAll('.lifting').forEach(e=>e.classList.remove('lifting'))
  }
@@ -171,9 +184,10 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    $('rail').style.setProperty('--lo',lo-20+'%');$('rail').style.setProperty('--band',Math.max(1,hi-lo)+'%')
    $('step').textContent=(run.practice?'Тренування':'Крок')+' · '+(run.index+1)+' / '+r.steps.length
    $('steps').max=r.steps.length;$('steps').value=run.index
+   $('progress').style.visibility=!guided&&s.op==='heat'&&!s.duration?'hidden':''
    $('target').textContent=(lo===hi?lo:lo+'–'+hi)+' °C'
    $('task').textContent=locked?'Дій за рецептом іспиту':part?(drops?'Додай '+qty+(qty===5?' крапель · ':' краплі · '):spoons?'Додай '+qty+' ложки · ':'Додай у казан · ')+part.name:guide(r,s)
-   $('coach').textContent=drops?'Натискай на грушу піпетки':spoons?'Перенеси ложку до компонента, а тоді над зіллям':part?'Перетягни компонент на поверхню зілля':s.op==='stir'?'Веди пальцем по колу вздовж краю рідини':'Встанови нагрівання під казаном'
+   $('coach').textContent=drops?'Натискай на грушу піпетки':spoons?'Перенеси ложку до компонента, а тоді над зіллям':part?'Перетягни компонент на поверхню зілля':s.op==='stir'?'Веди ложку плавно · близько 2 с на оберт':'Встанови нагрівання під казаном'
    $('feedback').textContent='';notice=0
    rack();paintTool()
    if((part&&m.served>=qty)||(s.op==='stir'&&m.arc>=tau*s.turns-.025))ending=.5
@@ -196,23 +210,39 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    if(prev==null){pot.move(p);return}
    const d=Math.atan2(Math.sin(a-prev),Math.cos(a-prev))
    if(Math.abs(d)>1.25)return
-   pot.move(p,d*15)
+   m.radius=rad
    const change=d*s.dir
    m.net=(m.net??m.arc)+change
-   m.arc=Math.max(0,m.net)
+   m.input=clamp(m.net,0,tau*s.turns)
+   m.angle=a-(m.input-m.arc)*s.dir
+   if(m.input<=m.arc){m.arc=m.input;pot.move(p,d*15)}
    if(hand.wrong>1.3&&m.net<0)m.net=0
    hand.wrong=Math.max(0,hand.wrong-change)
    m.spinTime+=Math.min(.24,clock-hand.moved);hand.moved=clock
    if(hand.wrong>1.3&&!hand.warned){
      fine('stir',r.penalties.reverse,'Зміни напрямок ложки');hand.warned=true
    }
+   if(hand.wrong>=tau-.06){
+     hand.wrong=0
+     strike('Повний оберт у хибний бік')
+     if(!alive)return
+   }
    if(change>.04&&hand.wrong===0)hand.warned=false
    if(clock>hand.sound){if(rad>.93)audio.play(1450,.1,.036,.83);audio.rush(630,.15,.13);hand.sound=clock+.14}
+   if(m.input>=tau*s.turns-.025){m.input=tau*s.turns;cancel();checkpoint()}
+ }
+ // Only play the angle traced by the player. A fast swipe cannot skip the spoon animation.
+ function stir(dt){
+   const pending=(m.input??m.arc)-m.arc
+   if(pending<=0)return
+   const step=Math.min(pending,dt*tau/1.8)
+   m.arc+=step;m.angle+=step*s.dir
+   pot.move({x:627+341*m.radius*Math.cos(m.angle),y:504+221*m.radius*Math.sin(m.angle)},step*s.dir/dt*.8||0)
    if(m.arc>=tau*s.turns-.025){
      const speed=s.turns/Math.max(.01,m.spinTime)
      if(s.speed&&(speed<s.speed[0]||speed>s.speed[1]))fine('stir',r.penalties.speed,'Темп ложки поза діапазоном')
      m.arc=tau*s.turns;complete()
-   }
+   }else if(!hand&&step===pending)pot.end()
  }
  function place(e){
    const p=pot.point(e)
@@ -233,7 +263,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    const item=e.target.closest('.sample:not(:disabled)'),picked=e.target.closest('.pipette,.scoop')
    const p=pot.point(e)
    let type
-   if(s.op==='stir'&&pot.inside(p))type='stir'
+   if(s.op==='stir'&&pot.inside(p)&&!(m.input>=tau*s.turns-.025))type='stir'
    else if(part){
      if(picked)type=drops?'pipette':'scoop'
      else if(item){
@@ -281,7 +311,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
        cancel();return
      }
      cancel()
-     if(item&&item.dataset.id!==part.id){fine('order',r.penalties.order,'Перевір послідовність компонентів');checkpoint();return}
+     if(item&&item.dataset.id!==part.id){fine('order',r.penalties.order,'Перевір послідовність компонентів');strike('Порушено порядок компонентів');return}
    }
    if(!stock(part)&&run.paid!==part.id){menu('bag');return}
    const {kind,tint}=substance(part)
@@ -373,15 +403,25 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
          run.index++;s=next;checkpoint();setup()
        }else{stop();finish();return}
      }
+   }else if(s.op==='stir'){stir(dt)
    }else if(s.op==='heat'){
      level+=(goal-level)*(1-Math.exp(-dt*1.52))
      const t=Math.round(level),ok=t>=lo&&t<=hi&&(!s.exact||goal===lo)
-     if(t>hi+2){
+     // A cooling step may start above the next target. Give the player time to adjust.
+     m.elapsed=(m.elapsed||0)+dt
+     const cooling=s.from>hi&&m.elapsed<6&&t<=s.from+2
+     if(!single&&!cooling&&t>hi+5&&goal>hi+5){
+       m.burn=(m.burn||0)+dt/(t>=hi+15?3:7)
+       if(m.burn>=1){spoil('Зілля перегрілося. За рецептом потрібно '+hi+' °C. Знизь нагрівання одразу після попередження.');return}
+     }else m.burn=0
+     if(!cooling&&t>hi+2){
        m.hot+=dt
        if(!m.warned&&m.hot>(t>=hi+18?.46:1.9)){
          fine('temp',Math.max(.1,r.penalties.hot)+(t-hi>15?.22:0),'Перегрів · зменш нагрівання');m.warned=true;checkpoint()
        }
      }else{m.hot=0;m.warned=false}
+     if(m.burn>.16)note('Перегрів! Зменш нагрівання · '+Math.ceil((1-m.burn)*(t>=hi+15?3:7))+' с')
+     else if($('feedback').textContent.startsWith('Перегрів!'))$('feedback').textContent=''
      if(ok){
        m.hold+=dt
        if(m.hold>=(s.duration||0)){goal=level=s.exact?lo:t;complete()}
@@ -395,8 +435,8 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    $('progress').value=clamp(progress)
    $('current').textContent=t+' °C';$('set').textContent=Math.round(goal)+' °C'
    $('rail').style.setProperty('--mark',clamp(t-20,0,100)/100)
-   $('current').style.color=t>hi+2?'#ff9576':t>=lo&&t<=hi?'#a1ebbf':''
-   $('count').textContent=warm?(s.duration?m.hold.toFixed(1)+' / '+s.duration+' с':t<lo?'Нагрівання':t>hi?'Охолодження':'Температури досягнуто'):turn?(m.arc/tau).toFixed(1)+' із '+s.turns+' об.':qty===1?(m.served?'Компонент додано':'Очікую на компонент'):m.served+' із '+qty+' '+(drops?'крапель':'ложок')
+   $('current').style.color=t>hi+2?'#ff9576':guided&&t>=lo&&t<=hi?'#a1ebbf':''
+   $('count').textContent=warm?(s.duration?m.hold.toFixed(1)+' / '+s.duration+' с':!guided&&!ending?(t<goal?'Нагрівання':t>goal?'Охолодження':'Температура стабільна'):t<lo?'Нагрівання':t>hi?'Охолодження':'Температури досягнуто'):turn?(Math.floor(m.arc/tau*10)/10).toFixed(1)+' із '+s.turns+' об.':qty===1?(m.served?'Компонент додано':'Очікую на компонент'):m.served+' із '+qty+' '+(drops?'крапель':'ложок')
    audio.heat(clamp((level-28)/87)*(ending&&s.final?ending/2.45:1),dt)
    if(autosave>=1&&(run.remaining!=null||warm||hand)){checkpoint();autosave=0}
  }

@@ -24,11 +24,11 @@ function open(db,r){
 function eligible(db,l){return recipes.filter(r=>r.level===l&&!r.exam).every(r=>db.best[r.id]>=60)}
 function complete(db,r,run){
  if(db.run!==run||r.id!==run.id||run.index!==r.steps.length)throw Error('Незавершений запис')
- const result=grade(run),passed=result.score>=(r.exam?70+r.level:60)&&run.remaining!==0
+ const result=grade(run),passed=!run.spoiled&&result.score>=(r.exam?70+r.level:60)&&run.remaining!==0
  const first=passed&&!db.best[r.id]&&!run.practice&&open(db,r)
  if(!run.practice){
  if(!open(db,r))throw Error('Закритий рівень')
- if(run.remaining!==0){
+ if(!run.spoiled&&run.remaining!==0){
  const key=r.id+'@'+result.score
  db.bag[key]=(db.bag[key]||0)+1
  }

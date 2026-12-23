@@ -87,6 +87,7 @@ function guide(r,s){
 function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2),link?.recipeBook?library:home)
  html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>'+(r.steps[0].op==='add'?'Приготування':'Підготовка компонентів')+'</h3><ol>'+r.steps.map((s,i)=>(i>0&&s===r.steps.find(a=>a.op==='add')?'</ol><h3>Приготування</h3><ol start="'+(i+1)+'">':'')+'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
+ html('<p class="meta">Три серйозні помилки або тривалий перегрів зіпсують зілля. Якщо з’явиться попередження, одразу зменш нагрівання.</p>')
  if(r.id==='magic_energy_potion')html('<p>У практикумі діє спрощена вправа. Оригінальні три етапи доступні в основному казані.</p>')
  if(db.run?.id===r.id){btn('Продовжити заняття',station,'primary');return}
  if(db.paused?.[r.id]){btn('Продовжити заняття',()=>activate(db.paused[r.id]),'primary');return}
@@ -127,9 +128,11 @@ function station(){
 function showStation(r,run,s){
  if(brewingOps.includes(s.op)){
    stop();window.scrollTo(0,0)
-   stop=hearth(r,run,s,()=>{run.index++;save();station()},()=>{
+   stop=hearth(r,run,s,()=>{run.index++;save();station()},reason=>{
      run.index=r.steps.length;for(const k in run.loss)run.loss[k]=1
-     run.mistakes.push('Час вичерпано');result(r,run)
+     if(reason)run.spoiled=reason
+     else run.mistakes.push('Час вичерпано')
+     result(r,run)
    },save,guide,home,()=>{db.run=null;save();home()})
    return
  }
@@ -147,6 +150,13 @@ function showStation(r,run,s){
 }
 function result(r,run){
  const {first,passed,score,rows}=A.complete(db,r,run);save();page('Підсумок')
+ if(run.spoiled){
+   html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
+   root.querySelector('.paper p').textContent=run.spoiled
+   btn('Спробувати ще раз',()=>detail(recipe(r.id)),'primary')
+   btn('До практикуму',home)
+   return
+ }
  html('<div style="text-align:center">'+icon({...r,flask:run.bottle?.flask||r.flask})+'</div><h1>'+r.name+' · '+score+'%</h1><div class="paper">'+rows.map(x=>'<p>'+x.name+' · '+x.earned.toFixed(1)+' / '+x.max.toFixed(1)+'</p>').join('')+'<hr>'+(run.mistakes.join('<br>')||'Усі дії точні.')+'</div><p>'+(run.practice?'Вільне тренування':passed?'Зараховано':'Спробуй ще раз')+'</p>')
  if(link&&!run.practice&&run.remaining!==0)html('<p>У сумці · 1 флакон</p>')
  if(first)html('<p>+'+r.xp+' XP · +'+r.coins+' аур. · +'+r.points+' б. факультету</p>')
