@@ -33,6 +33,7 @@ function mountLivePotions(content,choosePotion=false){
  const floor=[[0,649],[154,568],[213,485],[253,442],[302,438],[357,430],[446,394],[609,354],[852,328],[1075,342],[1190,363],[1319,393],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
  const obstacles=[...pieces.map(p=>p.foot),[[260,805],[294,791],[345,809],[343,848],[264,852]]].map(p=>p.map(([a,b])=>[a/1672,b/941]));
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
+ const professor=typeof createProfessorNPC==='function'?createProfessorNPC({host,valid,hero:()=>({x,y}),scale:heroScale,onLesson:()=>openCauldronLessons()}):null;
  let route=[],lookX=0,lookY=0;
  function navigate(a,b){
  const nx=168,ny=94, nodes=[], index=(i,j)=>j*nx+i;
@@ -43,7 +44,7 @@ function mountLivePotions(content,choosePotion=false){
  for(let k=0;k<queue.length;k++){let i=queue[k];if(i===goal)break;let col=i%nx,row=Math.floor(i/nx);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){let u=col+dx,v=row+dy;if(u<0||v<0||u>=nx||v>=ny)continue;let j=index(u,v);if(parent[j]>=0||!nodes[j].ok)continue;if(dx&&dy&&(!nodes[index(col+dx,row)].ok||!nodes[index(col,row+dy)].ok))continue;parent[j]=i;queue.push(j)}}
  if(parent[goal]<0)return;route=[];for(let i=goal;i!==start;i=parent[i])route.unshift([nodes[i].a,nodes[i].b]);if(route.length){[tx,ty]=route.shift()}else{tx=x;ty=y}
  }
- function clampPos(a,b){let px=x,py=y;const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/.003)),dx=(a-x)/n,dy=(b-y)/n;for(let i=0;i<n;i++){if(valid(px+dx,py+dy)){px+=dx;py+=dy;}else if(valid(px+dx,py)){px+=dx;}else if(valid(px,py+dy)){py+=dy;}else break;}return [px,py];}
+ function clampPos(a,b){const can=(a,b,px,py)=>valid(a,b)&&!professor?.blocks(a,b,px,py);let px=x,py=y;const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-y)/.003)),dx=(a-x)/n,dy=(b-y)/n;for(let i=0;i<n;i++){if(can(px+dx,py+dy,px,py)){px+=dx;py+=dy;}else if(can(px+dx,py,px,py)){px+=dx;}else if(can(px,py+dy,px,py)){py+=dy;}else break;}return [px,py];}
 
  function inside(u,v,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[c,d]=poly[j];if((b>v)!==(d>v)&&u<(c-a)*(v-b)/(d-b)+a)hit=!hit;}return hit;}
  let modal=null,pending=null,centered=false;function clearChoice(){}
@@ -52,7 +53,7 @@ function mountLivePotions(content,choosePotion=false){
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  let disposed=false;
- function dispose(){if(disposed)return;disposed=true;if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ function dispose(){if(disposed)return;disposed=true;professor?.dispose();if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./hero-idle-v0923.png'],[overlay,'меблі кабінету','./potions-furniture.png']];
  const roomFailures=new Set();
@@ -79,7 +80,7 @@ function mountLivePotions(content,choosePotion=false){
    turnTime+=dt;
    if(!wasMoving||turnTime>=.052){dir=candidate;turnTime=0;}
  }
- function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||(modal&&!trip))return;
+ function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||(modal&&!trip))return;professor?.tick(dt);
  if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
  let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
  if(n>.001 && dt>0){
@@ -113,7 +114,7 @@ function mountLivePotions(content,choosePotion=false){
  if(!moving){turnTime=0;turnCandidate=-1;}
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if(follow&&!pinch){const ease=1-Math.exp(-dt/.065);ox+=(W*.5-x*bw-ox)*ease;oy+=(H*.56-y*bh-oy)*ease;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);const drawHero=()=>{let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
    drawWalk(ctx,dir,walk,px,py,h/304);
  }else{
@@ -121,7 +122,8 @@ function mountLivePotions(content,choosePotion=false){
    const anchor=groundAnchor(liveIdle,sx,sy);
    ctx.drawImage(liveIdle,sx,sy,192,304,px-w/2,py-h*anchor/304,w,h);
  }
- drawFurniture(true,bw,bh);
+ };
+ if(professor?.ready){const np=professor.pos,heroFirst=y<=np.y,far=heroFirst?{x,y}:np,near=heroFirst?np:{x,y};const layer=p=>near.y<depthAt(p,near.x)?2:far.y<depthAt(p,far.x)?1:0;const stage=i=>drawFurniture(false,bw,bh,p=>layer(p)===i);stage(0);if(heroFirst)drawHero();else professor.draw(ctx,ox,oy,bw,bh);stage(1);if(heroFirst)professor.draw(ctx,ox,oy,bw,bh);else drawHero();stage(2);}else{drawFurniture(false,bw,bh);drawHero();drawFurniture(true,bw,bh);}
  }
  const groundCache=new Map(),sample=document.createElement('canvas');sample.width=192;sample.height=304;const sg=sample.getContext('2d',{willReadFrequently:true});
  function groundAnchor(im,sx,sy){const key=im.src+':'+sx+':'+sy;if(groundCache.has(key))return groundCache.get(key);let bottom=278;try{sg.clearRect(0,0,192,304);sg.drawImage(im,sx,sy,192,304,0,0,192,304);const a=sg.getImageData(0,0,192,304).data;outer:for(let j=303;j>=200;j--){let count=0;for(let i=40;i<152;i++)if(a[(j*192+i)*4+3]>160&&++count>=4){bottom=j+1;break outer;}}}catch{}groundCache.set(key,bottom);return bottom;}
@@ -287,10 +289,10 @@ function mountLivePotions(content,choosePotion=false){
    if(isCopper)detail([[437,623],[444,575],[455,541],[490,505],[519,516],[523,592],[501,623]],763,165,.78,steamFrame||potionColor(overlay))
    else detail([[1187,619],[1187,560],[1206,537],[1251,541],[1258,589],[1240,619]],-609,202,.70,steamFrame||potionColor(overlay))
  }
- function drawDesks(front,bw,bh){
+ function drawDesks(front,bw,bh,filter=null){
    ctx.save();ctx.translate(ox,oy);ctx.scale(bw/1672,bh/941)
    for(const i of [2,3,0,1]){
-     if((y<depthAt(pieces[i],x))!==front)continue
+     if(filter?!filter(pieces[i]):(y<depthAt(pieces[i],x))!==front)continue
      const {src,box}=desks[i]
      ctx.save()
      ctx.shadowColor=trip?.dest===i?'#ffd27a':'#140e09ac'
@@ -389,12 +391,12 @@ function mountLivePotions(content,choosePotion=false){
    })
  }
 
- function drawFurniture(front,bw,bh){
+ function drawFurniture(front,bw,bh,filter=null){
  // Compare the feet with the local front edge. Clip once per pass.
  ctx.save();
  ctx.beginPath();
  for(const p of (tables.naturalWidth?[pieces[4]]:pieces)){
-   if((y<depthAt(p,x))!==front)continue;
+   if(filter?!filter(p):(y<depthAt(p,x))!==front)continue;
    const pts=p.mask;
    ctx.moveTo(ox+pts[0][0]/1672*bw,oy+pts[0][1]/941*bh);
    for(let i=1;i<pts.length;i++)ctx.lineTo(ox+pts[i][0]/1672*bw,oy+pts[i][1]/941*bh);
@@ -403,12 +405,12 @@ function mountLivePotions(content,choosePotion=false){
  ctx.clip();
  ctx.drawImage(steamFrame||potionColor(overlay),ox,oy,bw,bh);
  ctx.restore();
- if(tables.naturalWidth)drawDesks(front,bw,bh);
+ if(tables.naturalWidth)drawDesks(front,bw,bh,filter);
  }
  const pointers=new Map();function startPinch(){let [a,b]=[...pointers.values()];route=[];tx=x;ty=y;pinch={dist:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};drag=null}
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));if(pointers.size===2)startPinch();else if(pointers.size===1)drag={p:point(e),ox,oy,m:false}};
  c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){let [bw,bh]=geometry();if(!follow){ox=drag.ox+a;oy=drag.oy+b;dirty=true}else if(!drag.last||Math.hypot(p[0]-drag.last[0],p[1]-drag.last[1])>W*.035){drag.last=p;clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}};
- function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;const bookOutline=(tables.naturalWidth?[[227,715],[368,715],[368,793],[227,793]]:[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]]).map(([a,b])=>[a/1672,b/941]);const desk=deskAt(u,v),action=decorAt(u,v);if(action==='recipes'){
+ function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;if(professor?.hit(u,v)&&!modal&&!trip){route=[];tx=x;ty=y;professor.talk();drag=null;if(pointers.size<2)pinch=null;return;}const bookOutline=(tables.naturalWidth?[[227,715],[368,715],[368,793],[227,793]]:[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]]).map(([a,b])=>[a/1672,b/941]);const desk=deskAt(u,v),action=decorAt(u,v);if(action==='recipes'){
    route=[];tx=x;ty=y
    modal=openAlchemy({backLabel:'До кабінету',recipeBook:true,visit,onClose:()=>{modal=null;dirty=true}})
  }else if(inside(u,v,bookOutline)||action==='book'){route=[];tx=x;ty=y;openIngredientBook();}else if(action==='pot'||inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openCauldronLessons();}else if(desk>=0)openTable(desk);else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}

@@ -56,7 +56,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.113 · Алхімія
+        Ignarion Magic Academy · Prototype 0.9.114 · Професор
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -191,7 +191,8 @@
   <script src="./live-library.js?v=0956" defer></script>
   <script src="./cauldron-renderer.js?v=09112" defer></script>
   <script src="./brewing.js?v=09110" defer></script>
-  <script src="./live-potions.js?v=09105" defer></script>
+  <script src="./professor-npc.js?v=114" defer></script>
+  <script src="./live-potions.js?v=09114" defer></script>
   <script src="./lab/course.js?v=0993" defer></script>
   <script src="./lab/materials.js?v=09110" defer></script>
   <script src="./game.js?v=09113" defer></script>
@@ -207,7 +208,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.113";
+  const version = "mystic-academy-v0.9.114";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;
