@@ -1,7 +1,7 @@
 
 "use strict";
 
-const CACHE_PREFIX = "mystic-academy-";
+const CACHE_PREFIX = "ignarion-professor-test-";
 const CACHE_NAME = CACHE_PREFIX + "v0.9.113-prof-test1";
 
 const GAME_FILES = [
@@ -82,7 +82,7 @@ const files = new Map(GAME_FILES.map(path => {
 const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
 // Only reuse exact versioned asset URLs.
 // Keep the active cache intact while installing the new menu under its own key.
-const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+const compatible = [CACHE_NAME];
 let selected;
 function gameCache() {
   if (!selected) selected = (async () => {
