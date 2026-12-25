@@ -4,7 +4,15 @@ const HASH="f28ef183bf23191a03d6e15c9d7f39a6b1b99eb374bca42829313be556109be7";
 const SIZES={mainMap:[1536,1024],background:[1670,941],buffet:[1670,941],table1:[222,166],table2:[236,178],table3:[248,185],table4:[277,207],table5:[280,210],table6:[305,215]};
 let assets,reading;
 function db(){return new Promise((ok,no)=>{const r=indexedDB.open("ignarion-main-dining-assets",1);r.onupgradeneeded=()=>r.result.createObjectStore("packs");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error("Сховище заблоковано."));});}
-async function load(){if(assets!==undefined)return assets;if(!reading)reading=(async()=>{const d=await db();try{return await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("v1");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}finally{d.close();}})().catch(()=>null);const p=await reading;if(assets===undefined)assets=p;return assets;}
+const AUTO_ART={"mainMap":["./main-dining-art/mainMap-00.bin?v=09118","./main-dining-art/mainMap-01.bin?v=09118","./main-dining-art/mainMap-02.bin?v=09118","./main-dining-art/mainMap-03.bin?v=09118","./main-dining-art/mainMap-04.bin?v=09118","./main-dining-art/mainMap-05.bin?v=09118","./main-dining-art/mainMap-06.bin?v=09118","./main-dining-art/mainMap-07.bin?v=09118","./main-dining-art/mainMap-08.bin?v=09118","./main-dining-art/mainMap-09.bin?v=09118","./main-dining-art/mainMap-10.bin?v=09118","./main-dining-art/mainMap-11.bin?v=09118","./main-dining-art/mainMap-12.bin?v=09118"],"background":["./main-dining-art/background-00.bin?v=09118","./main-dining-art/background-01.bin?v=09118","./main-dining-art/background-02.bin?v=09118","./main-dining-art/background-03.bin?v=09118","./main-dining-art/background-04.bin?v=09118","./main-dining-art/background-05.bin?v=09118","./main-dining-art/background-06.bin?v=09118","./main-dining-art/background-07.bin?v=09118","./main-dining-art/background-08.bin?v=09118","./main-dining-art/background-09.bin?v=09118"],"buffet":["./main-dining-art/buffet.png?v=09118"],"table1":["./main-dining-art/table1.png?v=09118"],"table2":["./main-dining-art/table2.png?v=09118"],"table3":["./main-dining-art/table3.png?v=09118"],"table4":["./main-dining-art/table4.png?v=09118"],"table5":["./main-dining-art/table5.png?v=09118"],"table6":["./main-dining-art/table6.png?v=09118"]};
+async function load(){
+ if(assets)return assets;
+ if(!reading)reading=(async()=>{
+  try{const d=await db();try{const local=await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("v1");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});if(local&&Object.keys(SIZES).every(k=>local[k] instanceof Blob))return local;}finally{d.close();}}catch(e){}
+  try{const p={};await Promise.all(Object.entries(SIZES).map(async([k,[w,h]])=>{const parts=await Promise.all(AUTO_ART[k].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error("Ресурс "+k+" недоступний.");return r.arrayBuffer();}));const b=new Blob(parts,{type:"image/png"});const i=await imgFromBlob(b);if(i.naturalWidth!==w||i.naturalHeight!==h)throw Error("Невірні розміри "+k);p[k]=b;}));await store(p).catch(()=>{});return p;}catch(e){return null;}
+ })();
+ try{const p=await reading;if(!assets)assets=p;return assets;}finally{reading=null;}
+}
 async function store(p){const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти ресурси."));t.objectStore("packs").put(p,"v1");});}finally{d.close();}assets=p;}
 function imgFromBlob(blob){return new Promise((ok,no)=>{const i=new Image(),url=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(url);ok(i);};i.onerror=()=>{URL.revokeObjectURL(url);no(Error("Пошкоджене зображення."));};i.src=url;});}
 function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error("Не завантажилася героїня."));i.src=url;});}
@@ -73,6 +81,11 @@ const T=[
 const FLOOR=[[110,600],[170,553],[330,548],[420,530],[530,488],[800,452],[975,425],[1110,458],[1150,480],[1380,514],[1580,550],[1610,608],[1560,918],[295,920],[95,755]];
 function inside(x,y,p){let v=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
 function valid(x,y){return [[0,0],[-13,0],[13,0],[0,-9],[0,9]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!T.some(t=>inside(x+dx,y+dy,t[6])));}
+function approachPoints(poly){
+ const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length,cy=poly.reduce((s,p)=>s+p[1],0)/poly.length,out=[];
+ for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];for(const u of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,dx=x-cx,dy=y-cy,n=Math.hypot(dx,dy)||1;for(const d of [22,30,40]){const px=x+dx/n*d,py=y+dy/n*d;if(valid(px,py))out.push([px,py]);}}}
+ return out;
+}
 function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
 function mountLiveDining(c){
  const h=section(c);addText(h,"Завантаження їдальні…");
@@ -82,7 +95,7 @@ function mountLiveDining(c){
  const [bg,buffet,idle,...sprites]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),...T.map(t=>imgFromBlob(p[t[0]]))]);if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
- const tables=T.map((t,i)=>{const mask=document.createElement("canvas");mask.width=t[3];mask.height=t[4];const g=mask.getContext("2d");g.drawImage(sprites[i],0,0);return {x:t[1],y:t[2],w:t[3],h:t[4],depth:t[5],im:sprites[i],name:"Обідній стіл "+(i+1),alpha:g.getImageData(0,0,t[3],t[4]).data};});
+ const tables=T.map((t,i)=>{const mask=document.createElement("canvas");mask.width=t[3];mask.height=t[4];const g=mask.getContext("2d");g.drawImage(sprites[i],0,0);return {x:t[1],y:t[2],w:t[3],h:t[4],depth:t[5],im:sprites[i],name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,t[3],t[4]).data};});
  const drawWalk=createAcademyWalk(idle);
  let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragging=false,dx0=0,dy0=0,pz=1,selected=null,prev=0,raf=0,disposed=false;
  if(!valid(X,Y)){X=190;Y=655;}
@@ -93,11 +106,15 @@ function mountLiveDining(c){
  const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){const r=h.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);base=Math.max(W/SW,H/SH);ox=W*.5-X*scale();oy=H*.55-Y*scale();limit();}
  function zoom(next,x=W/2,y=H/2){const old=scale();z=Math.max(1,Math.min(3,next));const r=scale()/old;ox=x-(x-ox)*r;oy=y-(y-oy)*r;limit();}
  function clear(){selected=null;pnl.hidden=true;pnl.replaceChildren();}
- function select(o){selected=o;pnl.replaceChildren();pnl.hidden=false;addText(pnl,o.name,"strong");addButton(pnl,"Підійти",()=>navigate(o.x+o.w/2,o.depth+20));addButton(pnl,"✕",clear);}
+ function select(o){selected=o;pnl.replaceChildren();pnl.hidden=false;addText(pnl,o.name,"strong");addButton(pnl,"Підійти",()=>approach(o));addButton(pnl,"✕",clear);}
  const NX=70,NY=40,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
  function navigate(x,y){route=[];if(valid(x,y)&&segment(X,Y,x,y)){route=[[x,y]];return;}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return;const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
  for(let k=0;k<q.length;k++){const i=q[k],a=grid[i],d=Math.hypot(a.x-x,a.y-y);if(d<dist){dist=d;goal=i;}const col=i%NX,row=Math.floor(i/NX);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||u>=NX||v<0||v>=NY)continue;const j=v*NX+u,b=grid[j];if(prior[j]>=0||!b.ok||!segment(a.x,a.y,b.x,b.y))continue;prior[j]=i;q.push(j);}}
  const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);}
+ function approach(o){
+  if(!o.poly){navigate(o.x+o.w/2,o.depth+20);return;}
+  const candidates=approachPoints(o.poly).sort((a,b)=>Math.hypot(a[0]-X,a[1]-Y)-Math.hypot(b[0]-X,b[1]-Y));navigate(...(candidates[0]||[o.x+o.w/2,o.depth+20]));
+ }
  function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
  function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
