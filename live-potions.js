@@ -33,8 +33,10 @@ function mountLivePotions(content,choosePotion=false){
  const floor=[[0,649],[154,568],[213,485],[253,442],[302,438],[357,430],[446,394],[609,354],[852,328],[1075,342],[1190,363],[1319,393],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
  const obstacles=[...pieces.map(p=>p.foot),[[260,805],[294,791],[345,809],[343,848],[264,852]]].map(p=>p.map(([a,b])=>[a/1672,b/941]));
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
- const professor=typeof createProfessorNPC==='function'?createProfessorNPC({host,valid,hero:()=>({x,y}),scale:heroScale,onLesson:()=>openCauldronLessons()}):null;
- let route=[],lookX=0,lookY=0;
+ const professor=typeof createProfessorNPC==='function'?createProfessorNPC({host,valid,hero:()=>({x,y}),scale:heroScale,onLesson:()=>openCauldronLessons(),onFocus:()=>{route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform=''},onGather:(a,b)=>navigate(a,b)}):null;
+ let route=[],lookX=0,lookY=0,professorResult=null;
+ const receiveResult=e=>{if(e.detail&&Number.isFinite(e.detail.score))professorResult=e.detail};window.addEventListener('ignarion-potion-result',receiveResult);
+ function reportToProfessor(){if(professorResult){const result=professorResult;professorResult=null;professor?.feedback(result)}}
  function navigate(a,b){
  const nx=168,ny=94, nodes=[], index=(i,j)=>j*nx+i;
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)nodes.push({a:(i+.5)/nx,b:(j+.5)/ny,ok:valid((i+.5)/nx,(j+.5)/ny)});
@@ -53,7 +55,7 @@ function mountLivePotions(content,choosePotion=false){
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  let disposed=false;
- function dispose(){if(disposed)return;disposed=true;professor?.dispose();if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ function dispose(){if(disposed)return;disposed=true;window.removeEventListener('ignarion-potion-result',receiveResult);professor?.dispose();if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./hero-idle-v0923.png'],[overlay,'меблі кабінету','./potions-furniture.png']];
  const roomFailures=new Set();
@@ -82,7 +84,7 @@ function mountLivePotions(content,choosePotion=false){
  }
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||(modal&&!trip))return;professor?.tick(dt);
  if(Math.hypot(x-tx,y-ty)<.002&&route.length){[tx,ty]=route.shift()}
- let manual=Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
+ let manual=!professor?.conversing&&Math.hypot(...joy)>.08,a=manual?joy[0]*.5625:tx-x,b=manual?joy[1]:ty-y,n=Math.hypot(a*1.7778,b),moving=false;
  if(n>.001 && dt>0){
    const speed=(trip?walkSpeed*1.65:walkSpeed)*dt*(manual?Math.min(n,1):1);
    const step=manual?speed:Math.min(speed,n);
@@ -112,7 +114,7 @@ function mountLivePotions(content,choosePotion=false){
  walkHold=moving ? .075:Math.max(0,walkHold-dt);
  if(!moving&&manual&&walkHold>0)moving=true;
  if(!moving){turnTime=0;turnCandidate=-1;}
- let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if(follow&&!pinch){const ease=1-Math.exp(-dt/.065);ox+=(W*.5-x*bw-ox)*ease;oy+=(H*.56-y*bh-oy)*ease;dirty=true}limit(bw,bh);
+ let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if((follow||professor?.conversing)&&!pinch){const talking=professor?.conversing,near=talking&&Math.hypot((professor.pos.x-x)*bw,(professor.pos.y-y)*bh)<W*.75,fx=near?(x+professor.pos.x)/2:x,fy=near?(y+professor.pos.y)/2:y;const ease=1-Math.exp(-dt/(talking ? .19 : .065));ox+=(W*.5-fx*bw-ox)*ease;oy+=(H*(talking ? .38 : .56)-fy*bh-oy)*ease;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);const drawHero=()=>{let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
@@ -453,6 +455,7 @@ function mountLivePotions(content,choosePotion=false){
     modal=null;dirty=true;
     if(choice?.freeBrew&&!disposed&&host.isConnected)openBrewing();
     else if(fromMenu&&!disposed)renderLessons();
+     else if(!disposed)reportToProfessor();
    }
   });
  }
@@ -463,7 +466,7 @@ function mountLivePotions(content,choosePotion=false){
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Зіллєваріння');
   panel.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#112722;overflow:hidden';
   document.body.append(panel);
-  window.openIgnarionBrew(panel,()=>{modal=null;dirty=true});
+  window.openIgnarionBrew(panel,()=>{modal=null;dirty=true;reportToProfessor()});
  }
  async function openIngredientBook(){
   if(modal||disposed||openingArtBook)return;

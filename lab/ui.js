@@ -235,6 +235,7 @@ function showStation(r,run,s){
 }
 function result(r,run){
  const {first,passed,score,rows}=A.complete(db,r,run);save();page('Підсумок')
+ if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{score,spoiled:!!run.spoiled,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
  if(run.spoiled){
    html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
    root.querySelector('.paper p').textContent=run.spoiled

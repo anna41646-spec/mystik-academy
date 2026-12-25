@@ -959,6 +959,7 @@
           delete player.brewSession;
           if (xp) addXP(xp);
           const saved = save();
+          window.dispatchEvent(new CustomEvent('ignarion-potion-result',{detail:{score:s.quality,spoiled:false}}));
           updateHeader();
           audio.success();
           q("h2").textContent = r.title;

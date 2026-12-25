@@ -2,17 +2,17 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.114";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.115";
 
 const GAME_FILES = [
-  "./index.html?v=09113",
-  "./lab/index.html?v=09113",
+  "./index.html?v=09115",
+  "./lab/index.html?v=09115",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09111",
   "./lab/workshop.js?v=09110",
   "./lab/materials.js?v=09110",
   "./lab/hearth.js?v=09112",
-  "./lab/ui.js?v=09113",
+  "./lab/ui.js?v=09115",
   "./lab/style.css?v=09113",
   "./lab/art/base.png",
   "./lab/art/tables.png?v=0993",
@@ -53,15 +53,15 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=0972",
-  "./game.js?v=09113",
+  "./game.js?v=09115",
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
   "./live-library.js?v=0956",
   "./manifest.json",
-  "./professor-npc.js?v=114",
-  "./live-potions.js?v=09114",
-  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=09112","./brewing.js?v=09110","./brewing.css?v=09110",
+  "./professor-npc.js?v=115", "./professor-pack.json?v=115",
+  "./live-potions.js?v=09115",
+  "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=09112","./brewing.js?v=09115","./brewing.css?v=09110",
   "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
   "./hero-idle-v0923.png",
@@ -82,7 +82,7 @@ const files = new Map(GAME_FILES.map(path => {
 const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
 // Only reuse exact versioned asset URLs.
 // Keep the active cache intact while installing the new menu under its own key.
-const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.113", CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.114", CACHE_PREFIX+"v0.9.113", CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
 let selected;
 function gameCache() {
   if (!selected) selected = (async () => {
