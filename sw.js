@@ -2,10 +2,10 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.116";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.117";
 
 const GAME_FILES = [
-  "./index.html?v=09116",
+  "./index.html?v=09117",
   "./lab/index.html?v=09115",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09111",
@@ -53,11 +53,12 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=0972",
-  "./game.js?v=09116",
+  "./game.js?v=09117",
+  "./main-dining.js?v=09117",
   "./campus-v05.jpg",
   "./library.svg",
   "./academy-walk.js?v=0936",
-  "./live-library.js?v=0956",
+  "./live-library.js?v=09117",
   "./manifest.json",
   "./professor-npc.js?v=115", "./professor-pack.json?v=115",
   "./live-potions.js?v=09115",
@@ -82,7 +83,7 @@ const files = new Map(GAME_FILES.map(path => {
 const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
 // Only reuse exact versioned asset URLs.
 // Keep the active cache intact while installing the new menu under its own key.
-const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.115", CACHE_PREFIX+"v0.9.114", CACHE_PREFIX+"v0.9.113", CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.116", CACHE_PREFIX+"v0.9.115", CACHE_PREFIX+"v0.9.114", CACHE_PREFIX+"v0.9.113", CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
 let selected;
 function gameCache() {
   if (!selected) selected = (async () => {

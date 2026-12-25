@@ -500,7 +500,7 @@ function renderCampus() {
    halo.appendChild(rays);glow.appendChild(halo);
  }
 
- function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');sunGlow(zone.getAttribute('points').split(' ').map(p=>p.split(',').map(Number)));panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
+ function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');sunGlow(zone.getAttribute('points').split(' ').map(p=>p.split(',').map(Number)));panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');if(title==='Головний корпус'){addButton(panel,'Увійти',renderMainBuilding);return;}for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
  for(const [name,coords,ids] of shapes){const zone=document.createElementNS(ns,'polygon');zone.setAttribute('points',coords.map(p=>p.join(',')).join(' '));zone.setAttribute('tabindex','0');zone.setAttribute('role','button');zone.setAttribute('aria-label',name);zone.classList.add('campus-zone');const anchor=[(Math.min(...coords.map(p=>p[0]))+Math.max(...coords.map(p=>p[0])))/2,Math.max(...coords.map(p=>p[1]))];const activate=()=>choose(ids,name,zone,anchor);zone.onclick=()=>{if(!moved)activate()};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}};overlay.appendChild(zone);}
  map.appendChild(panel);scroll.appendChild(map);content.append(scroll);
  if(!usingNewArt){
@@ -593,6 +593,13 @@ function renderLocation(id,choosePotion=false) {
 
   const content = clearContent(location.name);
 
+  if(id === "dining") {
+    $("game-screen").classList.add("library-full");
+    mountLiveDining(content);
+    saveGame();
+    return;
+  }
+
   if(id === "library") {
     $("game-screen").classList.add("library-full");
     mountLiveLibrary(content);
@@ -630,6 +637,7 @@ function renderLocation(id,choosePotion=false) {
   if (CAMPUS.some(c=>c[0]===id)) {
     renderScene(content,id);
     if(id==='academy' && !player.faculty) addButton(content,'Пройти вступ',renderIntroduction);
+    if(mainBuildingRoomIds.has(id))addButton(content,'← Головний корпус',renderMainBuilding);
     addButton(content,'Карта академії',renderCampus);
   }
   addButton(content,'Карта Авреліону',renderAurelion);
@@ -861,6 +869,7 @@ function potionGrade(q){return q>=95?['Бездоганне',30]:q>=80?['Від�
 function renderInventory() {
 
   const content = clearContent("Інвентар");
+  if(player.location==='dining')addButton(content,'← Їдальня',()=>renderLocation('dining'));
 
   if (!player.inventory.length) {
 

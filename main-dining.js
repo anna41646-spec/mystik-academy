@@ -1,0 +1,120 @@
+(function mainDiningModule(){
+"use strict";
+const HASH="f28ef183bf23191a03d6e15c9d7f39a6b1b99eb374bca42829313be556109be7";
+const SIZES={mainMap:[1536,1024],background:[1670,941],buffet:[1670,941],table1:[222,166],table2:[236,178],table3:[248,185],table4:[277,207],table5:[280,210],table6:[305,215]};
+let assets,reading;
+function db(){return new Promise((ok,no)=>{const r=indexedDB.open("ignarion-main-dining-assets",1);r.onupgradeneeded=()=>r.result.createObjectStore("packs");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error("Сховище заблоковано."));});}
+async function load(){if(assets!==undefined)return assets;if(!reading)reading=(async()=>{const d=await db();try{return await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("v1");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}finally{d.close();}})().catch(()=>null);const p=await reading;if(assets===undefined)assets=p;return assets;}
+async function store(p){const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти ресурси."));t.objectStore("packs").put(p,"v1");});}finally{d.close();}assets=p;}
+function imgFromBlob(blob){return new Promise((ok,no)=>{const i=new Image(),url=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(url);ok(i);};i.onerror=()=>{URL.revokeObjectURL(url);no(Error("Пошкоджене зображення."));};i.src=url;});}
+function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error("Не завантажилася героїня."));i.src=url;});}
+async function parse(file){
+ if(!file||file.size>16000000)throw Error("Обери оригінальний Ignarion-main-dining.json.");
+ const bytes=await file.arrayBuffer();
+ if(globalThis.crypto?.subtle){const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");if(h!==HASH)throw Error("Файл не відповідає затвердженому пакету.");}
+ const raw=JSON.parse(new TextDecoder().decode(bytes));if(raw.kind!=="ignarion-main-dining-v1"||!raw.images)throw Error("Невірний пакет.");
+ const p={};for(const [k,[w,h]] of Object.entries(SIZES)){const s=raw.images[k];if(typeof s!=="string"||s.length>6500000)throw Error("Відсутній ресурс "+k);const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(b[0]!==137||b[1]!==80||b[2]!==78||b[3]!==71)throw Error("Очікувався PNG.");const blob=new Blob([b],{type:"image/png"}),i=await imgFromBlob(blob);if(i.naturalWidth!==w||i.naturalHeight!==h)throw Error("Невірні розміри "+k);p[k]=blob;}return p;
+}
+function install(host,after){const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.hidden=true;host.append(f);const b=addButton(host,"Встановити корпус і їдальню",()=>f.click()),s=addText(host,"Одноразовий імпорт Ignarion-main-dining.json. Збереження героїні не змінюються.");f.onchange=async()=>{if(!f.files?.[0])return;b.disabled=true;s.textContent="Перевірка та збереження зображень…";try{await store(await parse(f.files[0]));if(host.isConnected)after();}catch(e){if(host.isConnected){s.textContent=e.message||"Не вдалося встановити пакет.";b.disabled=false;}}finally{f.value="";}};}
+const ROOMS=[
+["books_tower","Вежа живих книг",80,37,110,86],["rector","Кабінет ректора",326,33,111,76],["ether","Вежа Ефіру",579,34,112,89],
+["museum","Музей магії",72,137,143,58],["workshop","Магічна майстерня",217,137,101,58],["runes","Кабінет рун та артефактів",432,137,96,60],["history","Кабінет історії магії",529,137,157,60],
+["library","Бібліотека",56,217,173,71],["teaching","Навчальне крило",230,218,101,69],["spellcasting","Кабінет заклинань",408,218,94,69],["elements","Кабінет магії стихій",505,219,101,69],["defense","Кабінет захисної магії",609,219,107,69],
+["dining","Їдальня",46,307,179,93],["kitchen","Кухня",230,308,87,91],["vestibule","Вестибюль · вхідний прохід",322,319,29,79],["academy","Великий зал",353,307,99,93],["healer","Цілительське крило",465,308,167,92],["shop","Крамниця академії",636,308,99,92],
+["portals","Зала порталів",47,415,149,71],["archive","Архів стародавніх рукописів",198,415,114,71],["vault","Сховище магічних артефактів",434,415,115,71],["dungeon","Підземелля",596,415,113,71]];
+const roomIds=new Set(ROOMS.map(r=>r[0]));
+function loc(r){return GAME_DATA.locations.find(l=>l.id===r[0]);}
+function allowed(r){const l=loc(r);return !l||player.level>=l.level;}
+function enter(r){if(loc(r)){renderLocation(r[0]);return;}const c=clearContent(r[1]);addText(c,"Інтер’єр цього приміщення ще розробляється.");addButton(c,"← Головний корпус",renderMainBuilding);}
+function list(host){for(const [name,a,b] of [["Вежі",0,3],["Третій поверх",3,7],["Другий поверх",7,12],["Перший поверх",12,18],["Підземний поверх",18,22]]){addText(host,name,"h3");for(const r of ROOMS.slice(a,b))addButton(host,r[1]+(!allowed(r)?" · рівень "+loc(r).level:!loc(r)?" · план":""),()=>enter(r),!allowed(r));}}
+function section(c){const h=document.createElement("section");c.append(h);return h;}
+function el(p,tag,style){const e=document.createElement(tag);if(style)e.style.cssText=style;p.append(e);return e;}
+function button(p,name,fn){const b=addButton(p,name,fn);b.style.cssText="margin:0;padding:7px 10px;min-height:34px;font-size:12px;pointer-events:auto";return b;}
+function toolbar(h){return el(h,"div","position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:5;pointer-events:none");}
+function panel(h){const p=el(h,"div","position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:10px;max-width:70%;background:#21392fef;border:1px solid #c7a76c;border-radius:10px;padding:8px;color:#f5e5c4;text-align:center;z-index:5");p.hidden=true;return p;}
+function gestures(view,handlers){
+ const pointers=new Map();let drag=null,pinch=null;
+ const pos=e=>{const r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+ view.onpointerdown=e=>{e.preventDefault();view.setPointerCapture(e.pointerId);const p=pos(e);pointers.set(e.pointerId,p);if(pointers.size===1){drag={p,m:false};handlers.start();}else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};drag=null;handlers.pinchStart();}};
+ view.onpointermove=e=>{if(!pointers.has(e.pointerId))return;const p=pos(e);pointers.set(e.pointerId,p);if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()];handlers.pinch(Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,(a[0]+b[0])/2,(a[1]+b[1])/2);return;}if(!drag)return;const x=p[0]-drag.p[0],y=p[1]-drag.p[1];if(Math.hypot(x,y)>7)drag.m=true;if(drag.m)handlers.drag(x,y);};
+ function end(e,click){if(!pointers.has(e.pointerId))return;const p=pos(e);if(click&&!pinch&&drag&&!drag.m)handlers.tap(...p);pointers.delete(e.pointerId);drag=null;if(pointers.size<2)pinch=null;if(!pointers.size)handlers.end();}
+ view.onpointerup=e=>end(e,true);view.onpointercancel=view.onlostpointercapture=e=>end(e,false);view.onwheel=e=>{e.preventDefault();handlers.wheel(Math.exp(-e.deltaY*.002),...pos(e));};
+}
+function renderMainBuilding(){
+ const c=clearContent("Головний корпус"),h=section(c);addText(h,"Завантаження карти…");
+ load().then(async p=>{if(!h.isConnected)return;h.replaceChildren();
+ if(!p){addButton(h,"← Територія академії",renderCampus);install(h,renderMainBuilding);list(h);return;}
+ try{
+ const im=await imgFromBlob(p.mainMap);if(!h.isConnected)return;$("game-screen").classList.add("campus-full");
+ h.style.cssText="position:absolute;inset:0;overflow:hidden;background:#182922;touch-action:none";
+ const view=el(h,"div","position:absolute;inset:0;overflow:hidden;touch-action:none");
+ const art=el(view,"div","position:absolute;left:0;top:0;width:768px;height:512px;transform-origin:0 0;user-select:none;pointer-events:none");
+ im.style.cssText="width:768px;height:512px;display:block;filter:none";im.draggable=false;art.append(im);
+ const glow=el(art,"div","position:absolute;border:2px solid #ffe3a2;box-shadow:0 0 8px #ffe2a0;background:#ffe0a01a;border-radius:5px;pointer-events:none;display:none");
+ const tools=toolbar(h),pnl=panel(h);let z=1,fit=1,ox=0,oy=0,dx=0,dy=0,pz=1;
+ const scale=()=>fit*z;function paint(){const s=scale(),w=768*s,ht=512*s,VW=view.clientWidth,VH=view.clientHeight;ox=w>VW?Math.max(VW-w,Math.min(0,ox)):(VW-w)/2;oy=ht>VH?Math.max(VH-ht,Math.min(0,oy)):(VH-ht)/2;art.style.transform="translate("+ox+"px,"+oy+"px) scale("+s+")";}
+ function resize(){fit=Math.max(.01,Math.min(view.clientWidth/768,view.clientHeight/512));z=1;ox=(view.clientWidth-768*fit)/2;oy=(view.clientHeight-512*fit)/2;paint();}
+ function zoom(next,x=view.clientWidth/2,y=view.clientHeight/2){const old=scale();z=Math.max(1,Math.min(4,next));const r=scale()/old;ox=x-(x-ox)*r;oy=y-(y-oy)*r;paint();}
+ function select(r){pnl.replaceChildren();if(!r){pnl.hidden=true;glow.style.display="none";return;}glow.style.display="block";Object.assign(glow.style,{left:r[2]+"px",top:r[3]+"px",width:r[4]+"px",height:r[5]+"px"});pnl.hidden=false;addText(pnl,r[1],"strong");if(!loc(r))addText(pnl,"Заплановане приміщення");addButton(pnl,allowed(r)?"Увійти":"Потрібен рівень "+loc(r).level,()=>enter(r),!allowed(r));addButton(pnl,"✕",()=>select(null));}
+ button(tools,"← Територія",renderCampus);button(tools,"−",()=>zoom(z/1.25));button(tools,"+",()=>zoom(z*1.25));button(tools,"Список",()=>{const c=clearContent("Приміщення головного корпусу");addButton(c,"← Карта корпусу",renderMainBuilding);list(c);});
+ gestures(view,{start(){dx=ox;dy=oy;},pinchStart(){pz=z;},pinch(r,x,y){zoom(pz*r,x,y);},drag(x,y){ox=dx+x;oy=dy+y;paint();},tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();select(ROOMS.find(r=>x>=r[2]&&x<=r[2]+r[4]&&y>=r[3]&&y<=r[3]+r[5]));},end(){},wheel(r,x,y){zoom(z*r,x,y);}});
+ resize();const ro=new ResizeObserver(resize);ro.observe(view);const mo=new MutationObserver(()=>{if(!h.isConnected){ro.disconnect();mo.disconnect();}});mo.observe(c,{childList:true});
+ }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("campus-full");h.replaceChildren();addText(h,"Карта не завантажилася.");addButton(h,"← Територія",renderCampus);install(h,renderMainBuilding);list(h);}
+ });
+}
+const SW=1672,SH=941;
+const T=[
+["table1",864,353,222,166,515,[[877,468],[903,434],[1005,431],[1068,466],[1068,503],[1038,518],[898,518],[870,499]]],
+["table2",535,428,236,178,602,[[544,557],[567,515],[710,513],[752,547],[754,586],[721,605],[565,605],[541,587]]],
+["table3",1217,500,248,185,679,[[1228,632],[1250,590],[1400,588],[1454,624],[1455,664],[1424,682],[1251,682],[1228,663]]],
+["table4",228,593,277,207,792,[[239,739],[266,687],[447,685],[494,728],[495,778],[461,795],[257,795],[233,775]]],
+["table5",1084,674,280,210,878,[[1093,823],[1115,774],[1294,774],[1348,815],[1351,861],[1311,881],[1111,881],[1090,857]]],
+["table6",607,696,305,215,905,[[618,850],[645,798],[839,795],[899,839],[899,888],[864,908],[631,908],[612,886]]]];
+const FLOOR=[[110,600],[170,553],[330,548],[420,530],[530,488],[800,452],[975,425],[1110,458],[1150,480],[1380,514],[1580,550],[1610,608],[1560,918],[295,920],[95,755]];
+function inside(x,y,p){let v=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
+function valid(x,y){return [[0,0],[-13,0],[13,0],[0,-9],[0,9]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!T.some(t=>inside(x+dx,y+dy,t[6])));}
+function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
+function mountLiveDining(c){
+ const h=section(c);addText(h,"Завантаження їдальні…");
+ load().then(async p=>{if(!h.isConnected)return;
+ if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));return;}
+ try{
+ const [bg,buffet,idle,...sprites]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),...T.map(t=>imgFromBlob(p[t[0]]))]);if(!h.isConnected)return;
+ h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
+ const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
+ const tables=T.map((t,i)=>{const mask=document.createElement("canvas");mask.width=t[3];mask.height=t[4];const g=mask.getContext("2d");g.drawImage(sprites[i],0,0);return {x:t[1],y:t[2],w:t[3],h:t[4],depth:t[5],im:sprites[i],name:"Обідній стіл "+(i+1),alpha:g.getImageData(0,0,t[3],t[4]).data};});
+ const drawWalk=createAcademyWalk(idle);
+ let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragging=false,dx0=0,dy0=0,pz=1,selected=null,prev=0,raf=0,disposed=false;
+ if(!valid(X,Y)){X=190;Y=655;}
+ const tools=toolbar(h),pnl=panel(h);
+ button(tools,"← Корпус",renderMainBuilding);button(tools,"−",()=>zoom(z/1.2));button(tools,"+",()=>zoom(z*1.2));const camera=button(tools,"Камера: слідування",()=>{follow=!follow;camera.textContent="Камера: "+(follow?"слідування":"вільна");});button(tools,"Героїня",()=>renderProfile(()=>renderLocation("dining")));button(tools,"Сумка",renderInventory);
+ const pad=el(h,"div","position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
+ const stick=el(pad,"div","position:absolute;left:29px;top:29px;width:36px;height:36px;border-radius:50%;background:#d3b479c9;border:1px solid #f3d9a8");
+ const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){const r=h.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);base=Math.max(W/SW,H/SH);ox=W*.5-X*scale();oy=H*.55-Y*scale();limit();}
+ function zoom(next,x=W/2,y=H/2){const old=scale();z=Math.max(1,Math.min(3,next));const r=scale()/old;ox=x-(x-ox)*r;oy=y-(y-oy)*r;limit();}
+ function clear(){selected=null;pnl.hidden=true;pnl.replaceChildren();}
+ function select(o){selected=o;pnl.replaceChildren();pnl.hidden=false;addText(pnl,o.name,"strong");addButton(pnl,"Підійти",()=>navigate(o.x+o.w/2,o.depth+20));addButton(pnl,"✕",clear);}
+ const NX=70,NY=40,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
+ function navigate(x,y){route=[];if(valid(x,y)&&segment(X,Y,x,y)){route=[[x,y]];return;}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return;const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
+ for(let k=0;k<q.length;k++){const i=q[k],a=grid[i],d=Math.hypot(a.x-x,a.y-y);if(d<dist){dist=d;goal=i;}const col=i%NX,row=Math.floor(i/NX);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||u>=NX||v<0||v>=NY)continue;const j=v*NX+u,b=grid[j];if(prior[j]>=0||!b.ok||!segment(a.x,a.y,b.x,b.y))continue;prior[j]=i;q.push(j);}}
+ const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);}
+ function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
+ function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o;}return null;}
+ function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
+ const sorted=[...tables].sort((a,b)=>a.depth-b.depth);
+ function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden)return;let dx=0,dy=0,manual=Math.hypot(...joy)>.08;if(manual){route=[];dx=joy[0];dy=joy[1];}else if(route.length){let p=route[0];if(Math.hypot(p[0]-X,p[1]-Y)<3){route.shift();p=route[0];}if(p){dx=p[0]-X;dy=p[1]-Y;}}
+ const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?125*dt*Math.min(1,n):Math.min(125*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
+ if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
+ if(follow&&!dragging){const s=scale(),ease=1-Math.exp(-dt*9);ox+=(W*.50-X*s-(moving?dx/(n||1)*W*.10:0)-ox)*ease;oy+=(H*.55-Y*s-(moving?dy/(n||1)*H*.08:0)-oy)*ease;}
+ limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)if(o.depth<=Y)drawTable(o);
+ const ht=140+55*Math.max(0,Math.min(1,(Y-450)/450)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
+ function free(){follow=false;camera.textContent="Камера: вільна";}
+ gestures(cv,{start(){dragging=true;dx0=ox;dy0=oy;},pinchStart(){pz=z;free();},pinch(r,x,y){zoom(pz*r,x,y);},drag(x,y){free();ox=dx0+x;oy=dy0+y;limit();},tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();const o=pick(x,y);if(o)select(o);else if(x>420&&x<970&&y>345&&y<460)select({name:"Буфет",x:450,w:480,depth:505});else{clear();navigate(x,y);}},end(){dragging=false;},wheel(r,x,y){free();zoom(z*r,x,y);}});
+ function moveJoy(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];clear();}
+ pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(joyId);moveJoy(e);};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];stick.style.transform="";};
+ const ro=new ResizeObserver(resize);ro.observe(h);resize();const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
+ }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити їдальню.");addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));}
+ });
+}
+Object.assign(globalThis,{renderMainBuilding,mountLiveDining,mainBuildingRoomIds:roomIds});
+})();
