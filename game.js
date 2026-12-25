@@ -405,14 +405,73 @@ if(!GAME_DATA.locations.some(l=>l.id==='potions')) GAME_DATA.locations.push({id:
 for (const [id,name,level] of CAMPUS) {
  if (!GAME_DATA.locations.some(l=>l.id===id)) GAME_DATA.locations.push({id,name,level});
 }
+
+/* Aurelion approved campus map, stored separately from player progress. */
+let aurelionArt;
+let aurelionArtPromise;
+function openAurelionArtDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('ignarion-campus-art',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('art'))req.result.createObjectStore('art');};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+    req.onblocked=()=>reject(new Error('Campus storage is blocked'));
+  });
+}
+async function readAurelionArt(){
+  const db=await openAurelionArtDB();
+  try{return await new Promise((resolve,reject)=>{
+    const req=db.transaction('art','readonly').objectStore('art').get('aurelion');
+    req.onsuccess=()=>resolve(req.result instanceof Blob?req.result:null);
+    req.onerror=()=>reject(req.error);
+  });}finally{db.close();}
+}
+async function storeAurelionArt(blob){
+  const db=await openAurelionArtDB();
+  try{await new Promise((resolve,reject)=>{
+    const tx=db.transaction('art','readwrite');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Campus storage aborted'));
+    tx.objectStore('art').put(blob,'aurelion');
+  });}finally{db.close();}
+}
+async function validateAurelionArt(file){
+  if(!file||file.size>10*1024*1024)throw Error('Обери затверджений файл campus-aurelion.png.');
+  if(globalThis.crypto?.subtle){
+    const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hash!=='ddc41e5f34876d70f3149c7522ff61d5b041198c0625b160de4548624c7b826d')throw Error('Обери оригінальний файл campus-aurelion.png без змін.');
+  }
+  const url=URL.createObjectURL(file);
+  try{await new Promise((resolve,reject)=>{
+    const probe=new Image();probe.onload=()=>probe.naturalWidth===1671&&probe.naturalHeight===941?resolve():reject(Error('Невірний розмір карти.'));
+    probe.onerror=()=>reject(Error('Не вдалося відкрити PNG.'));probe.src=url;
+  });}finally{URL.revokeObjectURL(url);}
+}
+const AURELION_ZONES=[
+ ['Головний корпус',[[44,33],[44,23],[45,22],[45.4,17],[46.3,25],[48,25],[49.2,21],[50,15],[50.7,12],[51.6,20],[52.7,18],[53.5,12],[54.8,.7],[55.7,13],[57.5,13],[59.8,13],[61.3,6],[62.5,3],[63.2,10],[64.1,14],[64.7,20],[66.5,21],[67.2,17],[68.2,19],[69.5,25],[70,14],[71.5,21],[73.5,18],[73.5,32],[68.5,34],[59,34.5],[52,34.5],[47,34]],['academy','teaching','potions','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],
+ ['Обсерваторія',[[81,20],[81.3,14],[82,11],[83.5,9.5],[84.3,8.5],[85,9.5],[86.6,10.6],[87.4,13],[88,20],[85.6,20.7],[82,20.5]],['astral']],
+ ['Оранжерея',[[22,45],[22.1,35.8],[23.4,33.9],[25,32.6],[28,31.5],[29.1,29],[30.3,27.7],[31,26.2],[32.1,28.6],[33.5,30.6],[35.6,31.9],[37.6,33.6],[38.8,36.5],[38.8,44.5],[36.2,46],[26,47],[23,46]],['greenhouse']],
+ ['Арена',[[85,43.5],[85.4,39.4],[87,38.2],[89,37.6],[92,37.7],[95,38.4],[97.5,39.9],[98,43],[97.5,45.6],[95,47.1],[90,47.8],[87,46.6]],['arena']],
+ ['Поле польотів',[[59,47],[62,43],[69,40],[78,40],[83,41],[84,46],[92,49],[92.5,51],[85,55.7],[77,56],[68,53],[60,50]],['flying_field']],
+ ['Корпус алхімії та зілля',[[6.2,58],[6.2,52.4],[7,49.5],[9.8,47],[12.3,46],[12.6,42],[13.2,40],[13.8,42],[13.9,46],[15.2,45.5],[15.3,44],[16.1,44],[16.2,48],[18.4,48],[19.9,51],[19.8,57],[16.7,59],[10.5,60]],['alchemy','potions']],
+ ['Гуртожиток',[[5,83.8],[5.3,78.5],[8.2,75],[8.8,71],[9.6,70.6],[10,74],[12,73],[13.3,70],[15.7,70.2],[16.9,69.2],[18.4,69.2],[19,73],[20.2,71.8],[22,73],[23,72],[24.4,72],[25,71],[27,71],[28,69],[29,68.3],[29.5,71],[31.4,73.2],[31.5,80.8],[29,83],[22,85.5],[13.2,88],[8,87.6]],['dormitory']],
+ ['Магічні істоти',[[69.5,71.5],[70,66.5],[73,64.2],[76.1,62.2],[80.3,61.6],[82.4,61.7],[85.5,64.2],[88.3,65],[91.7,65.6],[94.8,68.6],[95.4,71],[94.5,74.9],[89,75.2],[82,74.8],[74,73.8]],['creatures']],
+ ['Магічний ліс',[[85.5,89],[86.8,83],[89,79.8],[92,78.8],[95,81],[96.7,85],[97,92],[94.5,94],[89,93]],['forest']],
+ ['Центральна площа',[[36.8,54.2],[39.8,52],[43.5,50.7],[44,46.5],[46.5,44],[48.5,46],[48.8,50.4],[52.3,52],[55.3,55],[54.3,58],[50,59.6],[43,59.8],[38.2,57.6]],['garden']]
+];
+
 function renderCampus() {
  const content=clearContent('Територія Ignarion Magic Academy');
  $('game-screen').classList.add('campus-full');
  const scroll=document.createElement('div');scroll.className='campus-scroll';
  const map=document.createElement('div');map.className='illustrated-campus';
- const img=document.createElement('img');img.src='./campus-v05.jpg';img.alt='Карта академії';map.appendChild(img);
+ const usingNewArt=aurelionArt instanceof Blob;
+ const img=document.createElement('img');
+ const artURL=usingNewArt?URL.createObjectURL(aurelionArt):null;
+ img.src=artURL||'./campus-v05.jpg';img.alt='Карта академії';map.appendChild(img);
+ if(usingNewArt){img.style.filter='none';img.addEventListener('load',()=>URL.revokeObjectURL(artURL),{once:true});img.addEventListener('error',()=>{URL.revokeObjectURL(artURL);aurelionArt=null;if(scroll.isConnected)renderCampus();},{once:true});}
  const panel=document.createElement('div');panel.className='campus-selection';panel.setAttribute('aria-live','polite');
- const shapes=[
+ const shapes=usingNewArt?AURELION_ZONES:[
  ['Головний корпус',[[41.0,31.08],[41.6,17.05],[43.1,7.64],[44.5,17.76],[45.9,19.89],[47.2,15.45],[48.3,8.35],[49.5,17.94],[50.7,13.32],[51.9,8.7],[53.5,0.53],[54.9,10.3],[56.2,14.39],[57.8,12.26],[59.0,7.28],[60.8,1.24],[62.6,12.26],[64.1,17.41],[65.5,19.89],[67.4,19.54],[68.9,9.95],[70.6,16.87],[71.6,19.89],[71.6,32.33],[67.9,34.99],[57.2,35.52],[48.2,33.75]],['academy','teaching','potions','library','books_tower','museum','healer','ether','dining','shop','rector','workshop','dungeon','portals']],
  ['Обсерваторія',[[79.8,20.0],[80.0,13.7],[81.0,10.5],[83.2,8.9],[83.7,7.6],[85.0,7.6],[85.8,9.0],[86.6,10.8],[88.3,9.2],[88.9,10.0],[88.1,12.0],[86.7,13.8],[87.6,15.2],[87.7,20.0],[85.0,20.7],[81.0,20.4]],['astral']],
  ['Оранжерея',[[19.0,41.74],[19.1,35.17],[20.4,31.62],[23.1,29.13],[26.3,27.71],[26.5,24.69],[28.1,22.38],[29.8,24.69],[30.5,27.71],[33.5,29.66],[35.5,32.68],[36.5,36.06],[36.2,42.63],[33.0,44.58],[24.5,43.69]],['greenhouse']],
@@ -444,6 +503,22 @@ function renderCampus() {
  function choose(ids,title,zone,anchor){if(selected)selected.classList.remove('selected');selected=zone;zone.classList.add('selected');sunGlow(zone.getAttribute('points').split(' ').map(p=>p.split(',').map(Number)));panel.replaceChildren();panel.style.left=anchor[0]+'%';panel.style.top=anchor[1]+'%';addText(panel,title,'strong');for(const id of ids){const c=CAMPUS.find(x=>x[0]===id);const loc=GAME_DATA.locations.find(x=>x.id===id);const name=c?c[1]:loc.name;const level=c?c[2]:loc.level;addButton(panel,(ids.length===1?'Увійти':name)+(player.level<level?' · 🔒 '+level:''),()=>renderLocation(id),player.level<level);}}
  for(const [name,coords,ids] of shapes){const zone=document.createElementNS(ns,'polygon');zone.setAttribute('points',coords.map(p=>p.join(',')).join(' '));zone.setAttribute('tabindex','0');zone.setAttribute('role','button');zone.setAttribute('aria-label',name);zone.classList.add('campus-zone');const anchor=[(Math.min(...coords.map(p=>p[0]))+Math.max(...coords.map(p=>p[0])))/2,Math.max(...coords.map(p=>p[1]))];const activate=()=>choose(ids,name,zone,anchor);zone.onclick=()=>{if(!moved)activate()};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}};overlay.appendChild(zone);}
  map.appendChild(panel);scroll.appendChild(map);content.append(scroll);
+ if(!usingNewArt){
+   const picker=document.createElement('input');picker.type='file';picker.accept='image/png,.png';picker.hidden=true;content.appendChild(picker);
+   const install=addButton(content,'Встановити нову карту',()=>picker.click());
+   install.style.cssText='position:absolute;left:8px;top:8px;z-index:5;width:auto;max-width:65%;font-size:12px;padding:6px 9px;min-height:32px;margin:0';
+   picker.onchange=async()=>{
+     const file=picker.files?.[0];if(!file)return;
+     install.disabled=true;install.textContent='Збереження карти…';
+     try{await validateAurelionArt(file);await storeAurelionArt(file);aurelionArt=file;if(scroll.isConnected)renderCampus();}
+     catch(e){if(scroll.isConnected){install.disabled=false;install.textContent='Встановити нову карту';alert(e.message||'Не вдалося зберегти карту.');}}
+     finally{picker.value='';}
+   };
+   if(aurelionArt===undefined){
+     aurelionArtPromise??=readAurelionArt().catch(()=>null);
+     aurelionArtPromise.then(blob=>{if(aurelionArt!==undefined)return;aurelionArt=blob;if(blob&&scroll.isConnected)renderCampus();});
+   }
+ }
  const back=addButton(content,'← Авреліон',renderAurelion);back.classList.add('campus-back');
  const close=()=>{panel.replaceChildren();if(selected)selected.classList.remove("selected");selected=null;glow.replaceChildren();};
  let scale=1,x=0,y=0,moved=false,points=new Map(),last=null;
