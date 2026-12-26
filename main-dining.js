@@ -59,9 +59,9 @@ function renderMainBuilding(){
  const art=el(view,"div","position:absolute;left:0;top:0;width:768px;height:512px;transform-origin:0 0;user-select:none;pointer-events:none");
  im.style.cssText="width:768px;height:512px;display:block;filter:none";im.draggable=false;art.append(im);
  const glow=el(art,"div","position:absolute;border:2px solid #ffe3a2;box-shadow:0 0 8px #ffe2a0;background:#ffe0a01a;border-radius:5px;pointer-events:none;display:none");
- const tools=toolbar(h),pnl=panel(h);let z=1,fit=1,ox=0,oy=0,dx=0,dy=0,pz=1;
+ const tools=toolbar(h),pnl=panel(h);let z=1,fit=1,ox=0,oy=0,dx=0,dy=0,pz=1,lastW=0,lastH=0;
  const scale=()=>fit*z;function paint(){const s=scale(),w=768*s,ht=512*s,VW=view.clientWidth,VH=view.clientHeight;ox=w>VW?Math.max(VW-w,Math.min(0,ox)):(VW-w)/2;oy=ht>VH?Math.max(VH-ht,Math.min(0,oy)):(VH-ht)/2;art.style.transform="translate("+ox+"px,"+oy+"px) scale("+s+")";}
- function resize(){fit=Math.max(.01,Math.min(view.clientWidth/768,view.clientHeight/512));z=1;ox=(view.clientWidth-768*fit)/2;oy=(view.clientHeight-512*fit)/2;paint();}
+ function resize(){const w=view.clientWidth,ht=view.clientHeight;if(!w||!ht)return;const old=scale();const cx=lastW?(lastW/2-ox)/old:384,cy=lastH?(lastH/2-oy)/old:256;fit=Math.max(.01,w/768,ht/512);lastW=w;lastH=ht;ox=w/2-cx*scale();oy=ht/2-cy*scale();paint();}
  function zoom(next,x=view.clientWidth/2,y=view.clientHeight/2){const old=scale();z=Math.max(1,Math.min(4,next));const r=scale()/old;ox=x-(x-ox)*r;oy=y-(y-oy)*r;paint();}
  function select(r){pnl.replaceChildren();if(!r){pnl.hidden=true;glow.style.display="none";return;}glow.style.display="block";Object.assign(glow.style,{left:r[2]+"px",top:r[3]+"px",width:r[4]+"px",height:r[5]+"px"});pnl.hidden=false;addText(pnl,r[1],"strong");if(!loc(r))addText(pnl,"Заплановане приміщення");addButton(pnl,allowed(r)?"Увійти":"Потрібен рівень "+loc(r).level,()=>enter(r),!allowed(r));addButton(pnl,"✕",()=>select(null));}
  button(tools,"← Територія",renderCampus);button(tools,"−",()=>zoom(z/1.25));button(tools,"+",()=>zoom(z*1.25));button(tools,"Список",()=>{const c=clearContent("Приміщення головного корпусу");addButton(c,"← Карта корпусу",renderMainBuilding);list(c);});
