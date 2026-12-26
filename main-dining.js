@@ -71,6 +71,32 @@ function renderMainBuilding(){
  });
 }
 const SW=1672,SH=941;
+const HD_HASH="30a1c1f85fbaf6396b6b1eb30b9ee8e9db37188631c7fc500084ef50d22e270e";
+const HD_SIZES=[[1190,987],[1198,982],[1195,990],[1198,969],[1193,972],[1196,970]];
+async function hdTableImages(){
+ try{const d=await db();try{const blobs=await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("tables-six-hd-v1");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});if(Array.isArray(blobs)&&blobs.length===6&&blobs.every(b=>b instanceof Blob)){const imgs=await Promise.all(blobs.map(imgFromBlob));if(imgs.every((im,i)=>im.naturalWidth===HD_SIZES[i][0]&&im.naturalHeight===HD_SIZES[i][1]))return imgs;}}finally{d.close();}}catch(e){}
+ return null;
+}
+async function installHD(file){
+ if(!file||file.size>16000000)throw Error("Обери підготовлений Ignarion-dining-six-HD.json.");
+ const bytes=await file.arrayBuffer();
+ if(globalThis.crypto?.subtle){const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");if(h!==HD_HASH)throw Error("Це не затверджений пакет шести столів.");}
+ const raw=JSON.parse(new TextDecoder().decode(bytes));if(raw.kind!=="ignarion-dining-six-hd-v1"||!Array.isArray(raw.tables)||raw.tables.length!==6)throw Error("Невірний пакет столів.");
+ const blobs=[];for(let i=0;i<6;i++){const t=raw.tables[i];if(t.id!=="table"+(i+1)||typeof t.png!=="string"||t.png.length>3000000)throw Error("Невірний стіл "+(i+1));const bytes=Uint8Array.from(atob(t.png),c=>c.charCodeAt(0));if(bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error("Очікувався PNG.");const b=new Blob([bytes],{type:"image/png"}),im=await imgFromBlob(b);if(im.naturalWidth!==HD_SIZES[i][0]||im.naturalHeight!==HD_SIZES[i][1])throw Error("Невірні розміри столу "+(i+1));blobs.push(b);}
+ const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти PNG."));t.objectStore("packs").put(blobs,"tables-six-hd-v1");});}finally{d.close();}
+}
+function tableShadow(o,hd){
+ const pad=Math.ceil(o.w*.18),canvas=document.createElement("canvas");canvas.width=Math.ceil(o.w+pad*2);canvas.height=Math.ceil(o.h*.40+pad*2);
+ const g=canvas.getContext("2d"),top=o.h*.60;
+ function oval(u,v,rx,ry,opacity){
+  const x=pad+o.w*u,y=pad+o.h*v-top;g.save();g.translate(x,y);g.scale(o.w*rx,o.w*ry);
+  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,"rgba(43,29,20,"+opacity+")");grad.addColorStop(.55,"rgba(43,29,20,"+(opacity*.65)+")");grad.addColorStop(1,"rgba(43,29,20,0)");g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ oval(.44,.84,.57,.17,.31);oval(.31,.82,.48,.13,.18);oval(.50,.89,.34,.075,.30);
+ const feet=hd?[[.035,.89],[.155,.982],[.335,.91],[.665,.91],[.845,.982],[.965,.89]]:[[.08,.94],[.17,.98],[.34,.92],[.66,.92],[.83,.98],[.92,.94]];
+ for(const [u,v] of feet)oval(u,v,.035,.017,.66);
+ return {canvas,x:o.x-pad,y:o.y+top-pad};
+}
 const T=[
 ["table1",864,353,222,166,515,[[877,468],[903,434],[1005,431],[1068,466],[1068,503],[1038,518],[898,518],[870,499]]],
 ["table2",535,428,236,178,602,[[544,557],[567,515],[710,513],[752,547],[754,586],[721,605],[565,605],[541,587]]],
@@ -92,15 +118,16 @@ function mountLiveDining(c){
  load().then(async p=>{if(!h.isConnected)return;
  if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));return;}
  try{
- const [bg,buffet,idle,...sprites]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),...T.map(t=>imgFromBlob(p[t[0]]))]);if(!h.isConnected)return;
+ const [bg,buffet,idle,hd]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),hdTableImages()]);const sprites=hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
- const tables=T.map((t,i)=>{const mask=document.createElement("canvas");mask.width=t[3];mask.height=t[4];const g=mask.getContext("2d");g.drawImage(sprites[i],0,0);return {x:t[1],y:t[2],w:t[3],h:t[4],depth:t[5],im:sprites[i],name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,t[3],t[4]).data};});
+ const tables=T.map((t,i)=>{const im=sprites[i],w=t[3],ht=hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=tableShadow(o,!!hd);return o;});
  const drawWalk=createAcademyWalk(idle);
- let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragging=false,dx0=0,dy0=0,pz=1,selected=null,prev=0,raf=0,disposed=false;
+ let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
  if(!valid(X,Y)){X=190;Y=655;}
  const tools=toolbar(h),pnl=panel(h);
- button(tools,"← Корпус",renderMainBuilding);button(tools,"−",()=>zoom(z/1.2));button(tools,"+",()=>zoom(z*1.2));const camera=button(tools,"Камера: слідування",()=>{follow=!follow;camera.textContent="Камера: "+(follow?"слідування":"вільна");});button(tools,"Героїня",()=>renderProfile(()=>renderLocation("dining")));button(tools,"Сумка",renderInventory);
+ button(tools,"← Корпус",renderMainBuilding);button(tools,"−",()=>zoom(z/1.2));button(tools,"+",()=>zoom(z*1.2));const camera=button(tools,"Камера: слідування",()=>{follow=!follow;dragPoint=null;route=[];lookX=0;lookY=0;camera.textContent="Камера: "+(follow?"слідування":"вільна");});button(tools,"Героїня",()=>renderProfile(()=>renderLocation("dining")));button(tools,"Сумка",renderInventory);
+ if(!hd){const f=el(h,"input");f.type="file";f.accept="application/json,.json";f.hidden=true;const install=button(tools,"Столи HD · встановити",()=>f.click());f.onchange=async()=>{if(!f.files?.[0])return;install.disabled=true;install.textContent="Встановлення…";try{await installHD(f.files[0]);if(h.isConnected)renderLocation("dining");}catch(e){if(h.isConnected){install.disabled=false;install.textContent="Столи HD · повторити";pnl.hidden=false;pnl.replaceChildren();addText(pnl,e.message);addButton(pnl,"✕",clear);}}finally{f.value="";}};}
  const pad=el(h,"div","position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
  const stick=el(pad,"div","position:absolute;left:29px;top:29px;width:36px;height:36px;border-radius:50%;background:#d3b479c9;border:1px solid #f3d9a8");
  const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){const r=h.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);base=Math.max(W/SW,H/SH);ox=W*.5-X*scale();oy=H*.55-Y*scale();limit();}
@@ -119,15 +146,39 @@ function mountLiveDining(c){
  function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
  const sorted=[...tables].sort((a,b)=>a.depth-b.depth);
- function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden)return;let dx=0,dy=0,manual=Math.hypot(...joy)>.08;if(manual){route=[];dx=joy[0];dy=joy[1];}else if(route.length){let p=route[0];if(Math.hypot(p[0]-X,p[1]-Y)<3){route.shift();p=route[0];}if(p){dx=p[0]-X;dy=p[1]-Y;}}
+ function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;
+ if(pinching){route=[];}else if(manual){route=[];dx=joy[0];dy=joy[1];}else if(dragPoint&&follow){
+  const gx=(dragPoint[0]-ox)/scale(),gy=(dragPoint[1]-oy)/scale();
+  if(Math.hypot(gx-X,gy-Y)<Math.max(4,9/scale())){route=[];lastGoal=null;}
+  else if(valid(gx,gy)&&segment(X,Y,gx,gy)){route=[[gx,gy]];lastGoal=null;}
+  else if(t-lastNav>180&&(!lastGoal||Math.hypot(gx-lastGoal[0],gy-lastGoal[1])>20||!route.length)){lastNav=t;lastGoal=[gx,gy];navigate(gx,gy);}
+ }
+ if(!pinching&&!manual&&route.length){let p=route[0];if(Math.hypot(p[0]-X,p[1]-Y)<3){route.shift();p=route[0];}if(p){dx=p[0]-X;dy=p[1]-Y;}}
  const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?125*dt*Math.min(1,n):Math.min(125*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
  if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
- if(follow&&!dragging){const s=scale(),ease=1-Math.exp(-dt*9);ox+=(W*.50-X*s-(moving?dx/(n||1)*W*.10:0)-ox)*ease;oy+=(H*.55-Y*s-(moving?dy/(n||1)*H*.08:0)-oy)*ease;}
- limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)if(o.depth<=Y)drawTable(o);
+ if(follow&&!pinching){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
+ limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)ctx.drawImage(o.shadow.canvas,o.shadow.x,o.shadow.y);for(const o of sorted)if(o.depth<=Y)drawTable(o);
  const ht=140+55*Math.max(0,Math.min(1,(Y-450)/450)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
- function free(){follow=false;camera.textContent="Камера: вільна";}
- gestures(cv,{start(){dragging=true;dx0=ox;dy0=oy;},pinchStart(){pz=z;free();},pinch(r,x,y){zoom(pz*r,x,y);},drag(x,y){free();ox=dx0+x;oy=dy0+y;limit();},tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();const o=pick(x,y);if(o)select(o);else if(x>420&&x<970&&y>345&&y<460)select({name:"Буфет",x:450,w:480,depth:505});else{clear();navigate(x,y);}},end(){dragging=false;},wheel(r,x,y){free();zoom(z*r,x,y);}});
- function moveJoy(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];clear();}
+ const pointers=new Map();let start=null,pinch=null,hadPinch=false;
+ const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+ function tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();const o=pick(x,y);if(o)select(o);else if(x>420&&x<970&&y>345&&y<460)select({name:"Буфет",x:450,w:480,depth:505});else{clear();navigate(x,y);}}
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);
+  if(pointers.size===1){hadPinch=false;start={p,ox,oy,m:false};}
+  else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};hadPinch=true;pinching=true;dragPoint=null;route=[];start=null;lastGoal=null;}
+ };
+ cv.onpointermove=e=>{if(!pointers.has(e.pointerId))return;const p=point(e);pointers.set(e.pointerId,p);
+  if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,(a[0]+b[0])/2,(a[1]+b[1])/2);return;}
+  if(!start||hadPinch)return;const dx=p[0]-start.p[0],dy=p[1]-start.p[1];
+  if(Math.hypot(dx,dy)>7&&!start.m){start.m=true;clear();route=[];lastGoal=null;lastNav=0;}
+  if(start.m){if(follow){dragPoint=p;}else{ox=start.ox+dx;oy=start.oy+dy;limit();}}
+ };
+ function endPointer(e,click){if(!pointers.has(e.pointerId))return;const p=point(e);pointers.delete(e.pointerId);
+  if(pinch&&pointers.size<2)pinch=null;
+  if(!pointers.size){if(click&&!hadPinch&&start&&!start.m)tap(...p);if(start?.m&&follow)route=[];dragPoint=null;lastGoal=null;start=null;pinching=false;hadPinch=false;}
+ }
+ cv.onpointerup=e=>endPointer(e,true);cv.onpointercancel=cv.onlostpointercapture=e=>endPointer(e,false);
+ cv.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.002),...point(e));};
+ function moveJoy(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];dragPoint=null;lastGoal=null;clear();}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(joyId);moveJoy(e);};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];stick.style.transform="";};
  const ro=new ResizeObserver(resize);ro.observe(h);resize();const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
  }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити їдальню.");addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));}
