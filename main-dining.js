@@ -85,17 +85,49 @@ async function installHD(file){
  const blobs=[];for(let i=0;i<6;i++){const t=raw.tables[i];if(t.id!=="table"+(i+1)||typeof t.png!=="string"||t.png.length>3000000)throw Error("Невірний стіл "+(i+1));const bytes=Uint8Array.from(atob(t.png),c=>c.charCodeAt(0));if(bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error("Очікувався PNG.");const b=new Blob([bytes],{type:"image/png"}),im=await imgFromBlob(b);if(im.naturalWidth!==HD_SIZES[i][0]||im.naturalHeight!==HD_SIZES[i][1])throw Error("Невірні розміри столу "+(i+1));blobs.push(b);}
  const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти PNG."));t.objectStore("packs").put(blobs,"tables-six-hd-v1");});}finally{d.close();}
 }
-function tableShadow(o,hd){
- const pad=Math.ceil(o.w*.18),canvas=document.createElement("canvas");canvas.width=Math.ceil(o.w+pad*2);canvas.height=Math.ceil(o.h*.40+pad*2);
- const g=canvas.getContext("2d"),top=o.h*.60;
- function oval(u,v,rx,ry,opacity){
-  const x=pad+o.w*u,y=pad+o.h*v-top;g.save();g.translate(x,y);g.scale(o.w*rx,o.w*ry);
-  const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,"rgba(43,29,20,"+opacity+")");grad.addColorStop(.55,"rgba(43,29,20,"+(opacity*.65)+")");grad.addColorStop(1,"rgba(43,29,20,0)");g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
- }
- oval(.44,.84,.57,.17,.31);oval(.31,.82,.48,.13,.18);oval(.50,.89,.34,.075,.30);
+// Precompute two independent ground-light components per table. No sprite pixels are modified.
+// Sunlight travels from the right windows towards the lower-left of the room.
+function diningFloorLight(bg){
+ const c=document.createElement("canvas");c.width=SW;c.height=SH;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(bg,0,0,SW,SH);return g.getImageData(0,0,SW,SH).data;
+}
+function tableShadow(o,hd,light){
+ const w=o.w,h=o.h,pad=Math.ceil(w*.65),top=h*.43;
+ const canvas=document.createElement("canvas");canvas.width=Math.ceil(w+pad*2);canvas.height=Math.ceil(h-top+pad*2);
+ const g=canvas.getContext("2d"),cw=canvas.width,ch=canvas.height,originX=o.x-pad,originY=o.y+top-pad;
+ const mask=document.createElement("canvas");mask.width=cw;mask.height=ch;const m=mask.getContext("2d",{willReadFrequently:true});
+ const sx=u=>pad+w*u,sy=v=>pad+h*v-top;
+ // Height parameter is relative to the chair-back height; the ray slope follows the window lattice.
+ const ray=[-.43*w,.205*w];
+ function ellipse(c,u,v,rx,ry,z=0){c.beginPath();c.ellipse(sx(u)+ray[0]*z,sy(v)+ray[1]*z,w*rx,w*ry,0,0,Math.PI*2);c.fill();}
+ function stroke(u,v,z,width){m.beginPath();m.moveTo(sx(u),sy(v));m.lineTo(sx(u)+ray[0]*z,sy(v)+ray[1]*z);m.lineWidth=w*width;m.lineCap="round";m.stroke();}
+ m.fillStyle="#000";m.strokeStyle="#000";
+ // Project tabletop, pedestal and four seats/backs onto the ground plane.
+ ellipse(m,.50,.77,.34,.125,.73);ellipse(m,.50,.84,.21,.067,.12);
+ const chairs=[[.22,.73,.19,.62],[.78,.73,.19,.62],[.15,.88,.17,.72],[.85,.88,.17,.72]];
+ for(const [u,v,rx,z] of chairs){ellipse(m,u,v,rx*.74,.067,.34);ellipse(m,u,v,rx*.66,.049,z);stroke(u-rx*.42,v,z,.018);stroke(u+rx*.42,v,z,.018);}
+ // Actual front chair contact points, with the other supports hidden under the table.
  const feet=hd?[[.035,.89],[.155,.982],[.335,.91],[.665,.91],[.845,.982],[.965,.89]]:[[.08,.94],[.17,.98],[.34,.92],[.66,.92],[.83,.98],[.92,.94]];
- for(const [u,v] of feet)oval(u,v,.035,.017,.66);
- return {canvas,x:o.x-pad,y:o.y+top-pad};
+ for(const [u,v] of feet)stroke(u,v,.29,.012);
+ const raw=m.getImageData(0,0,cw,ch).data;
+ let a=new Float32Array(cw*ch);for(let i=0;i<a.length;i++)a[i]=raw[i*4+3]/255;
+ // Two separable box passes approximate a Gaussian penumbra; works without Canvas.filter on iOS.
+ function blur(input,r){const tmp=new Float32Array(input.length),out=new Float32Array(input.length),den=2*r+1;
+  for(let y=0;y<ch;y++){let sum=0;for(let x=-r;x<=r;x++)if(x>=0&&x<cw)sum+=input[y*cw+x];for(let x=0;x<cw;x++){tmp[y*cw+x]=sum/den;if(x-r>=0)sum-=input[y*cw+x-r];if(x+r+1<cw)sum+=input[y*cw+x+r+1];}}
+  for(let x=0;x<cw;x++){let sum=0;for(let y=-r;y<=r;y++)if(y>=0&&y<ch)sum+=tmp[y*cw+x];for(let y=0;y<ch;y++){out[y*cw+x]=sum/den;if(y-r>=0)sum-=tmp[(y-r)*cw+x];if(y+r+1<ch)sum+=tmp[(y+r+1)*cw+x];}}return out;
+ }
+ const r=Math.max(2,Math.round(w*.012));a=blur(blur(a,r),r);
+ const im=g.createImageData(cw,ch);
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x,j=i*4,wx=Math.round(originX+x),wy=Math.round(originY+y);if(wx<0||wy<0||wx>=SW||wy>=SH)continue;
+  const k=(wy*SW+wx)*4,L=(light[k]*.2126+light[k+1]*.7152+light[k+2]*.0722)/255;
+  const sun=Math.max(0,Math.min(1,(L-.43)/.37));
+  im.data[j]=48;im.data[j+1]=35;im.data[j+2]=30;im.data[j+3]=Math.round(255*a[i]*(.15+.34*sun));
+ }
+ g.putImageData(im,0,0);
+ // Ambient occlusion stays immediately underneath the table and at the individual feet.
+ function contact(u,v,rx,ry,opacity){g.save();g.translate(sx(u),sy(v));g.scale(w*rx,w*ry);const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,"rgba(35,24,17,"+opacity+")");grad.addColorStop(.45,"rgba(35,24,17,"+(opacity*.70)+")");grad.addColorStop(1,"rgba(35,24,17,0)");g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();}
+ contact(.50,.84,.38,.115,.39);contact(.50,.89,.26,.055,.34);
+ for(const [u,v] of feet){contact(u,v,.047,.025,.40);contact(u,v,.022,.011,.68);}
+ return {canvas,x:originX,y:originY};
 }
 const T=[
 ["table1",864,353,222,166,515,[[877,468],[903,434],[1005,431],[1068,466],[1068,503],[1038,518],[898,518],[870,499]]],
@@ -121,7 +153,8 @@ function mountLiveDining(c){
  const [bg,buffet,idle,hd]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),hdTableImages()]);const sprites=hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
- const tables=T.map((t,i)=>{const im=sprites[i],w=t[3],ht=hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=tableShadow(o,!!hd);return o;});
+ const floorLight=diningFloorLight(bg);
+ const tables=T.map((t,i)=>{const im=sprites[i],w=t[3],ht=hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=tableShadow(o,!!hd,floorLight);return o;});
  const drawWalk=createAcademyWalk(idle);
  let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
  if(!valid(X,Y)){X=190;Y=655;}
