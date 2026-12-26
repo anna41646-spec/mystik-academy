@@ -71,6 +71,20 @@ function renderMainBuilding(){
  });
 }
 const SW=1672,SH=941;
+const FINAL_HASH="374b7af0cfb3f787fb56edc6027d710fb124c3d5f858e4244f18a7a6ca3811d5";
+const FINAL_BOXES=[[860,345,230,177],[530,425,245,180],[1212,495,258,192],[223,590,284,212],[1080,670,290,215],[603,690,312,224]];
+async function finalDiningImages(){
+ try{const d=await db();try{const p=await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("dining-final-v1");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});if(!Array.isArray(p)||p.length!==7||!p.every(b=>b instanceof Blob))return null;const ims=await Promise.all(p.map(imgFromBlob));if(ims[0].naturalWidth!==SW||ims[0].naturalHeight!==SH||!FINAL_BOXES.every((t,i)=>ims[i+1].naturalWidth===t[2]&&ims[i+1].naturalHeight===t[3]))return null;return ims;}finally{d.close();}}catch(e){return null;}
+}
+async function installFinalDining(file){
+ if(!file||file.size>10000000)throw Error("Обери підготовлений Ignarion-dining-final.json.");
+ const data=await file.arrayBuffer();if(globalThis.crypto?.subtle){const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),x=>x.toString(16).padStart(2,"0")).join("");if(h!==FINAL_HASH)throw Error("Файл не відповідає затвердженій їдальні.");}
+ const raw=JSON.parse(new TextDecoder().decode(data));if(raw.kind!=="ignarion-dining-final-v1"||!Array.isArray(raw.tables)||raw.tables.length!==6||!raw.tables.every((t,i)=>t.id==="table"+(i+1)))throw Error("Невірний пакет їдальні.");
+ const encoded=[raw.background,...raw.tables.map(t=>t.png)],dims=[[SW,SH],...FINAL_BOXES.map(t=>[t[2],t[3]])],blobs=[];
+ for(let i=0;i<encoded.length;i++){if(typeof encoded[i]!=="string"||encoded[i].length>7000000)throw Error("Некоректний ресурс.");const a=Uint8Array.from(atob(encoded[i]),c=>c.charCodeAt(0));if(a[0]!==137||a[1]!==80||a[2]!==78||a[3]!==71)throw Error("Очікувався PNG.");const b=new Blob([a],{type:"image/png"}),im=await imgFromBlob(b);if(im.naturalWidth!==dims[i][0]||im.naturalHeight!==dims[i][1])throw Error("Некоректний розмір.");blobs.push(b);}
+ const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти їдальню."));t.objectStore("packs").put(blobs,"dining-final-v1");});}finally{d.close();}
+}
+
 const HD_HASH="30a1c1f85fbaf6396b6b1eb30b9ee8e9db37188631c7fc500084ef50d22e270e";
 const HD_SIZES=[[1190,987],[1198,982],[1195,990],[1198,969],[1193,972],[1196,970]];
 async function hdTableImages(){
@@ -150,17 +164,18 @@ function mountLiveDining(c){
  load().then(async p=>{if(!h.isConnected)return;
  if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));return;}
  try{
- const [bg,buffet,idle,hd]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),hdTableImages()]);const sprites=hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
+ const [oldBg,buffet,idle,final]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),finalDiningImages()]);const hd=final?null:await hdTableImages();const bg=final?final[0]:oldBg,sprites=final?final.slice(1):hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
- const floorLight=diningFloorLight(bg);
- const tables=T.map((t,i)=>{const im=sprites[i],w=t[3],ht=hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=tableShadow(o,!!hd,floorLight);return o;});
+ const floorLight=final?null:diningFloorLight(bg);
+ const tables=T.map((t,i)=>{const im=sprites[i],box=FINAL_BOXES[i],w=final?box[2]:t[3],ht=final?box[3]:hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=final?box[1]:t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:final?box[0]:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=final?null:tableShadow(o,!!hd,floorLight);return o;});
  const drawWalk=createAcademyWalk(idle);
  let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
  if(!valid(X,Y)){X=190;Y=655;}
  const tools=toolbar(h),pnl=panel(h);
  button(tools,"← Корпус",renderMainBuilding);button(tools,"−",()=>zoom(z/1.2));button(tools,"+",()=>zoom(z*1.2));const camera=button(tools,"Камера: слідування",()=>{follow=!follow;dragPoint=null;route=[];lookX=0;lookY=0;camera.textContent="Камера: "+(follow?"слідування":"вільна");});button(tools,"Героїня",()=>renderProfile(()=>renderLocation("dining")));button(tools,"Сумка",renderInventory);
- if(!hd){const f=el(h,"input");f.type="file";f.accept="application/json,.json";f.hidden=true;const install=button(tools,"Столи HD · встановити",()=>f.click());f.onchange=async()=>{if(!f.files?.[0])return;install.disabled=true;install.textContent="Встановлення…";try{await installHD(f.files[0]);if(h.isConnected)renderLocation("dining");}catch(e){if(h.isConnected){install.disabled=false;install.textContent="Столи HD · повторити";pnl.hidden=false;pnl.replaceChildren();addText(pnl,e.message);addButton(pnl,"✕",clear);}}finally{f.value="";}};}
+ if(!final){const f=el(h,"input");f.type="file";f.accept="application/json,.json";f.hidden=true;const install=button(tools,"Їдальня · фінальна",()=>f.click());f.onchange=async()=>{if(!f.files?.[0])return;install.disabled=true;install.textContent="Встановлення…";try{await installFinalDining(f.files[0]);if(h.isConnected)renderLocation("dining");}catch(e){if(h.isConnected){install.disabled=false;install.textContent="Їдальня · повторити";pnl.hidden=false;pnl.replaceChildren();addText(pnl,e.message);addButton(pnl,"✕",clear);}}finally{f.value="";}};}
+ if(!hd&&!final){const f=el(h,"input");f.type="file";f.accept="application/json,.json";f.hidden=true;const install=button(tools,"Столи HD · встановити",()=>f.click());f.onchange=async()=>{if(!f.files?.[0])return;install.disabled=true;install.textContent="Встановлення…";try{await installHD(f.files[0]);if(h.isConnected)renderLocation("dining");}catch(e){if(h.isConnected){install.disabled=false;install.textContent="Столи HD · повторити";pnl.hidden=false;pnl.replaceChildren();addText(pnl,e.message);addButton(pnl,"✕",clear);}}finally{f.value="";}};}
  const pad=el(h,"div","position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
  const stick=el(pad,"div","position:absolute;left:29px;top:29px;width:36px;height:36px;border-radius:50%;background:#d3b479c9;border:1px solid #f3d9a8");
  const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){const r=h.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);base=Math.max(W/SW,H/SH);ox=W*.5-X*scale();oy=H*.55-Y*scale();limit();}
@@ -190,7 +205,7 @@ function mountLiveDining(c){
  const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?125*dt*Math.min(1,n):Math.min(125*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
  if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
  if(follow&&!pinching){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
- limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)ctx.drawImage(o.shadow.canvas,o.shadow.x,o.shadow.y);for(const o of sorted)if(o.depth<=Y)drawTable(o);
+ limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);if(!final){ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)ctx.drawImage(o.shadow.canvas,o.shadow.x,o.shadow.y);}for(const o of sorted)if(o.depth<=Y)drawTable(o);
  const ht=1.15*(140+55*Math.max(0,Math.min(1,(Y-450)/450))),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
  const pointers=new Map();let start=null,pinch=null,hadPinch=false;
  const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
