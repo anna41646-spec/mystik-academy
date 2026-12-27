@@ -56,7 +56,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.125 · Оранжерея — затверджені ресурси
+        Ignarion Magic Academy · Prototype 0.9.126 · Оранжерея II
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -191,13 +191,16 @@
   <script src="./live-library.js?v=09118" defer></script>
   <script src="./cauldron-renderer.js?v=09112" defer></script>
   <script src="./brewing.js?v=09115" defer></script>
-  <script src="./professor-npc.js?v=115" defer></script>
-  <script src="./live-potions.js?v=09115" defer></script>
+  <script src="./professor-npc.js?v=09126" defer></script>
+  <script src="./live-potions.js?v=09126" defer></script>
   <script src="./lab/course.js?v=0993" defer></script>
   <script src="./lab/materials.js?v=09110" defer></script>
   <script src="./main-dining.js?v=09123" defer></script>
-  <script src="./greenhouse.js?v=09125" defer></script>
-  <script src="./game.js?v=09124" defer></script>
+  <link rel="stylesheet" href="./garden-stations.css?v=09126">
+  <script src="./garden-store.js?v=09126" defer></script>
+  <script src="./garden-stations.js?v=09126" defer></script>
+  <script src="./greenhouse.js?v=09126" defer></script>
+  <script src="./game.js?v=09126" defer></script>
 
 
 
@@ -210,7 +213,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.125";
+  const version = "mystic-academy-v0.9.126";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;

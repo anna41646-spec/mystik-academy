@@ -33,7 +33,7 @@ function mountLivePotions(content,choosePotion=false){
  const floor=[[0,649],[154,568],[213,485],[253,442],[302,438],[357,430],[446,394],[609,354],[852,328],[1075,342],[1190,363],[1319,393],[1542,462],[1672,548],[1672,941],[0,941]].map(([x,y])=>[x/1672,y/941]);
  const obstacles=[...pieces.map(p=>p.foot),[[260,805],[294,791],[345,809],[343,848],[264,852]]].map(p=>p.map(([a,b])=>[a/1672,b/941]));
  function valid(a,b){return [[0,0],[-.010,0],[.010,0],[0,-.015],[0,.015]].every(([dx,dy])=>inside(a+dx,b+dy,floor)&&!obstacles.some(p=>inside(a+dx,b+dy,p)));}
- const professor=typeof createProfessorNPC==='function'?createProfessorNPC({host,valid,hero:()=>({x,y}),scale:heroScale,onLesson:()=>openCauldronLessons(),onFocus:()=>{route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform=''},onGather:(a,b)=>navigate(a,b)}):null;
+ const professor=typeof createProfessorNPC==='function'?createProfessorNPC({host,valid,hero:()=>({x,y}),scale:heroScale,onLesson:action=>openCauldronLessons(false,action),onFocus:()=>{route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform=''},onGather:(a,b)=>navigate(a,b)}):null;
  let route=[],lookX=0,lookY=0,professorResult=null;
  const receiveResult=e=>{if(e.detail&&Number.isFinite(e.detail.score))professorResult=e.detail};window.addEventListener('ignarion-potion-result',receiveResult);
  function reportToProfessor(){if(professorResult){const result=professorResult;professorResult=null;professor?.feedback(result)}}
@@ -114,7 +114,7 @@ function mountLivePotions(content,choosePotion=false){
  walkHold=moving ? .075:Math.max(0,walkHold-dt);
  if(!moving&&manual&&walkHold>0)moving=true;
  if(!moving){turnTime=0;turnCandidate=-1;}
- let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if((follow||professor?.conversing)&&!pinch){const talking=professor?.conversing,near=talking&&Math.hypot((professor.pos.x-x)*bw,(professor.pos.y-y)*bh)<W*.75,fx=near?(x+professor.pos.x)/2:x,fy=near?(y+professor.pos.y)/2:y;const ease=1-Math.exp(-dt/(talking ? .19 : .065));ox+=(W*.5-fx*bw-ox)*ease;oy+=(H*(talking ? .38 : .56)-fy*bh-oy)*ease;dirty=true}limit(bw,bh);
+ let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if((follow||professor?.conversing)&&!pinch){const talking=professor?.conversing,near=talking&&Math.hypot((professor.pos.x-x)*bw,(professor.pos.y-y)*bh)<W*.75,fx=near?(x+professor.pos.x)/2:x,fy=near?(y+professor.pos.y)/2:y;const ease=1-Math.exp(-dt/(talking ? .19 : .065));ox+=(W*.5-fx*bw-ox)*ease;oy+=(H*(talking ? .38 : .56)-fy*bh-oy)*ease;dirty=true}limit(bw,bh);if(professor?.conversing)professor.positionPanel((oy+y*bh)/H);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);const drawHero=()=>{let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
@@ -414,7 +414,8 @@ function mountLivePotions(content,choosePotion=false){
  c.onpointermove=e=>{if(!pointers.has(e.pointerId))return;let p=point(e);pointers.set(e.pointerId,p);if(pointers.size>=2&&pinch){let [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.dist,(a[0]+b[0])/2,(a[1]+b[1])/2);return}if(!drag)return;let a=p[0]-drag.p[0],b=p[1]-drag.p[1];if(Math.hypot(a,b)>8)drag.m=true;if(drag.m){let [bw,bh]=geometry();if(!follow){ox=drag.ox+a;oy=drag.oy+b;dirty=true}else if(!drag.last||Math.hypot(p[0]-drag.last[0],p[1]-drag.last[1])>W*.035){drag.last=p;clearChoice();pending=null;navigate((p[0]-ox)/bw,(p[1]-oy)/bh)}}};
  function end(e,click){if(!pointers.has(e.pointerId))return;let wasPinch=!!pinch;pointers.delete(e.pointerId);if(click&&!wasPinch&&drag&&!drag.m){let p=point(e),[bw,bh]=geometry();let u=(p[0]-ox)/bw,v=(p[1]-oy)/bh;if(professor?.hit(u,v)&&!modal&&!trip){route=[];tx=x;ty=y;professor.talk();drag=null;if(pointers.size<2)pinch=null;return;}const bookOutline=(tables.naturalWidth?[[227,715],[368,715],[368,793],[227,793]]:[[310,672],[365,644],[425,660],[432,691],[386,715],[310,694]]).map(([a,b])=>[a/1672,b/941]);const desk=deskAt(u,v),action=decorAt(u,v);if(action==='recipes'){
    route=[];tx=x;ty=y
-   modal=openAlchemy({backLabel:'До кабінету',recipeBook:true,visit,onClose:()=>{modal=null;dirty=true}})
+   modal=openAlchemy({backLabel:'До кабінету',recipeBook:true,visit,onClose:()=>{modal=null;dirty=true;reportToProfessor()}})
+   if(modal?.academy)modal.academy.instructor=professor?.art
  }else if(inside(u,v,bookOutline)||action==='book'){route=[];tx=x;ty=y;openIngredientBook();}else if(action==='pot'||inside(u,v,[[760,340],[980,340],[1010,520],[970,560],[765,560],[725,480]].map(([a,b])=>[a/1672,b/941]))){openCauldronLessons();}else if(desk>=0)openTable(desk);else navigate(u,v)}if(pointers.size<2)pinch=null;drag=null}
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
  const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
@@ -446,11 +447,11 @@ function mountLivePotions(content,choosePotion=false){
 
  let openingArtBook=false,closeArtBook=null;
 
- function openCauldronLessons(fromMenu=false){
+ function openCauldronLessons(fromMenu=false,professorAction=null){
   if(modal||disposed||openingArtBook)return;
   route=[];tx=x;ty=y;joy=[0,0];joyId=null;stick.style.transform='';
   modal=openAlchemy({
-   backLabel:fromMenu?"До уроків":"До кабінету",allowFreeBrew:true,visit,
+   backLabel:fromMenu?"До уроків":"До кабінету",allowFreeBrew:true,visit,professorAction,
    onClose:choice=>{
     modal=null;dirty=true;
     if(choice?.freeBrew&&!disposed&&host.isConnected)openBrewing();
@@ -458,6 +459,7 @@ function mountLivePotions(content,choosePotion=false){
      else if(!disposed)reportToProfessor();
    }
   });
+  if(modal?.academy)modal.academy.instructor=professor?.art
  }
  function openBrewing(){
   if(modal||disposed)return;

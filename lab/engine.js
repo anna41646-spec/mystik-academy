@@ -6,10 +6,18 @@ const dose=['weigh','measure','drop'],prep=['cut','grind','sift','press','filter
 const fresh=()=>({version:1,history:[],bag:{},certificates:{},passed:{},best:{},xp:0,coins:0,points:0,run:null})
 function start(r,practice=false){
  const active=Object.keys(weights).filter(k=>k==='dose'?r.steps.some(s=>dose.includes(s.op)):k==='prep'?r.steps.some(s=>prep.includes(s.op)):k!=='time'||r.duration)
- return {sequence:3,temperature:20,id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],remaining:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
+ return {sequence:3,temperature:20,id:r.id,index:0,practice,loss:Object.fromEntries(active.map(k=>[k,0])),mistakes:[],spent:[],observations:[],remaining:null,brewLimit:r.exam&&r.level>=7&&!practice?300-10*r.level:null}
 }
-function penalize(run,key,fraction,why){
+function observe(run,key,why,expected,actual){
+ const r=recipes.find(t=>t.id===run.id),step=r?.steps[run.index]
+ if(!step)return
+ const log=run.observations??=[]
+ if(log.some(e=>e.index===run.index&&e.key===key&&e.why===why))return
+ if(log.length<60)log.push({index:run.index,op:step.op,key,why,expected,actual})
+}
+function penalize(run,key,fraction,why,expected,actual){
  if(!(key in run.loss)||fraction<=0)return
+ observe(run,key,why,expected,actual)
  run.loss[key]=Math.min(1,run.loss[key]+fraction)
  if(!run.mistakes.includes(why))run.mistakes.push(why)
 }
@@ -122,5 +130,5 @@ function lesson(r){
  'Почни з «'+f[0]+'». '+['Занотуй, як змінився колір після першого додавання.','Порівняй відтінок біля країв і в центрі.','Поспостерігай, як згасає хвиля від ложки.','Перед розливом відшукай відблиск на склі.','Закрий запис і назви останню складову з пам’яті.','На іспиті самостійно перевір порядок дій.'][recipes.indexOf(r)%6],
  'Ознака готовності — '+r.reaction+'. '+r.effect+'.']
 }
-return {fresh,start,penalize,grade,open,eligible,complete,record,quiz,direction,measure,lesson,dose,prep}
+return {fresh,start,observe,penalize,grade,open,eligible,complete,record,quiz,direction,measure,lesson,dose,prep}
 })()

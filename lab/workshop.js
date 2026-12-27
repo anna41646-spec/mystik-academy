@@ -68,7 +68,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  const $=id=>document.getElementById(id),canvas=$('surface'),g=canvas.getContext('2d')
  canvas.width=1000;canvas.height=800;g.scale(2.5,2.5);g.translate(0,42)
  const {op,target:T}=s, part=r.parts[s.j], controls=$('controls')
- const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(...args)=>Academy.penalize(run,...args)
+ const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(k,n,label)=>Academy.penalize(run,k,n,label,label==='Інша форма флакона'?r.flask:T,label==='Інша форма флакона'?flask:Math.round(value))
  let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,cutAge=0,full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
  const preparing=Academy.prep.includes(op)
  let prepared=false
@@ -254,7 +254,14 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if((dx>29&&swing<=0)||(dx< -29&&swing>=0)){swing=Math.sign(dx);value++;flash=.35}
  }
  if(op==='grind'&&held.inMortar){
-   if(radius<25||radius>168){held.a=null;return}
+   if(radius<25||radius>168){
+     if(held.a!==null && held.travel>.4 && !run.grindSlip){
+       run.grindSlip=true
+       Academy.observe(run,'prep','Помел перервано за межами робочого кола',T,Math.round(value*10)/10)
+       if(!r.exam)hint('Поверни товкач до стінки ступки. Пройдена частина збереглася.')
+     }
+     held.a=null;return
+   }
    if(held.a!==null){
      const d=Math.atan2(Math.sin(a-held.a),Math.cos(a-held.a))
      if(Math.abs(d)<1.1){angle=a;held.travel+=Math.abs(d);value=Math.min(T,value+Math.abs(d)/(2*Math.PI));if(T-value<.001)value=T}
@@ -470,7 +477,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  function frame(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now
  if(!document.hidden&&!suspended){
- if(!prepared&&run.remaining!==null){run.remaining=Math.max(0,run.remaining-dt);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){stop();expire();return}}
+ if(!prepared&&run.remaining!=null&&(op==="pour"||!run.brewLimit&&run.sequence!==3)){run.remaining=Math.max(0,run.remaining-elapsed);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){Academy.observe(run,'time','Час вичерпано',run.brewLimit,0);stop();expire();return}}
  render(dt,now,elapsed)
  }
  if(alive&&!prepared)raf=requestAnimationFrame(frame)

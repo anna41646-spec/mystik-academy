@@ -75,7 +75,9 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  const pot=mount($('kettle'),()=>({temp:level,goal,color,paused:paused||document.hidden,done:ending>0&&!!s.final}))
  pot.ready.then(()=>{if(alive){ready=true;$('loading').remove();paintTool()}},()=>{if(alive)$('loading').textContent='Казан не завантажився. Перевір з’єднання й відкрий урок знову.'})
  function note(str){$('feedback').textContent=str;notice=clock+2.3}
- function fine(k,v,label){Academy.penalize(run,k,v,label);note(label);audio.play(235,.19,.09,.63)}
+ function fine(k,v,label,actual){
+   const expected=k==='temp'?hi:k==='time'?s.duration:k==='order'?part?.name:k==='stir'?s.turns:undefined
+   Academy.penalize(run,k,v,label,expected,actual??(k==='temp'?Math.round(level):k==='time'?m.hold:k==='stir'?Math.round(m.arc/tau*10)/10:undefined));note(label);audio.play(235,.19,.09,.63)}
  function spoil(reason){
    stop();expire(reason)
  }
@@ -187,6 +189,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    stage.querySelectorAll('#thermo button').forEach(b=>b.disabled=slider.disabled)
    $('rail').style.setProperty('--lo',lo-20+'%');$('rail').style.setProperty('--band',Math.max(1,hi-lo)+'%')
    $('step').textContent=(run.practice?'Тренування':'Крок')+' · '+(run.index+1)+' / '+r.steps.length
+   if(run.brewLimit!=null&&run.remaining==null)$('clock').textContent='Після додавання · '+run.brewLimit+' с'
    $('steps').max=r.steps.length;$('steps').value=run.index
    $('progress').style.visibility=!guided&&s.op==='heat'&&!s.duration?'hidden':''
    $('target').textContent=(lo===hi?lo:lo+'–'+hi)+' °C'
@@ -214,6 +217,11 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    hand.moved=now
    // Keep the spoon in contact through the centre and over the rim.
    // Crossing the middle or moving far outside never earns a turn.
+   if(rad<.19 && hand.prev!=null && !run.lostArc){
+     run.lostArc=true
+     Academy.observe(run,'stir','Дуга через центр',s.turns,Math.round(m.arc/tau*10)/10)
+     if(!r.exam)note('Ложка перетнула центр. Продовж коло вздовж краю.')
+   }
    if(rad>1.38||rad<.19){hand.prev=null;pot.move(tip);return}
    const a=Math.atan2((p.y-504)/221,(p.x-627)/341),prev=hand.prev
    hand.prev=a
@@ -308,7 +316,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
        cancel();return
      }
      cancel()
-     if(item&&item.dataset.id!==part.id){fine('order',r.penalties.order,'Перевір послідовність компонентів');strike('Порушено порядок компонентів');return}
+     if(item&&item.dataset.id!==part.id){fine('order',r.penalties.order,'Перевір послідовність компонентів',materials.get(item.dataset.id)?.name);strike('Порушено порядок компонентів');return}
    }
    if(!stock(part)&&run.paid!==part.id){menu('bag');return}
    const {kind,tint}=substance(part)
@@ -330,6 +338,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
      if(!link.stock(part.id)){menu('bag');return}
      run.consume=part.id
    }
+   if(run.brewLimit!=null&&run.remaining==null)run.remaining=run.brewLimit
    run.paid=part.id
    m.served++;run.portions=m.served
    if(drops)m.full--
@@ -382,13 +391,13 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    if(!alive)return
    if(!stage.isConnected){stop();return}
    frameID=requestAnimationFrame(tick)
-   const dt=clamp((now-last)/1000,0,.12);last=now
+   const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(elapsed,.12);last=now
    if(!ready||paused||document.hidden)return
    clock+=dt;autosave+=dt
    if(notice&&clock>notice){notice=0;$('feedback').textContent=''}
    if(run.remaining!=null){
-     run.remaining=Math.max(0,run.remaining-dt);$('clock').textContent=Math.ceil(run.remaining)+' с'
-     if(!run.remaining){stop();expire();return}
+     run.remaining=Math.max(0,run.remaining-elapsed);$('clock').textContent=Math.ceil(run.remaining)+' с'
+     if(!run.remaining){Academy.observe(run,'time','Час вичерпано',run.brewLimit,0);stop();expire();return}
    }
    if(anim)animate(dt)
    if(ending){

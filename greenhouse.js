@@ -1,29 +1,555 @@
 (function greenhouseModule(){
 "use strict";
-const SW=1671,SH=941,HASH="c25a791b4ba7f999eb25cdfc04d06d3daa9a49b3dd56343b5405cdac15b6dd88";
-const SIZES={base:[1671,941],left:[1671,941],right:[1671,941],shadows:[1671,941],stool:[807,1173],table1:[1103,1203],table2:[1161,1254],table3:[1197,1191],table4:[1172,1196],rareSheet:[1448,1086],leftSheet:[1602,981]};
-const PNG_KEYS=new Set(["base","left","right","shadows"]);
+const SW=1448,SH=1086;
+// Artwork coordinates are in the native 1448 × 1086 greenhouse.
 const T=[
-["table1",380,495,270,294,789,[[396,777],[472,601],[612,598],[645,739],[556,789],[404,789]],"Посадка та пересаджування"],
-["table2",1019,497,270,292,789,[[1273,777],[1197,602],[1057,599],[1024,739],[1114,789],[1265,789]],"Дослідження рослин"],
-["table3",480,301,199,198,499,[[492,491],[548,372],[651,370],[675,465],[609,499],[498,499]],"Збирання та підготовка рослин"],
-["table4",985,296,199,203,499,[[1172,491],[1116,369],[1013,367],[989,464],[1055,499],[1166,499]],"Магічне вирощування"]];
-const FLOOR=[[533,265],[690,265],[690,320],[970,320],[970,265],[1109,265],[1109,315],[1310,410],[1310,550],[1428,550],[1428,774],[1602,774],[1640,926],[30,926],[30,775],[225,775],[225,550],[365,550],[365,408],[530,315]];
-let assets=null,reading=null;
-function db(){return new Promise((ok,no)=>{const r=indexedDB.open("ignarion-greenhouse-assets",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("packs"))r.result.createObjectStore("packs");};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error("Сховище оранжереї заблоковано."));});}
-function imgFromBlob(blob){return new Promise((ok,no)=>{const i=new Image(),url=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(url);ok(i);};i.onerror=()=>{URL.revokeObjectURL(url);no(Error("Пошкоджене зображення."));};i.src=url;});}
-function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error("Не завантажилася героїня."));i.src=url;});}
-async function load(){if(assets)return assets;if(!reading)reading=(async()=>{try{const d=await db();try{const p=await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("v1");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});return p&&Object.keys(SIZES).every(k=>p[k] instanceof Blob)?p:null;}finally{d.close();}}catch(e){return null;}})();try{const p=await reading;return assets=assets||p;}finally{reading=null;}}
-async function store(p){const d=await db();try{await new Promise((ok,no)=>{const t=d.transaction("packs","readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Не вдалося зберегти ресурси."));t.objectStore("packs").put(p,"v1");});}finally{d.close();}assets=p;}
-async function parse(file){if(!file||file.size>24000000)throw Error("Обери оригінальний Ignarion-greenhouse.json.");const data=await file.arrayBuffer();if(globalThis.crypto?.subtle){const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),x=>x.toString(16).padStart(2,"0")).join("");if(h!==HASH)throw Error("Файл не відповідає затвердженому пакету оранжереї.");}const raw=JSON.parse(new TextDecoder().decode(data));if(raw.kind!=="ignarion-greenhouse-v1"||!raw.images||!raw.formats)throw Error("Невірний пакет.");const p={};for(const [k,[w,h]] of Object.entries(SIZES)){const s=raw.images[k],mime=PNG_KEYS.has(k)?"image/png":"image/webp";if(typeof s!=="string"||s.length>6500000||raw.formats[k]!==mime)throw Error("Відсутній або некоректний ресурс "+k);const str=atob(s),a=new Uint8Array(str.length);for(let n=0;n<str.length;n++)a[n]=str.charCodeAt(n);if(mime==="image/png"?(a[0]!==137||a[1]!==80||a[2]!==78||a[3]!==71):(String.fromCharCode(...a.slice(0,4))!=="RIFF"||String.fromCharCode(...a.slice(8,12))!=="WEBP"))throw Error("Невірний формат "+k);const b=new Blob([a],{type:mime}),im=await imgFromBlob(b);if(im.naturalWidth!==w||im.naturalHeight!==h)throw Error("Невірний розмір "+k);p[k]=b;}return p;}
-function install(host,after){const f=document.createElement("input");f.type="file";f.accept=".json,application/json";f.hidden=true;host.append(f);const b=addButton(host,"Оранжерея · встановити",()=>f.click()),s=addText(host,"Одноразовий імпорт Ignarion-greenhouse.json. Збереження героїні не змінюються.");f.onchange=async()=>{if(!f.files?.[0])return;b.disabled=true;s.textContent="Перевірка та збереження затверджених зображень…";try{await store(await parse(f.files[0]));if(host.isConnected)after();}catch(e){if(host.isConnected){s.textContent=e.message||"Не вдалося встановити пакет.";b.disabled=false;}}finally{f.value="";}};}
+ {
+  "key": "table1",
+  "x": 91.8,
+  "y": 776.3,
+  "w": 448.9,
+  "h": 299.3,
+  "depth": 1037,
+  "poly": [
+   [
+    138.2,
+    1034
+   ],
+   [
+    150.2,
+    968.2
+   ],
+   [
+    497.8,
+    968.2
+   ],
+   [
+    485.8,
+    1034
+   ]
+  ]
+ },
+ {
+  "key": "table2",
+  "x": 939.4,
+  "y": 789.8,
+  "w": 413.1,
+  "h": 275.4,
+  "depth": 1037,
+  "poly": [
+   [
+    968.6,
+    1034
+   ],
+   [
+    956.6,
+    966.8
+   ],
+   [
+    1311.5,
+    966.8
+   ],
+   [
+    1323.5,
+    1034
+   ]
+  ]
+ },
+ {
+  "key": "table3",
+  "x": 208.1,
+  "y": 570.6,
+  "w": 351,
+  "h": 234,
+  "depth": 784,
+  "poly": [
+   [
+    242,
+    781
+   ],
+   [
+    254,
+    728
+   ],
+   [
+    537,
+    728
+   ],
+   [
+    525,
+    781
+   ]
+  ]
+ },
+ {
+  "key": "table4",
+  "x": 896.1,
+  "y": 577,
+  "w": 341.6,
+  "h": 227.7,
+  "depth": 778,
+  "poly": [
+   [
+    925,
+    775
+   ],
+   [
+    913,
+    721.8
+   ],
+   [
+    1197,
+    721.8
+   ],
+   [
+    1209,
+    775
+   ]
+  ]
+ },
+ {
+  "key": "table5",
+  "x": 314.4,
+  "y": 398.4,
+  "w": 276.9,
+  "h": 184.6,
+  "depth": 570,
+  "poly": [
+   [
+    340.1,
+    567
+   ],
+   [
+    352.1,
+    525.5
+   ],
+   [
+    576.9,
+    525.5
+   ],
+   [
+    564.9,
+    567
+   ]
+  ]
+ },
+ {
+  "key": "table6",
+  "x": 852.9,
+  "y": 400.3,
+  "w": 291.2,
+  "h": 194.2,
+  "depth": 570,
+  "poly": [
+   [
+    880.7,
+    567
+   ],
+   [
+    868.7,
+    523.4
+   ],
+   [
+    1104.4,
+    523.4
+   ],
+   [
+    1116.4,
+    567
+   ]
+  ]
+ },
+ {
+  "key": "table7",
+  "x": 566,
+  "y": 263.1,
+  "w": 316.1,
+  "h": 134.8,
+  "depth": 395,
+  "poly": [
+   [
+    590.2,
+    392
+   ],
+   [
+    602.2,
+    365.6
+   ],
+   [
+    869.8,
+    365.6
+   ],
+   [
+    857.8,
+    392
+   ]
+  ]
+ }
+];
+const seats=[
+ {
+  "id": "GH-T06-1",
+  "x": 925.4,
+  "y": 520.5,
+  "w": 49.3,
+  "h": 61.6,
+  "u": 2,
+  "v": 2,
+  "depth": 582.2,
+  "poly": [
+   [
+    929.4,
+    579.2
+   ],
+   [
+    929.4,
+    571.1
+   ],
+   [
+    970.8,
+    571.1
+   ],
+   [
+    970.8,
+    579.2
+   ]
+  ]
+ },
+ {
+  "id": "GH-T06-2",
+  "x": 1022.8,
+  "y": 520.5,
+  "w": 50.3,
+  "h": 61.6,
+  "u": 152,
+  "v": 2,
+  "depth": 582.2,
+  "poly": [
+   [
+    1026.8,
+    579.2
+   ],
+   [
+    1026.8,
+    571.1
+   ],
+   [
+    1069.1,
+    571.1
+   ],
+   [
+    1069.1,
+    579.2
+   ]
+  ]
+ },
+ {
+  "id": "GH-T05-1",
+  "x": 382.6,
+  "y": 522.8,
+  "w": 47.4,
+  "h": 58.8,
+  "u": 302,
+  "v": 2,
+  "depth": 581.6,
+  "poly": [
+   [
+    386.4,
+    578.6
+   ],
+   [
+    386.4,
+    571
+   ],
+   [
+    426.2,
+    571
+   ],
+   [
+    426.2,
+    578.6
+   ]
+  ]
+ },
+ {
+  "id": "GH-T05-2",
+  "x": 475.7,
+  "y": 522.8,
+  "w": 47.9,
+  "h": 58.8,
+  "u": 452,
+  "v": 2,
+  "depth": 581.6,
+  "poly": [
+   [
+    479.5,
+    578.6
+   ],
+   [
+    479.5,
+    571
+   ],
+   [
+    519.8,
+    571
+   ],
+   [
+    519.8,
+    578.6
+   ]
+  ]
+ },
+ {
+  "id": "GH-T04-1",
+  "x": 979,
+  "y": 719.3,
+  "w": 59.3,
+  "h": 73.3,
+  "u": 2,
+  "v": 130,
+  "depth": 792.7,
+  "poly": [
+   [
+    983.8,
+    789.7
+   ],
+   [
+    983.8,
+    779.5
+   ],
+   [
+    1033.5,
+    779.5
+   ],
+   [
+    1033.5,
+    789.7
+   ]
+  ]
+ },
+ {
+  "id": "GH-T04-2",
+  "x": 1096.5,
+  "y": 719.3,
+  "w": 60.2,
+  "h": 73.3,
+  "u": 152,
+  "v": 130,
+  "depth": 792.7,
+  "poly": [
+   [
+    1101.3,
+    789.7
+   ],
+   [
+    1101.3,
+    779.5
+   ],
+   [
+    1151.9,
+    779.5
+   ],
+   [
+    1151.9,
+    789.7
+   ]
+  ]
+ },
+ {
+  "id": "GH-T03-1",
+  "x": 296.2,
+  "y": 725.5,
+  "w": 58.4,
+  "h": 73.1,
+  "u": 302,
+  "v": 130,
+  "depth": 798.6,
+  "poly": [
+   [
+    300.8,
+    795.6
+   ],
+   [
+    300.8,
+    785.5
+   ],
+   [
+    349.9,
+    785.5
+   ],
+   [
+    349.9,
+    795.6
+   ]
+  ]
+ },
+ {
+  "id": "GH-T03-2",
+  "x": 413.2,
+  "y": 725.5,
+  "w": 59.4,
+  "h": 73.1,
+  "u": 452,
+  "v": 130,
+  "depth": 798.6,
+  "poly": [
+   [
+    418,
+    795.6
+   ],
+   [
+    418,
+    785.5
+   ],
+   [
+    467.8,
+    785.5
+   ],
+   [
+    467.8,
+    795.6
+   ]
+  ]
+ },
+ {
+  "id": "GH-T02-1",
+  "x": 1035.8,
+  "y": 962.1,
+  "w": 74.6,
+  "h": 93.2,
+  "u": 2,
+  "v": 258,
+  "depth": 1055.3,
+  "poly": [
+   [
+    1041.8,
+    1052.3
+   ],
+   [
+    1041.8,
+    1038.6
+   ],
+   [
+    1104.4,
+    1038.6
+   ],
+   [
+    1104.4,
+    1052.3
+   ]
+  ]
+ },
+ {
+  "id": "GH-T02-2",
+  "x": 1182.6,
+  "y": 962.1,
+  "w": 75.8,
+  "h": 93.2,
+  "u": 152,
+  "v": 258,
+  "depth": 1055.3,
+  "poly": [
+   [
+    1188.7,
+    1052.3
+   ],
+   [
+    1188.7,
+    1038.6
+   ],
+   [
+    1252.3,
+    1038.6
+   ],
+   [
+    1252.3,
+    1052.3
+   ]
+  ]
+ },
+ {
+  "id": "GH-T01-1",
+  "x": 204.1,
+  "y": 963.7,
+  "w": 73,
+  "h": 91.3,
+  "u": 302,
+  "v": 258,
+  "depth": 1055,
+  "poly": [
+   [
+    209.9,
+    1052
+   ],
+   [
+    209.9,
+    1038.5
+   ],
+   [
+    271.2,
+    1038.5
+   ],
+   [
+    271.2,
+    1052
+   ]
+  ]
+ },
+ {
+  "id": "GH-T01-2",
+  "x": 347.9,
+  "y": 963.7,
+  "w": 74.1,
+  "h": 91.3,
+  "u": 452,
+  "v": 258,
+  "depth": 1055,
+  "poly": [
+   [
+    353.9,
+    1052
+   ],
+   [
+    353.9,
+    1038.5
+   ],
+   [
+    416.1,
+    1038.5
+   ],
+   [
+    416.1,
+    1052
+   ]
+  ]
+ }
+];
+const STATIONS={table1:'plant',table2:'soil',table3:'care',table4:'harvest',table5:'book',table6:'grow',table7:'order',teacher:'quiz',leftSheet:'seed',rareSheet:'seed',sink1:'care',sink2:'prep',case:'grow',tools:'soil',plants1:'book',plants2:'book'};
+const names=['Посів насіння','Ґрунти та пересаджування','Догляд за рослинами','Збирання врожаю','Ботанічне дослідження','Магічне вирощування','Стіл професорки · доручення'];
+const approaches=[[548,977],[897,983],[579,748],[864,737],[617,532],[844,505],[716,477]];
+const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const tutor={key:'teacher',x:769,y:449,w:90,h:135,depth:581,poly:rect(799,566,30,17)};
+const FLOOR=[[298,425],[485,418],[505,441],[607,456],[843,456],[946,443],[959,415],[1090,423],[1120,467],[1154,469],[1250,599],[1255,636],[1405,815],[1441,838],[1441,1081],[7,1081],[7,837],[43,806],[196,627],[199,586],[295,490]];
+const cabinets=[
+['leftSheet','Звичайне насіння',[316,465],rect(247,226,98,185)],
+['rareSheet','Рідкісне насіння',[1035,437],rect(953,185,149,215)],
+['tools','Садовий інвентар',[1090,457],rect(1106,226,96,206)],
+['case','Скляна вітрина',[425,432],rect(374,110,115,287)],
+['sink1','Мийка · полив',[279,549],[[84,494],[220,384],[282,418],[278,492],[140,595],[82,545]]],
+['sink2','Мийка · очищення',[1174,555],[[1166,420],[1200,383],[1366,480],[1363,571],[1311,590],[1165,480]]],
+['plants1','Лікарські рослини',[193,700],[[0,598],[130,513],[189,555],[182,620],[32,800],[0,800]]],
+['plants2','Магічні рослини',[1269,711],[[1258,537],[1321,514],[1448,628],[1448,807],[1412,801],[1261,633]]]
+].map(([detail,name,approach,poly])=>({detail,name,approach,poly}));
+const obstacles=[...T,...seats,tutor];
+let returnView=null;
+function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Не вдалося завантажити '+url));i.src=url})}
 function section(c){const h=document.createElement("section");c.append(h);return h;}
 function el(p,tag,style){const e=document.createElement(tag);if(style)e.style.cssText=style;p.append(e);return e;}
-function button(p,name,fn){const b=addButton(p,name,fn);b.style.cssText="margin:0;padding:7px 10px;min-height:34px;font-size:12px;pointer-events:auto";return b;}
-function toolbar(h){return el(h,"div","position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:5;pointer-events:none");}
-function panel(h){const p=el(h,"div","position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:10px;max-width:70%;background:#21392fef;border:1px solid #c7a76c;border-radius:10px;padding:8px;color:#f5e5c4;text-align:center;z-index:5");p.hidden=true;return p;}
+function button(p,name,fn){const b=addButton(p,name,fn);b.style.cssText="margin:0;padding:7px 10px;min-height:44px;min-width:44px;font-size:14px;pointer-events:auto;line-height:1.15;background:linear-gradient(#274a3cee,#142b25ed);color:#f5e5c4";return b;}
+function toolbar(h){return el(h,"div","position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);display:flex;flex-wrap:wrap;gap:5px;z-index:5;pointer-events:none");}
+function panel(h){const p=el(h,"div","position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);max-width:calc(100% - 143px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));background:#21392fef;border:1px solid #c7a76c;border-radius:10px;padding:8px;color:#f5e5c4;text-align:center;z-index:5");p.hidden=true;return p;}
 function inside(x,y,p){let v=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
-function valid(x,y){return [[0,0],[-13,0],[13,0],[0,-9],[0,9]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!T.some(t=>inside(x+dx,y+dy,t[6])));}
+function valid(x,y){return [[0,0],[-16,0],[16,0],[0,-10],[0,10],[-12,-7],[12,-7],[-12,7],[12,7]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!obstacles.some(t=>inside(x+dx,y+dy,t.poly)));}
 function approachPoints(poly){
  const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length,cy=poly.reduce((s,p)=>s+p[1],0)/poly.length,out=[];
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];for(const u of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,dx=x-cx,dy=y-cy,n=Math.hypot(dx,dy)||1;for(const d of [22,30,40]){const px=x+dx/n*d,py=y+dy/n*d;if(valid(px,py))out.push([px,py]);}}}
@@ -32,40 +558,221 @@ function approachPoints(poly){
 function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
 function mountLiveGreenhouse(c){
  const h=section(c);addText(h,"Завантаження оранжереї…");
- load().then(async p=>{if(!h.isConnected)return;
- if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Територія академії",renderCampus);install(h,()=>renderLocation("greenhouse"));return;}
- try{
- const ims={};await Promise.all(Object.keys(SIZES).map(async k=>{ims[k]=await imgFromBlob(p[k]);if(ims[k].naturalWidth!==SIZES[k][0]||ims[k].naturalHeight!==SIZES[k][1])throw Error("Невірний розмір "+k);}));
- const [bg,left,right,shadows,idle]=[ims.base,ims.left,ims.right,ims.shadows,await imgFromURL("./hero-idle-v0923.png")];if(!h.isConnected)return;
+ (async()=>{try{
+ const keys=['room','seats',...Object.keys(STATIONS)];
+ const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
+ const bg=ims.room,idle=await imgFromURL('./hero-idle-v0923.png');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
- const tables=T.map(t=>{const [key,x,y,w,ht,depth,poly,name]=t,im=ims[key],mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0,w,ht);return {x,y,w,h:ht,depth,im,name,detail:key,poly,alpha:g.getImageData(0,0,w,ht).data};});
+ function sprite(o,im){
+ const x=Math.round(o.x),y=Math.round(o.y),w=Math.round(o.w),ht=Math.round(o.h),mask=document.createElement('canvas');
+ mask.width=w;mask.height=ht;
+ const g=mask.getContext('2d',{willReadFrequently:true});
+ if(o.u!=null)g.drawImage(im,o.u,o.v,100,124,0,0,w,ht);else g.drawImage(im,0,0,w,ht);
+ return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha:g.getImageData(0,0,w,ht).data};
+ }
+ const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
+ const teacher={...sprite(tutor,ims.teacher),name:'Професорка · перевірка знань',approach:[760,582]};
+ tables.push(teacher);
+ const stools=seats.map(o=>({...sprite(o,ims.seats),owner:tables[Number(o.id.slice(4,6))-1]}));
  const drawWalk=createAcademyWalk(idle);
- let X=835,Y=345,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
- if(!valid(X,Y)){X=835;Y=375;}
+ const owner=typeof player==="undefined"?null:player;
+ const restore=returnView?.owner===owner?returnView:null;
+ returnView=null;
+ const objects=[...tables,...cabinets];
+ const art=Object.freeze({...ims});
+ window.gardenArt=art;
+ let pending=null,inStation=false,held=false;
+ function remember(){
+   returnView={owner,X,Y,dir,z,follow,viewX:(W/2-ox)/scale(),viewY:(H/2-oy)/scale(),choice:selected?.detail};
+ }
+
+ let X=724,Y=963,dir=4,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
+ if(restore){({X,Y,dir,z,follow}=restore);}if(!valid(X,Y)){X=724;Y=960;}
  const tools=toolbar(h),pnl=panel(h);
- button(tools,"← Територія",renderCampus);button(tools,"−",()=>zoom(z/1.2));button(tools,"+",()=>zoom(z*1.2));const camera=button(tools,"Камера: слідування",()=>{follow=!follow;dragPoint=null;route=[];lookX=0;lookY=0;camera.textContent="Камера: "+(follow?"слідування":"вільна");});button(tools,"Героїня",()=>renderProfile(()=>renderLocation("greenhouse")));button(tools,"Сумка",renderInventory);
+ function recenter(reset=true){
+   follow=true;held=false;lookX=0;lookY=0;dragPoint=null;lastGoal=null;
+   if(reset)z=1;
+   ox=W/2-X*scale();oy=H*.55-Y*scale();limit();
+   camera.textContent=mode();
+ }
+ const home=button(tools,"До героїні",()=>recenter());
+ home.title="Повернути камеру та звичайний масштаб";
+
+ button(tools,"← Територія",()=>{returnView=null;renderCampus();});
+ button(tools,"−",()=>zoom(z/1.2)).ariaLabel="Віддалити";
+ button(tools,"+",()=>zoom(z*1.2)).ariaLabel="Наблизити";
+ function mode(){return follow?"Камера • слідом":"Камера • вільна";}
+ const camera=button(tools,mode(),()=>{
+   follow=!follow;dragPoint=null;clear();lookX=0;lookY=0;camera.textContent=mode();held=false;
+   if(follow)recenter(false);
+ });
+ button(tools,"Героїня",()=>{remember();renderProfile(()=>renderLocation("greenhouse"));});
+ button(tools,"Сумка",()=>{remember();renderInventory();});
+ const stations=button(tools,"Станції",()=>showMap());
+ const more=button(tools,"Меню",()=>compact(!expanded));
+ let expanded=false;
+ function compact(open=false){
+   expanded=open;
+   const tight=tools.clientWidth<675;
+   more.hidden=!tight;
+   more.textContent=expanded?"Згорнути":"Меню";
+   more.setAttribute("aria-expanded",String(expanded));
+   for(const b of tools.children){
+     if(b===more)continue;
+     const always=b===home||b===stations;
+     b.hidden=tight&&!always&&!expanded;
+     b.style.order=tight&&!always?"1":"0";
+   }
+ }
  let detailView=null;
- function showDetail(key,name){if(!ims[key])return;route=[];dragPoint=null;lastGoal=null;if(detailView)detailView.remove();const d=detailView=el(h,"div","position:absolute;inset:10px;background:#1a302beF;border:1px solid #c7a76c;border-radius:12px;padding:12px;overflow:auto;z-index:10;touch-action:pan-x pan-y;color:#f5e5c4");const row=el(d,"div","position:sticky;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#1a302b;z-index:2;padding:4px");addText(row,name,"strong");button(row,"Закрити ✕",()=>{d.remove();detailView=null;});let zoomDetail=1;const im=ims[key],canvas=el(d,"canvas","display:block;width:100%;max-width:none;height:auto;margin:8px auto");canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;canvas.getContext("2d").drawImage(im,0,0);button(row,"−",()=>{zoomDetail=Math.max(1,zoomDetail/1.25);canvas.style.width=zoomDetail*100+"%";});button(row,"+",()=>{zoomDetail=Math.min(3,zoomDetail*1.25);canvas.style.width=zoomDetail*100+"%";});}
- const pad=el(h,"div","position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
+ function closeDetail(){
+   detailView?.remove();detailView=null;cv.focus({preventScroll:true});
+ }
+ function overlay(name){
+   route=[];dragPoint=null;lastGoal=null;pending=null;
+   if(detailView)closeDetail();
+   const d=detailView=el(h,"div","position:absolute;inset:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));background:#142b25f7;border:1px solid #c7a76c;border-radius:12px;padding:8px;display:flex;flex-direction:column;z-index:10;touch-action:pan-x pan-y;color:#f5e5c4");
+   d.setAttribute("role","dialog");d.setAttribute("aria-label",name);
+   const row=el(d,"div","display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:2px 2px 8px");
+   const title=addText(row,name,"strong");title.style.cssText="flex:1;min-width:100px;font-size:16px";
+   button(row,"Закрити ✕",closeDetail).focus({preventScroll:true});
+   const body=el(d,"div","flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y");
+   return {d,row,body};
+ }
+ function showMap(){
+   compact(false);const {body}=overlay("Робочі місця");
+   body.style.cssText+=";display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px";
+   for(const o of [...cabinets,...tables]){
+     const b=button(body,o.name,()=>{closeDetail();select(o);});
+     b.style.cssText+=";display:flex;align-items:center;gap:12px;text-align:left";
+     const im=el(b,"canvas","position:static;width:70px;height:78px;background:transparent;flex:none;min-height:0");
+     im.width=140;im.height=156;
+     const a=ims[o.detail],s=Math.min(im.width/a.width,im.height/a.height);
+     im.getContext("2d").drawImage(a,(im.width-a.width*s)/2,(im.height-a.height*s)/2,a.width*s,a.height*s);
+     b.prepend(im);
+   }
+ }
+ function showDetail(o){
+   const im=ims[o.detail],{row,body}=overlay(o.name);
+   const canvas=el(body,"canvas","display:block;position:static;width:100%;max-width:none;height:auto;min-height:0;background:transparent;touch-action:pan-x pan-y;cursor:zoom-in");
+   canvas.width=im.naturalWidth;canvas.height=im.naturalHeight;
+   canvas.getContext("2d").drawImage(im,0,0);
+   let level=1;
+   function zoomDetail(n,x=body.clientWidth/2,y=body.clientHeight/2){
+     const before=level;level=Math.max(1,Math.min(4,n));
+     const cx=body.scrollLeft+x,cy=body.scrollTop+y;
+     canvas.style.width=level*100+"%";
+     body.scrollLeft=cx*level/before-x;body.scrollTop=cy*level/before-y;
+     canvas.style.cursor=level===1?"zoom-in":"zoom-out";
+   }
+   canvas.onclick=e=>{const r=body.getBoundingClientRect();zoomDetail(level===1?2.5:1,e.clientX-r.left,e.clientY-r.top);};
+   button(row,"−",()=>zoomDetail(level/1.4)).ariaLabel="Зменшити предмет";
+   button(row,"+",()=>zoomDetail(level*1.4)).ariaLabel="Збільшити предмет";
+   button(row,STATIONS[o.detail]==="seed"?"До лотка":"До роботи",()=>{closeDetail();launch(o);});
+ }
+ function launch(o,action=STATIONS[o.detail]){
+   if(inStation||!h.isConnected)return;
+   if(typeof window.openGardenStation!=="function"){showDetail(o);return;}
+   inStation=true;held=true;route=[];pending=null;dragPoint=null;joy=[0,0];
+   h.inert=true;
+   const closed=()=>{
+     if(!inStation)return;inStation=false;h.inert=false;
+     if(h.isConnected){offer(o);cv.focus({preventScroll:true});}
+   };
+   try{window.openGardenStation(action,closed);}
+   catch(error){closed();addText(pnl,"Не вдалося відкрити станцію. Повтори спробу.");console.error(error);}
+ }
+ const pad=el(h,"div","position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
  const stick=el(pad,"div","position:absolute;left:29px;top:29px;width:36px;height:36px;border-radius:50%;background:#d3b479c9;border:1px solid #f3d9a8");
- const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){const r=h.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);base=Math.max(W/SW,H/SH);ox=W*.5-X*scale();oy=H*.55-Y*scale();limit();}
- function zoom(next,x=W/2,y=H/2){const old=scale();z=Math.max(1,Math.min(3,next));const r=scale()/old;ox=x-(x-ox)*r;oy=y-(y-oy)*r;limit();}
- function clear(){selected=null;pnl.hidden=true;pnl.replaceChildren();}
- function select(o){selected=o;pnl.replaceChildren();pnl.hidden=false;addText(pnl,o.name,"strong");if(o.exit){addButton(pnl,"Вийти на територію",renderCampus);}else{addButton(pnl,"Підійти",()=>approach(o));if(o.detail)addButton(pnl,"Розглянути",()=>showDetail(o.detail,o.name));}addButton(pnl,"✕",clear);}
- const NX=70,NY=40,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
+ cv.tabIndex=-1;cv.style.outline="none";let firstSize=true;const scale=()=>base*z;function limit(){const s=scale();ox=Math.max(W-SW*s,Math.min(0,ox));oy=Math.max(H-SH*s,Math.min(0,oy));}function resize(){
+   const r=h.getBoundingClientRect();
+   const px=firstSize?(restore?.viewX??X):(W/2-ox)/scale();
+   const py=firstSize?(restore?.viewY??Y):(H/2-oy)/scale();
+   rendered="";compact(false);
+   const rotated=!firstSize && (W>H)!==(r.width>r.height);
+   W=Math.max(1,r.width);H=Math.max(1,r.height);
+   dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+   base=Math.max(W/SW,H/SH);z=Math.max(1,Math.min(z,H*.82/(base*278)));ox=W*.5-(rotated?X:px)*scale();oy=H*.5-(rotated?Y:py)*scale();limit();firstSize=false;
+ }
+ function keepInFrame(){
+   const s=scale(),ht=166+112*Math.max(0,Math.min(1,(Y-490)/555));
+   const margin=Math.min(W*.25,ht*s*.29+12);
+   const upper=Math.min(H*.72,ht*s*.87+Math.min(65,H*.15));
+   const lower=Math.max(upper,H-ht*s*.13-14);
+   const ax=X*s+ox,ay=Y*s+oy;
+   ox+=Math.max(margin,Math.min(W-margin,ax))-ax;
+   oy+=Math.max(upper,Math.min(lower,ay))-ay;
+ }
+ function zoom(next,x=W/2,y=H/2){
+   const old=scale();
+   z=Math.max(1,Math.min(3,H*.82/(base*278),next));
+   const r=scale()/old;
+   ox=x-(x-ox)*r;oy=y-(y-oy)*r;
+   if(follow){held=false;keepInFrame();}
+   limit();
+ }
+ function clear(){pending=null;route=[];selected=null;pnl.hidden=true;pnl.replaceChildren();}
+ function panelFor(o){
+   selected=o;pnl.replaceChildren();pnl.hidden=false;
+   const title=addText(pnl,o.name,"strong");
+   title.style.cssText="display:block;font-size:14px;margin-bottom:5px";
+ }
+ function offer(o){
+   panelFor(o);
+   {
+     button(pnl,STATIONS[o.detail]==="seed"?"Насіння":"До роботи",()=>launch(o));
+     if(o.detail==="table4")button(pnl,"Підготовка",()=>launch(o,"prep"));
+     button(pnl,"Огляд",()=>showDetail(o));
+   }
+   button(pnl,"✕",clear).ariaLabel="Скасувати";
+ }
+ function select(o){
+   clear();held=false;
+   
+   const point=o.approach||approachPoints(o.poly)
+     .sort((a,b)=>Math.hypot(a[0]-X,a[1]-Y)-Math.hypot(b[0]-X,b[1]-Y))[0];
+   if(!point||!valid(...point))return;
+   pending={o,point};panelFor(o);
+   if(Math.hypot(X-point[0],Y-point[1])<42){arrive();return;}
+   button(pnl,"Скасувати підхід",clear);
+   navigate(...point);
+ }
+ function arrive(){
+   const {o,point}=pending;pending=null;route=[];
+   if(Math.hypot(X-point[0],Y-point[1])>42){clear();return;}
+   const [cx,cy]=o.im?[o.x+o.w/2,o.y+o.h/2]:[o.poly[0][0],o.poly[0][1]];
+   dir=(Math.round(Math.atan2(cx-X,cy-Y)*4/Math.PI)+8)%8;
+   // A quick menu jump can start out of frame in free camera mode.
+   const ax=X*scale()+ox,ay=Y*scale()+oy;
+   if(ax<36||ax>W-36||ay<75||ay>H-25){ox=W/2-X*scale();oy=H*.57-Y*scale();limit();}
+   held=true;
+   if(cabinets.includes(o)){offer(o);showDetail(o);}
+   else launch(o);
+ }
+ const NX=80,NY=60,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
  function navigate(x,y){route=[];if(valid(x,y)&&segment(X,Y,x,y)){route=[[x,y]];return;}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return;const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
  for(let k=0;k<q.length;k++){const i=q[k],a=grid[i],d=Math.hypot(a.x-x,a.y-y);if(d<dist){dist=d;goal=i;}const col=i%NX,row=Math.floor(i/NX);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||u>=NX||v<0||v>=NY)continue;const j=v*NX+u,b=grid[j];if(prior[j]>=0||!b.ok||!segment(a.x,a.y,b.x,b.y))continue;prior[j]=i;q.push(j);}}
  const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);}
- function approach(o){
-  if(o.approach){navigate(...o.approach);return;}if(!o.poly){navigate(o.x+o.w/2,o.depth+20);return;}
-  const candidates=approachPoints(o.poly).sort((a,b)=>Math.hypot(a[0]-X,a[1]-Y)-Math.hypot(b[0]-X,b[1]-Y));navigate(...(candidates[0]||[o.x+o.w/2,o.depth+20]));
- }
  function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
- function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o;}return null;}
+ function pick(x,y){for(const o of [...sorted].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o.owner||o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
- const sorted=[...tables].sort((a,b)=>a.depth-b.depth);
- function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;
+ // Use the nearest visible foot of each table/stool at the hero’s horizontal position.
+ function inFrontOf(o,x,y){
+   if(y>=o.depth)return true;
+   let near=-Infinity;
+   for(let i=0;i<o.poly.length;i++){
+     const [a,b]=o.poly[i],[c,d]=o.poly[(i+1)%o.poly.length];
+     if(x>=Math.min(a,c)&&x<=Math.max(a,c)){
+       near=Math.max(near,c===a?Math.max(b,d):b+(x-a)*(d-b)/(c-a));
+     }
+   }
+   return near===-Infinity ? y>o.y+o.h*.63 : y>=near;
+ }
+ const sorted=[...tables,...stools].sort((a,b)=>a.depth-b.depth);
+ let rendered="";
+ const toQuarter=x=>Math.round(x*4);
+ function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden||detailView||inStation)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;
  if(pinching){route=[];}else if(manual){route=[];dx=joy[0];dy=joy[1];}else if(dragPoint&&follow){
   const gx=(dragPoint[0]-ox)/scale(),gy=(dragPoint[1]-oy)/scale();
   if(Math.hypot(gx-X,gy-Y)<Math.max(4,9/scale())){route=[];lastGoal=null;}
@@ -73,17 +780,40 @@ function mountLiveGreenhouse(c){
   else if(t-lastNav>180&&(!lastGoal||Math.hypot(gx-lastGoal[0],gy-lastGoal[1])>20||!route.length)){lastNav=t;lastGoal=[gx,gy];navigate(gx,gy);}
  }
  if(!pinching&&!manual&&route.length){let p=route[0];if(Math.hypot(p[0]-X,p[1]-Y)<3){route.shift();p=route[0];}if(p){dx=p[0]-X;dy=p[1]-Y;}}
- const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?125*dt*Math.min(1,n):Math.min(125*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
+ const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?196*dt*Math.min(1,n):Math.min(196*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
  if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
- if(follow&&!pinching){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
- limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);ctx.drawImage(left,0,0,SW,SH);ctx.drawImage(right,0,0,SW,SH);ctx.drawImage(shadows,0,0,SW,SH);for(const o of sorted)if(o.depth<=Y)drawTable(o);
- const ht=118+70*Math.max(0,Math.min(1,(Y-320)/610)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
+ if(moving){
+   held=false;
+   if(!follow){
+     const x=X*scale()+ox,y=Y*scale()+oy;
+     if(x<0||x>W||y<0||y>H)recenter(false);
+   }
+ }
+ if(follow&&!pinching&&!held){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
+ if(follow)keepInFrame();
+ limit();
+ const frame=[toQuarter(ox),toQuarter(oy),z,W,H,dpr,X,Y,dir,Math.floor(rest)%12,selected?.detail].join(",");
+ if(!moving&&!pending&&frame===rendered)return;
+ rendered=moving?"":frame;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);
+ if(cabinets.includes(selected)){
+  ctx.save();ctx.beginPath();selected.poly.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();
+  ctx.fillStyle="rgba(255,215,120,.12)";ctx.shadowColor="#ffe99d";ctx.shadowBlur=10;ctx.fill();ctx.restore();
+ }
+ ctx.fillStyle="#341c0d61";ctx.beginPath();ctx.ellipse(814,580,22,5,0,0,Math.PI*2);ctx.fill();
+ for(const o of sorted)if(inFrontOf(o,X,Y))drawTable(o);
+ const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(!inFrontOf(o,X,Y))drawTable(o);ctx.restore();if(pending&&!route.length&&!pinching&&!manual&&!pointers.size)arrive();}
  const pointers=new Map();let start=null,pinch=null,hadPinch=false;
  const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
- function tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();const o=pick(x,y);if(o)select(o);else if(x>=325&&x<=536&&y>=85&&y<=398)select({name:"Шафа звичайного насіння",detail:"leftSheet",approach:[510,385]});else if(x>=1125&&x<=1342&&y>=85&&y<=410)select({name:"Шафа рідкісного насіння",detail:"rareSheet",approach:[1195,410]});else if(x>=705&&x<=966&&y>=40&&y<=310)select({name:"Вхід до оранжереї",exit:true});else{clear();navigate(x,y);}}
- cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);
+ function tap(x,y){
+   x=(x-ox)/scale();y=(y-oy)/scale();
+   const o=pick(x,y)||cabinets.find(c=>inside(x,y,c.poly));
+   if(o)select(o);
+   else {clear();navigate(x,y);}
+ }
+ cv.onpointerdown=e=>{e.preventDefault();if(expanded)compact(false);cv.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);
   if(pointers.size===1){hadPinch=false;start={p,ox,oy,m:false};}
-  else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};hadPinch=true;pinching=true;dragPoint=null;route=[];start=null;lastGoal=null;}
+  else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),z};hadPinch=true;pinching=true;clear();dragPoint=null;route=[];start=null;lastGoal=null;}
  };
  cv.onpointermove=e=>{if(!pointers.has(e.pointerId))return;const p=point(e);pointers.set(e.pointerId,p);
   if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()];zoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,(a[0]+b[0])/2,(a[1]+b[1])/2);return;}
@@ -97,11 +827,17 @@ function mountLiveGreenhouse(c){
  }
  cv.onpointerup=e=>endPointer(e,true);cv.onpointercancel=cv.onlostpointercapture=e=>endPointer(e,false);
  cv.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.002),...point(e));};
- function moveJoy(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];dragPoint=null;lastGoal=null;clear();}
+ function moveJoy(e){if(!follow)recenter(false);const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];dragPoint=null;lastGoal=null;clear();}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(joyId);moveJoy(e);};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];stick.style.transform="";};
- const ro=new ResizeObserver(resize);ro.observe(h);resize();const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
- }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити оранжерею.");addButton(h,"← Територія",renderCampus);install(h,()=>renderLocation("greenhouse"));}
- });
+ const ro=new ResizeObserver(resize);ro.observe(h);resize();
+ if(restore){
+   held=true;
+   const choice=objects.find(o=>o.detail===restore.choice);
+   if(choice&&(choice.approach?[choice.approach]:approachPoints(choice.poly)).some(a=>Math.hypot(X-a[0],Y-a[1])<42))offer(choice);
+ }
+const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
+ }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити оранжерею.");addButton(h,"← Територія",renderCampus);addButton(h,"Спробувати ще",()=>renderLocation("greenhouse"));}
+ })();
 }
 Object.assign(globalThis,{mountLiveGreenhouse});
 })();

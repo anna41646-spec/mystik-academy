@@ -2,17 +2,45 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.125";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.126";
 
 const GAME_FILES = [
-  "./index.html?v=09125",
-  "./lab/index.html?v=09115",
+  "./garden-stations.css?v=09126", "./garden-store.js?v=09126", "./garden-stations.js?v=09126",
+  "./lab/teaching.js?v=09126", "./lab/teaching.css?v=09126",
+  "./gh2/basket.webp",
+  "./gh2/case.webp",
+  "./gh2/leaf.webp",
+  "./gh2/leftSheet.webp",
+  "./gh2/plants1.webp",
+  "./gh2/plants2.webp",
+  "./gh2/pot.webp",
+  "./gh2/rareSheet.webp",
+  "./gh2/room.webp",
+  "./gh2/scoop.webp",
+  "./gh2/seats.webp",
+  "./gh2/seed.webp",
+  "./gh2/shoot.webp",
+  "./gh2/sink1.webp",
+  "./gh2/sink2.webp",
+  "./gh2/table1.webp",
+  "./gh2/table2.webp",
+  "./gh2/table3.webp",
+  "./gh2/table4.webp",
+  "./gh2/table5.webp",
+  "./gh2/table6.webp",
+  "./gh2/table7.webp",
+  "./gh2/teacher.webp",
+  "./gh2/tools.webp",
+  "./gh2/tray.webp",
+  "./gh2/water.webp",
+  "./index.html?v=09126",
+  "./lab/index.html?v=09126",
   "./lab/course.js?v=0993",
-  "./lab/engine.js?v=09111",
-  "./lab/workshop.js?v=09110",
+  "./lab/engine.js?v=09126",
+  "./lab/workshop.js?v=09126",
   "./lab/materials.js?v=09110",
-  "./lab/hearth.js?v=09112",
-  "./lab/ui.js?v=09115",
+  "./lab/hearth.js?v=09126",
+  "./lab/ui.js?v=09126",
   "./lab/style.css?v=09113",
   "./lab/art/base.png",
   "./lab/art/tables.png?v=0993",
@@ -53,8 +81,8 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=0972",
-  "./game.js?v=09124",
-  "./greenhouse.js?v=09125",
+  "./game.js?v=09126",
+  "./greenhouse.js?v=09126",
   "./main-dining.js?v=09123",
   "./main-dining-art/mainMap-00.bin?v=09118",
   "./main-dining-art/mainMap-01.bin?v=09118",
@@ -91,8 +119,8 @@ const GAME_FILES = [
   "./academy-walk.js?v=0936",
   "./live-library.js?v=09118",
   "./manifest.json",
-  "./professor-npc.js?v=115", "./professor-pack.json?v=115",
-  "./live-potions.js?v=09115",
+  "./professor-npc.js?v=09126", "./professor-pack.json?v=115",
+  "./live-potions.js?v=09126",
   "./alchemy-ingredients.js?v=0972","./cauldron-renderer.js?v=09112","./brewing.js?v=09115","./brewing.css?v=09110",
   "./crystal-dew.webp","./moon-flower.webp","./light-essence.webp","./mist-crystal.webp","./vial.webp","./stopper.webp","./SPLASH-009-approved.png?v=31",
   "./library-room-v0924.png",
@@ -114,7 +142,7 @@ const files = new Map(GAME_FILES.map(path => {
 const bookURL = new URL("./encyclopedia-v2.2.html", scope).href;
 // Only reuse exact versioned asset URLs.
 // Keep the active cache intact while installing the new menu under its own key.
-const compatible = [CACHE_NAME, CACHE_PREFIX+"v0.9.124", CACHE_PREFIX+"v0.9.123", CACHE_PREFIX+"v0.9.117", CACHE_PREFIX+"v0.9.116", CACHE_PREFIX+"v0.9.115", CACHE_PREFIX+"v0.9.114", CACHE_PREFIX+"v0.9.113", CACHE_PREFIX+"v0.9.112", CACHE_PREFIX+"v0.9.109", CACHE_PREFIX+"v0.9.108", CACHE_PREFIX+"v0.9.107"];
+const compatible = [CACHE_NAME];
 let selected;
 function gameCache() {
   if (!selected) selected = (async () => {

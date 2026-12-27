@@ -169,9 +169,61 @@ function guide(r,s){
  
  return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи пальцем униз по дошці. Кількість зрізів — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Торкнися флакона, потім піпетки. Додай '+n+' кр.',press:'Проведи пальцем униз '+n+' разів.',sift:'Веди сито з боку в бік. Усього '+n+' рухів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:s.range?.join('–')+' °C'+(s.duration?' · утримуй '+s.duration+' с':''),stir:(s.dir===1?'↻ ':'↺ ')+s.turns+' об. '+A.direction(s)+(s.speed?' · '+s.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
 }
+function seminar(r,practice=false){
+ current=r.level
+ page(r.exam?'Перед іспитом':'Показ професора',()=>detail(r))
+ const seen=!!db.demonstrated?.[r.id]
+ function learned(){
+   if(db.demonstrated?.[r.id]&&db.lastDemonstration===r.id)return
+   db.demonstrated??={};db.demonstrated[r.id]=true;db.lastDemonstration=r.id;save()
+ }
+ function work(forcePractice){
+   if(db.run?.id===r.id)return station()
+   if(db.paused?.[r.id])return activate(db.paused[r.id])
+   begin(r,forcePractice||!A.open(db,r),true)
+ }
+ VerenClass.teach({r,root,btn,guide,back:()=>detail(r),start:()=>work(practice),practice:practice||!A.open(db,r)||db.run?.id===r.id||db.paused?.[r.id]?null:()=>work(true),seen,learned,artPack:link?.instructor})
+}
+function professorDesk(action){
+ const level=Math.min(10,Object.keys(db.certificates).length+1)
+ const set=recipes.filter(r=>r.level===level),next=set.find(r=>!r.exam&&!db.best[r.id])||set[0]
+ if(action==='resume'){
+   if(db.run)return station()
+   const parked=Object.values(db.paused||{})[0]
+   if(parked)return activate(parked)
+   home();html('<p>Немає перерваного заняття. Обери нове зілля.</p>');return
+ }
+ if(action==='next')return seminar(next)
+ if(action==='repeat')return seminar(recipe(db.lastDemonstration)||recipe(db.run?.id)||next)
+ if(action==='practice')return seminar(next,true)
+ if(action==='review'){
+   page('Розбір з професором',link?null:home)
+   const prev=db.lastFeedback,r=recipe(prev?.id)
+   if(!r){
+     html('<p>Після наступної практичної роботи ми разом розберемо твої дії. У журналі можна перевірити попередні оцінки.</p>')
+     btn('Журнал',journal);return
+   }
+   html('<h2>'+r.name+' · '+prev.score+'%</h2><div class="paper"></div>')
+   VerenClass.feedback(root.lastElementChild,prev)
+   btn('Повторити показ',()=>seminar(r));btn('До уроків',home);return
+ }
+ if(action==='exam'){
+   if(!A.eligible(db,level)){
+     page('Підготовка до іспиту',link?null:home)
+     html('<h2>'+levels[level-1]+'</h2><p>Для допуску потрібні п’ять робіт від 60%. Залишилося скласти</p>')
+     const grid=stack()
+     set.filter(r=>!r.exam&&!(db.best[r.id]>=60)).forEach(r=>tile(r,grid))
+     btn('До уроків',home);return
+   }
+   return db.passed[level]?detail(set[5]):quiz(level)
+ }
+ home()
+}
 function detail(r){
  current=r.level;page(r.exam?'Практичний іспит':'Урок '+(recipes.indexOf(r)-current+2),link?.recipeBook?library:home)
- html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>'+(r.steps[0].op==='add'?'Приготування':'Підготовка компонентів')+'</h3><ol>'+r.steps.map((s,i)=>(i>0&&s===r.steps.find(a=>a.op==='add')?'</ol><h3>Приготування</h3><ol start="'+(i+1)+'">':'')+'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
+ if(r.exam&&A.start(r).brewLimit)html('<p>На іспиті матимеш '+A.start(r).brewLimit+' с від першої прийнятої дози. Підготовка й тренування без обмеження часу.</p>')
+ btn('Показ професора',()=>seminar(r))
+ html('<div class="row">'+icon(r)+'<h2>'+r.name+'</h2></div><div class="paper">'+A.lesson(r).map(x=>x.replace('Професорка Елара Вейл','З книги Елари Вейл')).map(x=>'<p>'+x+'</p>').join('')+'<hr>'+'<h3>'+(r.steps[0].op==='add'?'Приготування':'Підготовка компонентів')+'</h3><ol>'+r.steps.map((s,i)=>(i>0&&s===r.steps.find(a=>a.op==='add')?'</ol><h3>Приготування</h3><ol start="'+(i+1)+'">':'')+'<li style="margin-bottom:8px">'+(s.op==='add'?'Додай «'+r.parts[s.j].name+'» · '+A.measure(r.parts[s.j]).split(' · ').at(-1):(s.j!=null?r.parts[s.j].name+' · ':'')+guide(r,s))+'</li>').join('')+'</ol>'+'</div><p>'+r.rarity+' · '+r.texture+' · '+r.color+' · прозорість '+Math.round(100-r.opacity*100)+'%</p><p class="meta">Оцінка набору · '+r.cost+' аур. Перше складання · '+r.xp+' XP, '+r.coins+' аур., '+r.points+' б. Прохідний бал · '+(r.exam?70+r.level:60)+'%.</p>')
  html('<p class="meta">Три серйозні помилки або тривалий перегрів зіпсують зілля. Якщо з’явиться попередження, одразу зменш нагрівання.</p>')
  if(r.id==='magic_energy_potion')html('<p>У практикумі діє спрощена вправа. Оригінальні три етапи доступні в основному казані.</p>')
  if(db.run?.id===r.id){btn('Продовжити заняття',station,'primary');return}
@@ -190,7 +242,8 @@ function activate(next){
  current=recipe(next.id).level
  save();station()
 }
-function begin(r,practice){
+function begin(r,practice,skip=false){
+ if(!skip&&!db.demonstrated?.[r.id]&&!db.best[r.id])return seminar(r,practice)
  const run=A.start(r,practice)
  if(!practice&&link?.stock){
    db.issued??={}
@@ -234,11 +287,17 @@ function showStation(r,run,s){
  stop=workshop(r,s,run,()=>{delete run.portions;delete run.dosing;delete run.volume;run.index++;save();station()},()=>{run.index=r.steps.length;for(const k in run.loss)run.loss[k]=1;run.mistakes.push('Час вичерпано');result(r,run)},save)
 }
 function result(r,run){
- const {first,passed,score,rows}=A.complete(db,r,run);save();page('Підсумок')
- if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{score,spoiled:!!run.spoiled,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
+ if(db.run!==run)return
+ const report=VerenClass.report(r,run)
+ const {first,passed,score,rows}=A.complete(db,r,run)
+ db.lastFeedback={...report,score,passed,spoiled:!!run.spoiled}
+ save();page('Підсумок')
+ html('<h3>Альдар Верен</h3><div class="paper"></div>')
+ VerenClass.feedback(root.lastElementChild,report)
+ if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{...db.lastFeedback,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
  if(run.spoiled){
    html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
-   root.querySelector('.paper p').textContent=run.spoiled
+   root.lastElementChild.querySelector('p').textContent=run.spoiled
    btn('Спробувати ще раз',()=>detail(recipe(r.id)),'primary')
    btn('До практикуму',home)
    return
@@ -262,7 +321,9 @@ function quiz(l){
  const score=Math.round(100*correct/questions.length),pass=score>=70
  if(pass&&!db.passed[l]){db.passed[l]=true;db.points+=l;db.xp+=5*l}
  A.record(db,'Теорія · '+l,score,pass);save()
- html('<h1>'+score+'% · '+(pass?'Складено':'Повтори матеріал')+'</h1>'+notes.join(''));btn('До курсу',home);return
+ html('<h1>'+score+'% · '+(pass?'Складено':'Повтори матеріал')+'</h1><p>Альдар Верен · '+(pass?'Теорію зараховано. Перенеси знання до казана.':'Звір записи нижче з книгою, потім спробуй іще раз.')+'</p>'+notes.join(''))
+ if(pass)btn('До практичного іспиту',()=>detail(recipes.find(r=>r.level===l&&r.exam)),'primary')
+ btn('До курсу',home);return
  }
  const q=questions[i];html('<p>'+(i+1)+' / '+questions.length+'</p><h2>'+q.q+'</h2>')
  for(const c of q.choices)btn(c,()=>{if(c===q.answer)correct++;else notes.push('<p>'+q.q+' · '+q.note+'</p>');i++;ask()})
@@ -330,5 +391,6 @@ function pourOnly(id){
 if(link?.pourId)pourOnly(link.pourId)
 else if(link?.desk)studio()
 else if(link?.recipeBook)library()
+else if(link?.professorAction)professorDesk(link.professorAction)
 else home()
 })()
