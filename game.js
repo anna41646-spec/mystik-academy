@@ -423,6 +423,7 @@ const CAMPUS = [
  ['garden','Сад стихій',6,1,5,'🌳'], ['alchemy','Алхімічна лабораторія',4,2,5,'⚗'], ['dungeon','Підземелля',10,3,5,'🗝'], ['portals','Зала порталів',15,4,5,'◉']
 ];
 CAMPUS.push(['flying_field','Поле польотів',1]);
+CAMPUS.push(['elements','Кабінет магії стихій',1]);
 if(!GAME_DATA.locations.some(l=>l.id==='potions')) GAME_DATA.locations.push({id:'potions',name:'Кабінет зіллєваріння',level:1});
 for (const [id,name,level] of CAMPUS) {
  if (!GAME_DATA.locations.some(l=>l.id===id)) GAME_DATA.locations.push({id,name,level});
@@ -615,6 +616,13 @@ function renderLocation(id,choosePotion=false) {
 
   const content = clearContent(location.name);
 
+  if(id === "elements") {
+    $("game-screen").classList.add("library-full");
+    mountLiveElements(content);
+    saveGame();
+    return;
+  }
+
   if(id === "greenhouse") {
     $("game-screen").classList.add("library-full");
     mountLiveGreenhouse(content);
@@ -783,7 +791,7 @@ function renderLessons() {
     addButton(
       content,
       subject,
-      () => renderLesson(subject, index)
+      () => subject==="Магія стихій" ? renderLocation("elements") : renderLesson(subject, index)
     );
   });
 }
@@ -903,6 +911,7 @@ function renderInventory() {
 
   const content = clearContent("Інвентар");
   if(player.location==='dining')addButton(content,'← Їдальня',()=>renderLocation('dining'));
+  if(player.location==='elements')addButton(content,'← Кабінет магії стихій',()=>renderLocation('elements'));
   if(player.location==='greenhouse')addButton(content,'← Оранжерея',()=>renderLocation('greenhouse'));
 
   if (!player.inventory.length) {
@@ -973,6 +982,7 @@ function renderProfile(returnTo) {
   addText(content, player.name, "h3");
 
   addText(content, "Рівень: " + player.level);
+  if(player.elemental){const m=ElementalState.mastery(player.elemental);addText(content,"Магія стихій · Вода "+m.water+"/3 · Вогонь "+m.fire+"/3 · Земля "+m.earth+"/3 · Повітря "+m.air+"/3 · Комбінована "+m.mix+"/8");}
   addText(content,"Зіллєваріння: рівень "+(1+Math.floor((player.brewingXP||0)/100))+" · "+((player.brewingXP||0)%100)+"/100 XP");
   if(player.alchemy){
     const count=Object.keys(player.alchemy.certificates).length;
@@ -1198,3 +1208,4 @@ document.addEventListener(
   "DOMContentLoaded",
   initializeGame
 );
+

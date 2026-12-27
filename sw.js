@@ -2,9 +2,35 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.126";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.126-elem.1";
 
 const GAME_FILES = [
+  "./elemental-art/book-1.webp", "./elemental-art/book-2.webp", "./elemental-art/book-3.webp",
+  "./elemental-classroom.css?v=elem1",
+  "./elemental-lessons.js?v=elem1",
+  "./elemental-store.js?v=elem1",
+  "./elemental-minigames.js?v=elem1",
+  "./elemental-classroom.js?v=elem1",
+  "./elemental-art/ELEM-A03-approved.png",
+  "./elemental-art/masks.json",
+  "./elemental-art/professor-eight-directions.png",
+  "./elemental-art/professor-front.png",
+  "./elemental-art/fire.png",
+  "./elemental-art/earth.png",
+  "./elemental-art/air.png",
+  "./elemental-art/water.png",
+  "./elemental-art/prof-desk.png",
+  "./elemental-art/book-table.png",
+  "./elemental-art/desk-l1.png",
+  "./elemental-art/chair-l1.png",
+  "./elemental-art/desk-l2.png",
+  "./elemental-art/chair-l2.png",
+  "./elemental-art/desk-r1.png",
+  "./elemental-art/chair-r1.png",
+  "./elemental-art/desk-r2.png",
+  "./elemental-art/chair-r2.png",
+  "./elemental-art/center-base.png",
+  "./elemental-art/center-magic.png",
   "./garden-stations.css?v=09126", "./garden-store.js?v=09126", "./garden-stations.js?v=09126",
   "./lab/teaching.js?v=09126", "./lab/teaching.css?v=09126",
   "./gh2/basket.webp",
@@ -33,7 +59,7 @@ const GAME_FILES = [
   "./gh2/tools.webp",
   "./gh2/tray.webp",
   "./gh2/water.webp",
-  "./index.html?v=09126",
+  "./index.html?v=elem1",
   "./lab/index.html?v=09126",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09126",
@@ -80,8 +106,8 @@ const GAME_FILES = [
   "./lab/art/tear.png",
   "./lab/art/weight.png",
   "./style.css?v=082",
-  "./data.js?v=0972",
-  "./game.js?v=09126",
+  "./data.js?v=elem1",
+  "./game.js?v=elem1",
   "./greenhouse.js?v=09126",
   "./main-dining.js?v=09123",
   "./main-dining-art/mainMap-00.bin?v=09118",
@@ -309,3 +335,4 @@ self.addEventListener("fetch", event => {
     return fetch(request);
   })());
 });
+
