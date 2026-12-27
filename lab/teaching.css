@@ -1,0 +1,33 @@
+.veren{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:12px;line-height:1.28}
+.veren h2{font-size:clamp(20px,3vw,26px)}
+.veren small{color:#e1c98d}
+.veren button{font-size:16px;flex:auto;min-height:44px;padding:7px 10px}
+.vPanel{background:#ebd6ac;color:#47341e;padding:12px;border:3px double #956533;border-radius:6px}
+.vAnswers,.vActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.vChalk{position:relative;text-align:center;padding:11px 9px 16px;background:radial-gradient(ellipse at 42% 70%,#365548,#192e29);border:6px ridge #96673b;border-radius:6px;box-shadow:inset 0 0 17px #091c16}
+.vActor{position:absolute;left:2px;top:10px;width:35%;height:100px;background-size:400% 200%;max-width:100px;aspect-ratio:1}
+.vIllustration{height:104px;display:grid;place-items:center;overflow:hidden;font:48px Georgia}
+.vIllustration img{width:82px;height:80px;object-fit:contain;animation:vBob 1.8s ease-in-out infinite alternate}
+.vIllustration[data-op="sift"] img{animation:vSlide .85s ease-in-out infinite alternate}
+.vIllustration[data-op="cut"] img,.vIllustration[data-op="press"] img{animation:vBob .8s ease-in-out infinite}
+.vDial{width:22px;height:87px;display:flex;align-items:flex-end;border:2px solid #d5cca2;border-radius:8px;overflow:hidden}
+.vDial i{width:100%;height:var(--level);background:linear-gradient(#ffbd6c,#d06038);animation:vHeat 2.4s ease-in-out}
+.vCircle{border:2px dashed #d7ceab;width:78px;height:78px;border-radius:100%;animation:vSpin 2.4s linear infinite}
+.vCircle span{display:block;width:13px;height:13px;background:#ffe395;border-radius:50%;margin:-7px auto;box-shadow:0 0 10px #ffe395}
+.vLine{color:#e6d3a6;font:13px system-ui}
+.vSaying{font-size:17px;margin-top:7px}
+.vSaying:after{content:'';display:block;width:93%;height:2px;background:#f9e3aff0;margin:6px auto 0;transform-origin:left;animation:vStroke 1s ease}
+.vPanel [role=status]:empty{display:none}
+@keyframes vSlide{from{transform:translateX(-11px)}to{transform:translateX(11px)}}
+@keyframes vHeat{from{height:6%}}
+@keyframes vBob{50%{transform:translateY(9px)}}
+@keyframes vSpin{to{transform:rotate(360deg)}}
+@keyframes vStroke{from{transform:scaleX(0)}}
+@media(max-width:620px){.veren{grid-template-columns:1fr}.veren .vText{display:contents}.veren .vPanel{grid-row:5}.veren h2,.veren p{margin:0}.veren [role=status]{margin-top:7px}}
+@media(max-height:460px){.veren{font-size:15px;gap:10px}.veren h2{font-size:20px;margin-block:5px}.veren .vPanel{padding:8px}.veren p{margin-block:5px}.vIllustration{height:87px}.vActor{width:85px;height:85px}.vChalk{padding:6px}}
+@media(prefers-reduced-motion:reduce){.veren *,.vSaying:after{animation:none!important}}
+.vCorrection{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:15px}
+.vCorrection i{flex:none;width:60px;height:60px;border-radius:50%;background:conic-gradient(#2c675b var(--arc),#b27b20 0);mask:radial-gradient(closest-side,transparent 71%,#000 73%);-webkit-mask:radial-gradient(closest-side,transparent 71%,#000 73%)}
+.vLine{position:relative}
+.vLine:after{content:'';position:absolute;bottom:-6px;right:4%;width:18px;height:4px;background:#eee3c5;transform:rotate(-30deg);box-shadow:0 2px 3px #16261d;animation:vChalkWrite 1s ease}
+@keyframes vChalkWrite{from{right:90%}}

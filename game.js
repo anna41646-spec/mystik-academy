@@ -1,8 +1,8 @@
 
 "use strict";
 
-const SAVE_KEY = "mystic_academy_save_v1";
-const SETTINGS_KEY = "mystic_academy_settings_v1";
+const SAVE_KEY = "ignarion_playtest_126_v1";
+const SETTINGS_KEY = "ignarion_playtest_126_settings";
 
 let player = null;
 let settings = { ...GAME_DATA.settings };
@@ -37,15 +37,35 @@ function showScreen(id) {
   $(id).classList.add("active");
 }
 
+// Reject stale saves from an older tab. Legacy profiles start at revision zero.
+let lastSnapshot=null;
+function persistHero(candidate){
+  try{
+    if(localStorage.getItem(SAVE_KEY)!==lastSnapshot) {
+      const el=$('save-conflict')||document.createElement('div')
+      el.id='save-conflict'
+      el.style.cssText='position:fixed;top:8%;left:10%;width:80%;background:#54280f;padding:12px;color:#fff;z-index:2147483647'
+      el.textContent='Інше вікно змінило збереження. Відкрий гру знову, щоб продовжити.'
+      document.body.append(el)
+      return false
+    }
+    const serialized=JSON.stringify(candidate)
+    localStorage.setItem(SAVE_KEY,serialized)
+    lastSnapshot=serialized
+    return true
+  }catch{alert('Не вдалося записати прогрес. Перевір вільне місце й повтори дію.');return false}
+}
+
 function saveGame() {
   if (!player) return false;
 
   player.lastSaved = new Date().toISOString();
 
-  return writeStorage(SAVE_KEY, player);
+  return persistHero(player);
 }
 
 function loadGame() {
+  try{lastSnapshot=localStorage.getItem(SAVE_KEY)}catch{return false}
   const saved = readStorage(SAVE_KEY);
 
   if (!saved || typeof saved.name !== "string") {
@@ -131,7 +151,7 @@ function updateHeader() {
   $("crystals").textContent = player.crystals;
 }
 
-function addXP(amount) {
+function addXP(amount, deferSave=false) {
   if (!player || !Number.isFinite(amount)) return;
 
   if (amount <= 0) return;
@@ -159,6 +179,7 @@ function addXP(amount) {
     player.xp = 0;
   }
 
+  if(deferSave)return leveledUp;
   updateHeader();
   saveGame();
 
@@ -182,6 +203,7 @@ function addCoins(amount) {
 }
 
 function createPlayer() {
+  try{lastSnapshot=localStorage.getItem(SAVE_KEY)}catch{return alert("Сховище недоступне.")}
   const name = $("hero-name").value.trim();
 
   if (!name) {
@@ -654,7 +676,7 @@ function renderLocation(id,choosePotion=false) {
 
 // The academy ledger is stored in the same save as the hero. Award only the
 // difference from the previous checkpoint, never the full journal on reload.
-function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false,visit=null,desk=null,recipeBook=false}={}){
+function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false,visit=null,desk=null,recipeBook=false,professorAction=null}={}){
   if (!player || document.getElementById("alchemy-panel")) return;
   const hero=player, frame=document.createElement("iframe");
   frame.id="alchemy-panel";
@@ -670,7 +692,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   const cancel=()=>frame.remove();
   signal?.addEventListener("abort",cancel,{once:true});
   frame.academy={
-    backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,
+    backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,professorAction,
     balance:()=>aurinBalance(),
     stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
     purchase(id){
@@ -693,31 +715,35 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       if(copy.version!==1 || copy.revision!==(prev?.revision??0))return false;
       const xp=copy.xp-(prev?.xp??0), coins=copy.coins-(prev?.coins??0);
       if(![xp,coins].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+      const before={inventory:hero.inventory,alchemy:hero.alchemy,level:hero.level,xp:hero.xp,coins:hero.coins,lastSaved:hero.lastSaved};
+      const items=structuredClone(hero.inventory)
       if(copy.run?.consume){
         const id=copy.run.consume
-        const idx=hero.inventory.findIndex(e=>e.id===id&&e.quantity>0)
+        const idx=items.findIndex(e=>e.id===id&&e.quantity>0)
         if(idx<0)return false
-        if(!--hero.inventory[idx].quantity)hero.inventory.splice(idx,1)
+        if(!--items[idx].quantity)items.splice(idx,1)
         delete copy.run.consume
       }
       for(const [key,n] of Object.entries(copy.bag)){
         const delta=n-(prev?.bag?.[key]??0);
         if(delta<=0)continue;
         const [id,q]=key.split('@'),quality=Number(q);
-        const item=hero.inventory.find(e=>e.id===id&&e.quality===quality);
+        const item=items.find(e=>e.id===id&&e.quality===quality);
         if(item)item.quantity+=delta;
-        else hero.inventory.push({id,quantity:delta,quality});
+        else items.push({id,quantity:delta,quality});
       }
+      hero.inventory=items;
       copy.revision++;
       hero.alchemy=copy;
       hero.coins+=coins;
-      if(xp>0 && hero.level<GAME_DATA.maxLevel)addXP(xp);
+      const advanced=xp>0 && hero.level<GAME_DATA.maxLevel && addXP(xp,true);
+      if(!saveGame()){Object.assign(hero,before);return false}
       updateHeader();
-      const saved=saveGame();
-      return saved?copy.revision:false;
+      if(advanced)alert('Вітаємо! Новий рівень: '+hero.level);
+      return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09115";
+  frame.src="./lab/index.html?v=09126t1";
   document.body.append(frame);
   return frame;
 }
@@ -902,6 +928,11 @@ function renderInventory() {
       const img=specimen({...materials.get(entry.id),methods:["whole"]})
       img.style.cssText+=";width:59px;height:53px;object-fit:contain;vertical-align:middle;margin-right:10px"
       inventoryLabel.prepend(img)
+      if(Object.values(player.gardenClaims||{}).includes(entry.id)){
+        const matches=Course.recipes.filter(r=>!r.exam&&r.parts.some(p=>p.id===entry.id))
+        addText(content,'Оранжерея · підходить для '+matches.map(r=>'«'+r.name+'»').join(', '))
+        addButton(content,'До професора зіллєваріння',()=>renderLocation('potions'))
+      }
     }
     if(item.category==="potion" && item.description) addText(content,item.description);
     if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
@@ -1054,6 +1085,17 @@ function refreshMenu() {
 
 let initialized = false;
 function initializeGame() {
+  // Review build only. Its storage is separate from the published game.
+  for(const [id,title] of [['greenhouse','Оранжерея'],['potions','Професор']]){
+    addButton(document.querySelector('#main-menu .menu-buttons'),title,()=>{
+      if(!loadGame()){
+        if(lastSnapshot!==null)return alert('Пошкоджені дані. Збереження не перезаписане.')
+        player={...structuredClone(GAME_DATA.startingPlayer),name:'Анна',level:2,faculty:'ignarius',createdAt:new Date().toISOString()}
+      }
+      if(player.level<2)player.level=2
+      updateHeader();showScreen('game-screen');renderLocation(id)
+    }).classList.add('reviewJump')
+  }
   if (initialized) return;
   initialized = true;
 

@@ -22,7 +22,14 @@
     #offline-retry {min-height:32px;font-size:14px;padding:4px 14px;margin-top:5px}
     #offline-retry[hidden] {display:none}
   </style>
-</head>
+<style>
+#main-menu .menu-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(440px,93vw);gap:8px}
+#main-menu .menu-buttons button{width:auto;min-width:0;font-size:16px;padding:8px 4px;min-height:44px}
+#main-menu .menu-buttons .reviewJump{order:-1;background:linear-gradient(#317460,#174538);color:#ffe8b1}
+#main-menu .menu-buttons #settings-button{grid-column:1/-1}
+#main-menu .menu-buttons #continue-game[hidden]+#new-game{grid-column:1/-1}
+@media(max-height:500px){#main-menu .academy-emblem,#main-menu .subtitle{display:none}#main-menu h1{font-size:25px;margin:6px auto}#main-menu .version{margin:8px auto}}
+</style></head>
 
 <body>
   <style>#app:not(.ready){visibility:hidden}.screen:not(.active){display:none!important}</style>
@@ -56,7 +63,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.125 · Оранжерея — затверджені ресурси
+        Ignarion Magic Academy · Prototype 0.9.126-test.1 · Окреме тестове збереження
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -191,13 +198,16 @@
   <script src="./live-library.js?v=09118" defer></script>
   <script src="./cauldron-renderer.js?v=09112" defer></script>
   <script src="./brewing.js?v=09115" defer></script>
-  <script src="./professor-npc.js?v=115" defer></script>
-  <script src="./live-potions.js?v=09115" defer></script>
+  <script src="./professor-npc.js?v=09126t1" defer></script>
+  <script src="./live-potions.js?v=09126t1" defer></script>
   <script src="./lab/course.js?v=0993" defer></script>
   <script src="./lab/materials.js?v=09110" defer></script>
   <script src="./main-dining.js?v=09123" defer></script>
-  <script src="./greenhouse.js?v=09125" defer></script>
-  <script src="./game.js?v=09124" defer></script>
+  <link rel="stylesheet" href="./garden-stations.css?v=09126t1">
+  <script src="./garden-store.js?v=09126t1" defer></script>
+  <script src="./garden-stations.js?v=09126t1" defer></script>
+  <script src="./greenhouse.js?v=09126t1" defer></script>
+  <script src="./game.js?v=09126t1" defer></script>
 
 
 
@@ -210,7 +220,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.125";
+  const version = "ignarion-test-v0.9.126-test.1";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;

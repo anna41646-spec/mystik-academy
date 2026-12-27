@@ -30,7 +30,7 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
  function close(){panel?.remove();panel=null;selected=false;pause=2;opened=false;approaching=false;arrival=null;route=[];action=null;speed=0;status();}
  function nearHero(){const h=hero();if(dist(pos,h)<115)return false;const options=[[0,-82],[70,-48],[-70,-48],[90,0],[-90,0],[0,82]].map(([a,b])=>({x:h.x+a/1672,y:h.y+b/941})).filter(q=>valid(q.x,q.y)).sort((a,b)=>dist(pos,a)-dist(pos,b));for(const q of options){go(q.x,q.y);if(route.length)return true}return false}
  function talk(){if(!ready||dead||approaching||panel)return;onFocus();route=[];action=null;selected=true;if(nearHero()){approaching=true;status();arrival=()=>{approaching=false;status();openPanel()};return}openPanel()}
- function openPanel(){if(dead||!ready||panel)return;onFocus();faceHero();route=[];selected=true;opened=true;panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Розмова з професором');panel.style.cssText='position:absolute;z-index:20;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:620px;max-height:46%;overflow-y:auto;overscroll-behavior:contain;margin:auto;background:linear-gradient(145deg,#293b30f5,#14241df5);border:1px solid #b5975d;border-radius:14px;padding:14px;color:#f1dfb8;font:clamp(16px,4vw,20px)/1.4 Georgia,serif;box-shadow:0 6px 25px #0009;touch-action:pan-y;';panel.innerHTML='<div style="display:flex;gap:12px;align-items:flex-start"><img alt="Альдар Верен" style="width:clamp(62px,15vw,88px);height:clamp(62px,15vw,88px);object-fit:contain;flex:none"><div style="flex:1;min-width:0"><strong style="color:#eac98a">Професор Альдар Верен</strong><p data-line aria-live="polite" style="margin:6px 0"></p></div><button data-close aria-label="Закрити" style="min-width:44px;min-height:44px">✕</button></div><div data-choices style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin-top:8px"></div>';host.append(panel);panel.querySelector('[data-close]').onclick=close;showMenu();if(feedbackPending){const result=feedbackPending;feedbackPending=null;showFeedback(result)}}
+ function openPanel(){if(dead||!ready||panel)return;onFocus();faceHero();route=[];selected=true;opened=true;panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Розмова з професором');panel.style.cssText='position:absolute;z-index:20;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:620px;max-height:46%;overflow-y:auto;overscroll-behavior:contain;margin:auto;background:linear-gradient(145deg,#293b30f5,#14241df5);border:1px solid #b5975d;border-radius:14px;padding:14px;color:#f1dfb8;font:clamp(15px,3.8vw,17px)/1.3 Georgia,serif;box-shadow:0 6px 25px #0009;touch-action:pan-y;';panel.innerHTML='<div style="display:flex;gap:12px;align-items:flex-start"><img alt="Альдар Верен" style="width:clamp(62px,15vw,88px);height:clamp(62px,15vw,88px);object-fit:contain;flex:none"><div style="flex:1;min-width:0"><strong style="color:#eac98a">Професор Альдар Верен</strong><p data-line aria-live="polite" style="margin:6px 0"></p></div><button data-close aria-label="Закрити" style="min-width:44px;min-height:44px">✕</button></div><div data-choices style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin-top:8px"></div>';host.append(panel);panel.querySelector('[data-close]').onclick=close;showMenu();if(feedbackPending){const result=feedbackPending;feedbackPending=null;showFeedback(result)}}
  function choices(items){const box=panel?.querySelector('[data-choices]');if(!box)return;box.replaceChildren();for(const [label,fn] of items){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:9px 10px;min-height:44px;border:1px solid #a68b58;border-radius:8px;background:#354637;color:#f3e1bb;font:inherit;font-size:clamp(15px,3.8vw,18px);white-space:normal;';b.onclick=fn;box.append(b)}panel.scrollTop=0;}
  const lessons=[
  ['Основи зіллєваріння','Зілля реагує на кожну твою дію. Підготуй усі потрібні компоненти до початку варіння, а рецепт перечитай повністю.'],
@@ -46,14 +46,44 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
  ['Як правильно перемішувати?',['Плавними повними обертами у заданому напрямку','Завжди за годинниковою стрілкою','Якнайшвидше'],0,'Дотримуйся напрямку й темпу рецепта.'],
  ['Коли можна переходити до розливу?',['Відразу після першого складника','Коли виконано потрібні етапи та витримку','Щойно змінився колір'],1,'Заверши всі етапи, включно з витримкою.']
  ];
- function showMenu(){say('hello','Вітаю! Сьогодні навчимося керувати магічною реакцією.');choices([['Почати урок',startLesson],['Переглянути теорію',()=>{lessonStep=0;teach()}],['Практика біля казана',()=>walkToCauldron(()=>{close();onLesson()})],['До зустрічі',close]])}
- function walkToCauldron(next){if(!panel)return;panel.remove();panel=null;opened=false;action=null;selected=true;go(873/1672,667/941);onGather(873/1672,750/941);approaching=true;status();arrival=()=>{approaching=false;status();openPanel();next()};if(!route.length){const cb=arrival;arrival=null;cb()}}
+ function course(action,site='cauldron'){
+  walkToCauldron(()=>{close();onLesson(action)},site)
+ }
+ function showMenu(){
+  say('hello','Підійди ближче. Разом простежимо, як одна крапля змінює весь настій.')
+  choices([
+    ['Почати урок',()=>course('next','board')],
+    ['Продовжити',()=>course('resume')],
+    ['Повторити показ',()=>course('repeat','desk')],
+    ['Тренування',()=>course('practice','desk')],
+    ['Розбір роботи',()=>{close();onLesson('review')}],
+    ['Іспит',()=>course('exam')],
+    ['Усі заняття',()=>{close();onLesson()}],
+    ['Основи й опитування',startLesson],
+    ['До зустрічі',close]
+  ])
+ }
+ function walkToCauldron(next,site='cauldron'){
+  if(!panel)return
+  const [a,b,x,y]=({cauldron:[873,667,873,750],board:[1210,525,1184,600],desk:[999,654,1024,742]})[site]
+  panel.remove();panel=null;opened=false;action=null;selected=true
+  go(a/1672,b/941);onGather(x/1672,y/941)
+  approaching=true;status()
+  arrival=()=>{approaching=false;status();openPanel();next()}
+  if(!route.length){const cb=arrival;arrival=null;cb()}
+ }
  function startLesson(){lessonStep=0;questionStep=0;wrongAnswers=0;walkToCauldron(teach)}
  function teach(){const [title,body]=lessons[lessonStep];say(lessonStep===0?'start':'teach','Урок 1 · '+(lessonStep+1)+'/'+lessons.length+' · '+title+'. '+body);choices([[lessonStep<lessons.length-1?'Далі':'Перевірити знання',()=>{if(lessonStep<lessons.length-1){lessonStep++;teach()}else{questionStep=0;wrongAnswers=0;ask()}}],...(lessonStep?[['Попередній розділ',()=>{lessonStep--;teach()}]]:[]),['До меню',showMenu]])}
  function ask(){const q=questions[questionStep];say('think','Запитання '+(questionStep+1)+'/'+questions.length+'. '+q[0]);choices(q[1].map((s,i)=>[s,()=>answer(i===q[2])]))}
  function answer(ok){const q=questions[questionStep];if(!ok){wrongAnswers++;say('warn','Не зовсім. '+q[3]);choices([['Спробувати ще',ask],['Повторити матеріал',()=>{lessonStep=questionStep;teach()}],['До меню',showMenu]]);return}say('nod','Правильно! '+q[3]);choices([[questionStep+1<questions.length?'Наступне запитання':'Завершити теорію',()=>{questionStep++;if(questionStep<questions.length){ask();return}say('praise',wrongAnswers?'Теорію завершено! Ти виправила свої помилки. Тепер застосуємо знання біля казана.':'Відмінно! Усі п’ять відповідей правильні з першої спроби. Переходимо до практики.');choices([['Перейти до казана',()=>{close();onLesson()}],['До меню',showMenu]])}]])}
- function showFeedback(result){const score=Math.max(0,Math.min(100,Number(result.score)||0));const ok=!result.spoiled&&score>=80;const line=result.spoiled?'Це зілля зіпсоване. Переглянь рецепт і спробуй ще раз.':score>=95?'Відмінна робота! Точність приготування — '+score+'%.':ok?'Добрий результат — '+score+'%. Наступного разу зверни увагу на точність.':'Якість — '+score+'%. Переглянь помилки, температуру та порядок дій.';say(ok?'praise':'warn',line+(result.mistakes?.length?' Зауваження: '+result.mistakes.slice(0,2).join('; '):''));choices([['Повторити практику',()=>{close();onLesson()}],['Повторити теорію',()=>{lessonStep=0;teach()}],['До зустрічі',close]])}
- function feedback(result){if(!ready||dead)return;feedbackPending=result;if(panel){feedbackPending=null;showFeedback(result)}else talk()}
+ function showFeedback(result){
+  const score=Math.max(0,Math.min(100,Number(result.score)||0))
+  const ok=!result.spoiled&&(result.passed??score>=80)
+  const gesture=ok?(score>=95?'clap':'praise'):result.spoiled?'warn':'think'
+  say(gesture,'Якість '+score+'%. '+(result.summary||result.mistakes?.join('. ')||'Звірмо запис у книзі.'))
+  choices([['Повторити показ',()=>course('repeat','desk')],['Практикум',()=>{close();onLesson()}],['До зустрічі',close]])
+ }
+ function feedback(result){if(dead)return;feedbackPending=result;if(!ready)return;if(panel){feedbackPending=null;showFeedback(result)}else talk()}
  function tick(dt){if(!ready||dead)return;if(action){elapsed+=dt;if(elapsed>=8/5.5){action=null;idle=0}if(opened)return}if(opened){faceHero();idle+=dt;return;}
  if(route.length){const p=route[0],d=dist(pos,p);speed+= (92-speed)*Math.min(1,dt*7);const step=speed*dt;if(d<.1){route.shift();return}const f=Math.min(1,step/d),nx=pos.x+(p.x-pos.x)*f,ny=pos.y+(p.y-pos.y)*f;const h=hero();if((dist({x:nx,y:ny},h)<44&&dist({x:nx,y:ny},h)<dist(pos,h))||!valid(nx,ny)){route=[];pause=1.5;speed=0;return}const candidate=dirs[(Math.round(Math.atan2((p.x-pos.x)*1672,(p.y-pos.y)*941)*4/Math.PI)+8)%8];if(candidate!==turnCandidate){turnCandidate=candidate;turnTime=0}turnTime+=dt;if(turnTime>.075||walk===0)dir=candidate;Object.assign(pos,{x:nx,y:ny});walk+=Math.min(step,d)/13;if(f===1)route.shift();if(!route.length){pause=2.2;idle=0;speed=0}}
  else{speed=0;if(arrival){const cb=arrival;arrival=null;cb();return}idle+=dt;pause-=dt;if(pause<=0){pi=(pi+1)%patrol.length;const [x,y]=patrol[pi];go(x/1672,y/941);pause=2.4}}}
@@ -61,5 +91,12 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
  function draw(ctx,ox,oy,bw,bh){if(!ready||dead)return;const px=ox+pos.x*bw,py=oy+pos.y*bh,h=size(bh),s=h/0.93;ctx.save();ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(px,py,h*.16,h*.035,0,0,Math.PI*2);ctx.fill();if(selected){ctx.strokeStyle='#e2c47f';ctx.lineWidth=Math.max(1,bh/700);ctx.beginPath();ctx.ellipse(px,py,h*.20,h*.045,0,0,Math.PI*2);ctx.stroke();}const gesture=action&&dir==='S'&&!route.length,k=gesture?action:((route.length?'walk-':'idle-')+dir),im=images[k]||images['idle-S'],f=gesture?Math.min(7,Math.floor(elapsed*5.5)):route.length?Math.floor(walk)%8:Math.floor(idle*2)%8;if(im)ctx.drawImage(im,(f%4)*256,Math.floor(f/4)*256,256,256,px-s/2,py-s*250/256,s,s);if(selected){ctx.font='bold '+Math.max(11,bh*.015)+'px Georgia';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#19241b';ctx.fillStyle='#efd09b';ctx.strokeText('Альдар Верен',px,py-h-5);ctx.fillText('Альдар Верен',px,py-h-5)}ctx.restore();}
  function hit(u,v){return ready&&Math.abs((u-pos.x)*1672)<size(941)*.33&&v<=pos.y+.012&&v>=pos.y-size(941)/941;}
  function blocks(a,b,fromX,fromY){if(!ready)return false;const d=dist({x:a,y:b},pos);return d<44&&d<dist({x:fromX,y:fromY},pos)-.1}
- return {get ready(){return ready},get conversing(){return opened},get approaching(){return approaching},pos,tick,draw,hit,talk,blocks,close,feedback,dispose(){dead=true;close();input.remove();btn.remove()}};
+ return {positionPanel(yRatio){
+ if(panel){
+   const top=yRatio>.56
+   panel.style.top=top?'calc(env(safe-area-inset-top,0px) + 10px)':'auto'
+   panel.style.bottom=top?'auto':'calc(env(safe-area-inset-bottom,0px) + 10px)'
+   panel.style.maxHeight=top?'37%':'46%'
+ }
+ },get art(){return urls},get ready(){return ready},get conversing(){return opened},get approaching(){return approaching},pos,tick,draw,hit,talk,blocks,close,feedback,dispose(){dead=true;close();input.remove();btn.remove()}};
 }
