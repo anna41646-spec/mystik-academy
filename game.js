@@ -593,6 +593,13 @@ function renderLocation(id,choosePotion=false) {
 
   const content = clearContent(location.name);
 
+  if(id === "greenhouse") {
+    $("game-screen").classList.add("library-full");
+    mountLiveGreenhouse(content);
+    saveGame();
+    return;
+  }
+
   if(id === "dining") {
     $("game-screen").classList.add("library-full");
     mountLiveDining(content);
@@ -870,6 +877,7 @@ function renderInventory() {
 
   const content = clearContent("Інвентар");
   if(player.location==='dining')addButton(content,'← Їдальня',()=>renderLocation('dining'));
+  if(player.location==='greenhouse')addButton(content,'← Оранжерея',()=>renderLocation('greenhouse'));
 
   if (!player.inventory.length) {
 
