@@ -297,7 +297,7 @@ function result(r,run){
  if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{...db.lastFeedback,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
  if(run.spoiled){
    html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
-   root.querySelector('.paper p').textContent=run.spoiled
+   root.lastElementChild.querySelector('p').textContent=run.spoiled
    btn('Спробувати ще раз',()=>detail(recipe(r.id)),'primary')
    btn('До практикуму',home)
    return

@@ -254,7 +254,14 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if((dx>29&&swing<=0)||(dx< -29&&swing>=0)){swing=Math.sign(dx);value++;flash=.35}
  }
  if(op==='grind'&&held.inMortar){
-   if(radius<25||radius>168){held.a=null;return}
+   if(radius<25||radius>168){
+     if(held.a!==null && held.travel>.4 && !run.grindSlip){
+       run.grindSlip=true
+       Academy.observe(run,'prep','Помел перервано за межами робочого кола',T,Math.round(value*10)/10)
+       if(!r.exam)hint('Поверни товкач до стінки ступки. Пройдена частина збереглася.')
+     }
+     held.a=null;return
+   }
    if(held.a!==null){
      const d=Math.atan2(Math.sin(a-held.a),Math.cos(a-held.a))
      if(Math.abs(d)<1.1){angle=a;held.travel+=Math.abs(d);value=Math.min(T,value+Math.abs(d)/(2*Math.PI));if(T-value<.001)value=T}
