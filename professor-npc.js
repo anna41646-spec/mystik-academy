@@ -3,6 +3,7 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
  const dirs=['S','SE','E','NE','N','NW','W','SW'], labels={hello:'Привітання',start:'Початок уроку',teach:'Пояснення',nod:'Схвальний кивок',no:'Заперечення',think:'Задумливість',praise:'Похвала',warn:'Попередження',clap:'Оплески'};
  const texts={hello:'Вітаю тебе, ученице. Радий бачити тебе в лабораторії.',start:'Сьогодні навчимося керувати реакцією інгредієнтів.',teach:'Температура, пропорції та порядок додавання визначають властивості зілля.',nod:'Так, саме так.',no:'Цього разу спробуй інший підхід.',think:'Цікавий результат. Розгляньмо його уважніше.',praise:'Чудова робота!',warn:'Зверни увагу на послідовність дій.',clap:'Вітаю з успіхом!'};
  const keys=[...dirs.map(d=>'idle-'+d),...dirs.map(d=>'walk-'+d),...Object.keys(labels),'portrait-neutral','portrait-happy','portrait-thought','portrait-stern'];
+ const lifetime=new AbortController();
  const images={}, urls={}, pos={x:840/1672,y:785/941}, patrol=[[840,785],[650,675],[670,565],[840,670],[1040,665],[1030,790]];
  let ready=false,dead=false,dir='S',route=[],walk=0,idle=0,pause=1.5,pi=0,action=null,elapsed=0,selected=false,panel=null,opened=false,arrival=null,approaching=false,lessonStep=0,questionStep=0,wrongAnswers=0,feedbackPending=null,loading=false,turnTime=0,turnCandidate=null,speed=0;
  const nx=84,ny=47, nodes=[]; for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let x=(i+.5)/nx,y=(j+.5)/ny;nodes.push({x,y,ok:valid(x,y)});}
@@ -11,16 +12,18 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
  function clear(a,b){const n=Math.max(1,Math.ceil(dist(a,b)/7));for(let i=0;i<=n;i++){const f=i/n;if(!valid(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f))return false;}return true}
  const initial=nodes[nearest(pos.x,pos.y)];if(initial&&!valid(pos.x,pos.y))Object.assign(pos,{x:initial.x,y:initial.y});
  function go(x,y){route=[];const start=nearest(pos.x,pos.y),goal=nearest(x,y);if(start<0||goal<0)return;const q=[start],parent=new Int32Array(nodes.length).fill(-1);parent[start]=start;for(let k=0;k<q.length;k++){let a=q[k];if(a===goal)break;let col=a%nx,row=Math.floor(a/nx);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||v<0||u>=nx||v>=ny)continue;const b=v*nx+u;if(parent[b]>=0||!nodes[b].ok)continue;if(dx&&dy&&(!nodes[row*nx+u].ok||!nodes[v*nx+col].ok))continue;parent[b]=a;q.push(b)}}if(parent[goal]<0)return;let r=[];for(let i=goal;i!==start;i=parent[i])r.unshift(nodes[i]);let from=pos;route=[];for(let i=0;i<r.length;){let j=r.length-1;while(j>i&&!clear(from,r[j]))j--;if(!clear(from,r[j]))break;route.push(r[j]);from=r[j];i=j+1;}}
- function load(k,src){return new Promise(resolve=>{const im=new Image();im.onload=()=>{if(dead)return resolve(false);const good=k.startsWith('portrait-')||im.naturalWidth===1024&&im.naturalHeight===512;if(good){images[k]=im;urls[k]=src}resolve(good)};im.onerror=()=>resolve(false);im.src=src;});}
+ function load(k,src){return new Promise(resolve=>{const im=new Image();im.onload=()=>{im.onload=im.onerror=null;if(dead)return resolve(false);const good=k.startsWith('portrait-')||im.naturalWidth===1024&&im.naturalHeight===512;if(good){images[k]=im;urls[k]=src}resolve(good)};im.onerror=()=>{im.onload=im.onerror=null;resolve(false)};im.src=src;});}
  function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open('ignarion-professor-preview',1);r.onupgradeneeded=()=>r.result.createObjectStore('assets');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
- async function cached(){try{const d=await db();return await new Promise(resolve=>{const t=d.transaction('assets','readonly'),r=t.objectStore('assets').get('pack');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);t.oncomplete=()=>d.close()});}catch{return null}}
+ async function cached(){try{const d=await db();return await new Promise(resolve=>{const t=d.transaction('assets','readonly'),r=t.objectStore('assets').get('pack');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);t.oncomplete=t.onabort=()=>d.close()});}catch{return null}}
  async function store(pack){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('assets','readwrite');t.objectStore('assets').put(pack,'pack');t.oncomplete=()=>{d.close();resolve()};t.onerror=t.onabort=()=>{d.close();reject(Error('Не вдалося зберегти пакет на пристрої'))}})}
  async function loadPack(a){const pack={};for(const k of keys){if(typeof a[k]!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(a[k]))throw Error('Відсутній ресурс '+k);pack[k]=a[k]}const results=await Promise.all(keys.map(k=>load(k,pack[k])));if(!results.every(Boolean)||dead)throw Error('Не вдалося перевірити аркуші');ready=true;return pack;}
  async function importPack(file){if(!file||file.size>12e6)throw Error('Непідтримуваний файл');const s=await file.text();const m=s.match(/const ASSETS=(\{[^\r\n]+\});/);const pack=await loadPack(JSON.parse(m?m[1]:s));try{await store(pack)}catch{} }
  const btn=document.createElement('button');btn.textContent='Професор · завантаження…';btn.type='button';btn.disabled=true;host.querySelector('.live-actions').append(btn);
  const input=document.createElement('input');input.type='file';input.accept='.json,.html,application/json,text/html';input.hidden=true;host.append(input);
  function status(){if(dead)return;btn.disabled=loading;btn.textContent=ready?(approaching?'Професор · іде…':'Професор'):loading?'Професор · завантаження…':'Професор · повторити';btn.title=ready?'Поговорити з професором':'Завантажити ресурси професора';}
- async function boot(){if(loading||dead)return;loading=true;status();try{const local=await cached();if(dead)return;if(local)try{await loadPack(local)}catch{}if(!ready){const response=await fetch('./professor-pack.json?v=115');if(!response.ok)throw Error('HTTP '+response.status);const pack=await loadPack(await response.json());try{await store(pack)}catch{}}}catch(e){console.warn('Professor art unavailable',e)}finally{loading=false;status()}}
+ async function boot(){if(loading||dead)return;loading=true;status();try{const local=await cached();if(dead)return;if(local)try{await loadPack(local)}catch{}if(!ready&&!dead){const response=await fetch('./professor-pack.json?v=115',{signal:lifetime.signal});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(dead)return;await loadPack(data);
+ // Keep user imports in IndexedDB. The worker owns bundled art while active.
+ if(!navigator.serviceWorker?.controller&&!dead)try{await store(data)}catch{}}}catch(e){if(!dead)console.warn('Professor art unavailable',e)}finally{loading=false;status()}}
  input.onchange=async()=>{loading=true;status();try{await importPack(input.files[0]);talk()}catch(e){alert('Не вдалося імпортувати пакет: '+e.message)}finally{loading=false;status();input.value='';}};
  btn.onclick=async()=>{if(ready){if(approaching){route=[];const cb=arrival;arrival=null;cb?.();return}talk();return}await boot();if(!ready&&!dead&&confirm('Не вдалося завантажити професора. Вибрати раніше збережений файл?'))input.click()};
  boot();
@@ -98,5 +101,13 @@ function createProfessorNPC({host,valid,hero,scale,onLesson,onFocus=()=>{},onGat
    panel.style.bottom=top?'auto':'calc(env(safe-area-inset-bottom,0px) + 10px)'
    panel.style.maxHeight=top?'37%':'46%'
  }
- },get art(){return urls},get ready(){return ready},get conversing(){return opened},get approaching(){return approaching},pos,tick,draw,hit,talk,blocks,close,feedback,dispose(){dead=true;close();input.remove();btn.remove()}};
+ },get art(){return urls},get ready(){return ready},get conversing(){return opened},get approaching(){return approaching},pos,tick,draw,hit,talk,blocks,close,feedback,dispose(){
+ if(dead)return;
+ dead=true;ready=false;lifetime.abort();close();
+ input.onchange=btn.onclick=null;input.remove();btn.remove();
+ for(const key of keys){
+   images[key]?.removeAttribute('src');delete images[key];delete urls[key];
+ }
+ nodes.length=0;
+}};
 }

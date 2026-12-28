@@ -290,3 +290,4 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
 }
 return Object.freeze({view,move,fresh,topics,damaged,score})
 })()
+

@@ -9,7 +9,7 @@ async function load(){
  if(assets)return assets;
  if(!reading)reading=(async()=>{
   try{const d=await db();try{const local=await new Promise((ok,no)=>{const r=d.transaction("packs").objectStore("packs").get("v1");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});if(local&&Object.keys(SIZES).every(k=>local[k] instanceof Blob))return local;}finally{d.close();}}catch(e){}
-  try{const p={};await Promise.all(Object.entries(SIZES).map(async([k,[w,h]])=>{const parts=await Promise.all(AUTO_ART[k].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error("Ресурс "+k+" недоступний.");return r.arrayBuffer();}));const b=new Blob(parts,{type:"image/png"});const i=await imgFromBlob(b);if(i.naturalWidth!==w||i.naturalHeight!==h)throw Error("Невірні розміри "+k);p[k]=b;}));await store(p).catch(()=>{});return p;}catch(e){return null;}
+  try{const p={};await Promise.all(Object.entries(SIZES).map(async([k,[w,h]])=>{const parts=await Promise.all(AUTO_ART[k].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error("Ресурс "+k+" недоступний.");return r.arrayBuffer();}));const b=new Blob(parts,{type:"image/png"});const i=await imgFromBlob(b);if(i.naturalWidth!==w||i.naturalHeight!==h)throw Error("Невірні розміри "+k);p[k]=b;}));if(!navigator.serviceWorker?.controller)await store(p).catch(()=>{});return p;}catch(e){return null;}
  })();
  try{const p=await reading;if(!assets)assets=p;return assets;}finally{reading=null;}
 }
@@ -164,11 +164,11 @@ function mountLiveDining(c){
  load().then(async p=>{if(!h.isConnected)return;
  if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));return;}
  try{
- const [oldBg,buffet,idle,final]=await Promise.all([imgFromBlob(p.background),imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png"),finalDiningImages()]);const hd=final?null:await hdTableImages();const bg=final?final[0]:oldBg,sprites=final?final.slice(1):hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
+ const final=await finalDiningImages();if(!h.isConnected)return;const [oldBg,buffet,idle]=await Promise.all([final?null:imgFromBlob(p.background),final?null:imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png")]);const hd=final?null:await hdTableImages();const bg=final?final[0]:oldBg,sprites=final?final.slice(1):hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
  const floorLight=final?null:diningFloorLight(bg);
- const tables=T.map((t,i)=>{const im=sprites[i],box=FINAL_BOXES[i],w=final?box[2]:t[3],ht=final?box[3]:hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=final?box[1]:t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:final?box[0]:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data};o.shadow=final?null:tableShadow(o,!!hd,floorLight);return o;});
+ const tables=T.map((t,i)=>{const im=sprites[i],box=FINAL_BOXES[i],w=final?box[2]:t[3],ht=final?box[3]:hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=final?box[1]:t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:final?box[0]:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data.filter((_,i)=>i%4===3)};o.shadow=final?null:tableShadow(o,!!hd,floorLight);return o;});
  const drawWalk=createAcademyWalk(idle);
  let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
  if(!valid(X,Y)){X=190;Y=655;}
@@ -191,7 +191,7 @@ function mountLiveDining(c){
   const candidates=approachPoints(o.poly).sort((a,b)=>Math.hypot(a[0]-X,a[1]-Y)-Math.hypot(b[0]-X,b[1]-Y));navigate(...(candidates[0]||[o.x+o.w/2,o.depth+20]));
  }
  function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
- function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o;}return null;}
+ function pick(x,y){for(const o of [...tables].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[v*o.w+u]>80)return o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
  const sorted=[...tables].sort((a,b)=>a.depth-b.depth);
  function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;

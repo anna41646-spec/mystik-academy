@@ -44,8 +44,8 @@
         <button id="continue-game" aria-describedby="save-status">
           Продовжити
         </button>
-
         <span id="save-status" role="status" hidden style="font:14px/1.35 system-ui;color:#fff0ca"></span>
+
         <button id="new-game">
           Нова гра
         </button>
@@ -57,7 +57,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · 0.9.126-resume.1
+        Ignarion Magic Academy · Prototype 0.9.128 · Уроки травознавства
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -187,28 +187,28 @@
   </main>
 
   <script src="./alchemy-ingredients.js?v=0972" defer></script>
-  <script src="./data.js?v=elem2" defer></script>
-  <script src="./academy-walk.js?v=0936" defer></script>
-  <script src="./live-library.js?v=09118" defer></script>
+  <script src="./data.js?v=09128" defer></script>
+  <script src="./academy-walk.js?v=09128" defer></script>
+  <script src="./live-library.js?v=09128" defer></script>
   <script src="./cauldron-renderer.js?v=09112" defer></script>
   <script src="./brewing.js?v=09115" defer></script>
-  <script src="./professor-npc.js?v=09126" defer></script>
-  <script src="./live-potions.js?v=09126" defer></script>
+  <script src="./professor-npc.js?v=09128" defer></script>
+  <script src="./live-potions.js?v=09128" defer></script>
   <script src="./lab/course.js?v=0993" defer></script>
   <script src="./lab/materials.js?v=09110" defer></script>
-  <script src="./main-dining.js?v=09123" defer></script>
-  <link rel="stylesheet" href="./garden-stations.css?v=resume1">
-  <script src="./garden-store.js?v=09126" defer></script>
-  <script src="./garden-class.js?v=bot1" defer></script>
-  <script src="./garden-stations.js?v=bot1" defer></script>
-  <script src="./greenhouse.js?v=bot1" defer></script>
-  <link rel="stylesheet" href="./elemental-classroom.css?v=elem2">
-  <script src="./elemental-lessons.js?v=elem2" defer></script>
-  <script src="./elemental-store.js?v=elem2" defer></script>
-  <script src="./elemental-effects.js?v=elem2" defer></script>
-  <script src="./elemental-minigames.js?v=elem2" defer></script>
-  <script src="./elemental-classroom.js?v=elem2" defer></script>
-  <script src="./game.js?v=resume1" defer></script>
+  <script src="./main-dining.js?v=09128" defer></script>
+  <link rel="stylesheet" href="./garden-stations.css?v=09128">
+  <script src="./garden-store.js?v=09128" defer></script>
+  <script src="./garden-class.js?v=09128" defer></script>
+  <script src="./garden-stations.js?v=09128" defer></script>
+  <script src="./greenhouse.js?v=09128" defer></script>
+  <link rel="stylesheet" href="./elemental-classroom.css?v=09128">
+  <script src="./elemental-lessons.js?v=09128" defer></script>
+  <script src="./elemental-store.js?v=09128" defer></script>
+  <script src="./elemental-effects.js?v=09128" defer></script>
+  <script src="./elemental-minigames.js?v=09128" defer></script>
+  <script src="./elemental-classroom.js?v=09128" defer></script>
+  <script src="./game.js?v=09128" defer></script>
 
 
 
@@ -221,7 +221,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.126-resume.1";
+  const version = "mystic-academy-v0.9.128";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;
@@ -229,7 +229,7 @@
   }
   function failed(detail) {
     if (ready) return;
-    if (detail === "quota") show("Для офлайн-гри бракує вільного місця", true);
+    if (detail === "quota") show("Для офлайн-гри бракує місця · Можна грати онлайн", true);
     else if (!navigator.onLine) show("Підключись до інтернету, щоб завершити завантаження", true);
     else if (detail) show("Не вдалося зберегти " + detail, true);
     else show("Не вдалося підготувати гру офлайн", true);
@@ -238,7 +238,12 @@
     show(navigator.onLine ? "Готово до гри офлайн" : "Офлайн · Можна грати");
   }
   sw.addEventListener("message", ({data, source}) => {
-    if (data?.type !== "offline-pack" || data.version !== version) return;
+    if (data?.type !== "offline-pack") return;
+    if (data.version !== version) {
+      if (source !== sw.controller && ["partial","failed"].includes(data.state))
+        show(data.detail==="quota" ? "Бракує місця для оновлення · Попередня версія збережена" : "Оновлення перервано", true);
+      return;
+    }
     ready = data.state === "ready" && source === sw.controller;
     if (ready) displayReady();
     else if (data.state === "partial") {
@@ -282,5 +287,4 @@
 
 </body>
 </html>
-
 

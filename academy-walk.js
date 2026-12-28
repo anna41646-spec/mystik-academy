@@ -11,6 +11,8 @@ function createAcademyWalk(atlas){
    g.drawImage(atlas,0,view*304,192,304,0,0,192,304);
    g.restore();return canvas;
  }
+ // These eight immutable layers use fixed views across all directions.
+ let shared;
  function prepare(d){
    const upper=[[[25,20],[165,20],[165,165],[25,165]],
      [[20,20],[165,20],[165,165],[136,165],[100,167],[20,166]],
@@ -23,12 +25,19 @@ function createAcademyWalk(atlas){
     [[22,145],[70,109],[85,106],[85,175],[76,182],[73,256],[22,256]],
     [[22,148],[77,112],[110,103],[111,175],[106,177],[93,187],[75,204],[72,250],[20,260]],
     [[26,132],[166,132],[166,249],[126,249],[118,234],[115,216],[96,222],[77,216],[72,234],[65,249],[26,249]]];
+   if(!shared){
+   function shade(img){
+     const layer=document.createElement('canvas');layer.width=192;layer.height=304;
+     const c=layer.getContext('2d');c.drawImage(img,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(40,18,8,.27)';c.fillRect(0,0,192,304);return layer;
+   }
    const cuff=part(0,[[76,110],[78,127],[74,136],[75,146],[69,154],[71,164],[68,168],[61,165],[59,152],[51,147],[53,137],[61,132]]);
    const lining=part(4,[[62,137],[130,137],[130,183],[96,203],[62,183]]);
    const arm=part(2,[[98,110],[101,126],[105,135],[111,141],[111,150],[108,153],[110,167],[99,167],[98,156],[90,153],[86,144],[90,136],[88,132]]);
    const boot=part(2,[[94,192],[112,194],[113,205],[108,215],[105,238],[110,249],[121,257],[121,271],[92,271],[88,253],[91,239],[90,211]]);
    const straight=part(0,[[96,191],[118,191],[115,207],[114,269],[101,269],[99,226],[97,211]]);
    const thigh=part(0,[[74,165],[96,165],[95,188],[91,191],[82,191],[79,188]]);
+   shared={farBoot:shade(boot),farThigh:shade(thigh),cuff,lining,arm,boot,straight,thigh};
+   }
    const body=part(d,upper[d]),cape=part(d,capes[d]);
    const g=body.getContext('2d');
    // Rebuild a narrow strip of fabric beneath the swinging sleeve.
@@ -48,16 +57,14 @@ function createAcademyWalk(atlas){
      g.save();g.beginPath();g.moveTo(98,126);g.lineTo(115,119);g.lineTo(132,167);g.lineTo(102,167);g.closePath();g.clip();
      g.drawImage(atlas,78,126,37,39,96,122,39,47);g.restore();
    }
-   function shade(img){
-     const layer=document.createElement('canvas');layer.width=192;layer.height=304;
-     const c=layer.getContext('2d');c.drawImage(img,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(40,18,8,.27)';c.fillRect(0,0,192,304);return layer;
-   }
-   return {farBoot:shade(boot),farThigh:shade(thigh),cuff,lining,body,cape,arm,boot,straight,thigh};
+   return {body,cape};
+
  }
  function draw(ctx,dir,cycle,px,py,scale){
    const d=dir>4?8-dir:dir;
    if(!cache.has(d))cache.set(d,prepare(d));
-   const {farBoot,farThigh,cuff,lining,body,cape,arm,boot,straight,thigh}=cache.get(d);
+   const {farBoot,farThigh,cuff,lining,arm,boot,straight,thigh}=shared;
+   const {body,cape}=cache.get(d);
    const side=Math.sin(d*Math.PI/4),front=Math.cos(d*Math.PI/4);
    const phase=cycle%1, swing=Math.cos(tau*phase);
    const rise=2.1*Math.cos(2*tau*(phase-.055));
@@ -110,5 +117,11 @@ function createAcademyWalk(atlas){
    }
    ctx.restore();
  }
+ draw.dispose=()=>{
+   for(const set of [...cache.values(),shared||{}]){
+     for(const canvas of Object.values(set))canvas.width=canvas.height=0;
+   }
+   cache.clear();shared=null;
+ };
  return draw;
 }

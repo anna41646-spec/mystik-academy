@@ -1,0 +1,777 @@
+{
+  "garden-stations.css": {
+    "url": "./garden-stations.css?v=09126",
+    "hash": "05fd859e471b9d43f82a715b5a2bcac805618034ab1f38812bc42ef415417fdf",
+    "size": 7679
+  },
+  "garden-store.js": {
+    "url": "./garden-store.js?v=09126",
+    "hash": "300ce5f48f3c78d89e24d5c257a72e742f5890a8561f214d1cbe276009c50d0a",
+    "size": 1619
+  },
+  "garden-stations.js": {
+    "url": "./garden-stations.js?v=09126",
+    "hash": "a119317f745cdcf8e8c5675a8c001f1ff875e5f18e6ff67a412a4f8ffdb96637",
+    "size": 27728
+  },
+  "lab/teaching.js": {
+    "url": "./lab/teaching.js?v=09126",
+    "hash": "1604baf25b878b96eed3fecf267a24f3d28248a4bd4000636a6fd8f59665432b",
+    "size": 27464
+  },
+  "lab/teaching.css": {
+    "url": "./lab/teaching.css?v=09126",
+    "hash": "11bbe41b73b578d0dc58a833fed762d7a3dc4be95a6cd94244fce8e347b43c29",
+    "size": 3260
+  },
+  "gh2/basket.webp": {
+    "url": "./gh2/basket.webp",
+    "hash": "c86a58a52e73ddc9c34c2f5f0c949793504cf493359a9a34475616484262058a",
+    "size": 28254
+  },
+  "gh2/case.webp": {
+    "url": "./gh2/case.webp",
+    "hash": "cea95a35e413d80ee1a79d2fd1ab485da97e2ff108f4bd3094c54a3aa0fa0267",
+    "size": 105694
+  },
+  "gh2/leaf.webp": {
+    "url": "./gh2/leaf.webp",
+    "hash": "7aa6dc791decec82990f30bb4ad9fdc524f0fa7bf63151082b783a1120961898",
+    "size": 6914
+  },
+  "gh2/leftSheet.webp": {
+    "url": "./gh2/leftSheet.webp",
+    "hash": "6bc928126996fa78631bbda0e10e9e5119fd73bdd14781d17972257b9c48eae4",
+    "size": 387112
+  },
+  "gh2/plants1.webp": {
+    "url": "./gh2/plants1.webp",
+    "hash": "06120ae5444c4bb62a02d1ea8bd932850c32994b0b8cb3fe3fe327b60b66bf2c",
+    "size": 52562
+  },
+  "gh2/plants2.webp": {
+    "url": "./gh2/plants2.webp",
+    "hash": "591cdabde0f38052aefcfb28ff07f4ba21460a0a480ffa32271f4ef53b8ada05",
+    "size": 40756
+  },
+  "gh2/pot.webp": {
+    "url": "./gh2/pot.webp",
+    "hash": "0437a9d43dd874a2dca74726208715c11aef70e65bd3b80adf33b866c16cffef",
+    "size": 31506
+  },
+  "gh2/rareSheet.webp": {
+    "url": "./gh2/rareSheet.webp",
+    "hash": "c5149d65a1c89fd71f66d3cfd71056d0f62036285dd6def52a05740a9f43684b",
+    "size": 409370
+  },
+  "gh2/room.webp": {
+    "url": "./gh2/room.webp",
+    "hash": "7f6068099db829a3eaea0eee0479f2d57c2f72aa5dbed8da32fc3f32ed0ddafd",
+    "size": 599698
+  },
+  "gh2/scoop.webp": {
+    "url": "./gh2/scoop.webp",
+    "hash": "eeedfe62005734f426390e1f2b1dafd4ed30027154355fcb824a120d9bbbfda0",
+    "size": 4916
+  },
+  "gh2/seats.webp": {
+    "url": "./gh2/seats.webp",
+    "hash": "5954f803fd71077acf7b2dd7c042232346644c993367684dd9667fb4640a25e0",
+    "size": 97220
+  },
+  "gh2/seed.webp": {
+    "url": "./gh2/seed.webp",
+    "hash": "72b57e869f810fd62e3b4e3b59f71b1c26d6f30b6b5f20086eb68b94668fa72b",
+    "size": 5856
+  },
+  "gh2/shoot.webp": {
+    "url": "./gh2/shoot.webp",
+    "hash": "02658f2a270d49b4e7db7247a5a3bdf27251db07f86aa112cfa0f9b39750dda5",
+    "size": 20242
+  },
+  "gh2/sink1.webp": {
+    "url": "./gh2/sink1.webp",
+    "hash": "95c07fe16b9fd1068addd17a1997b5aa94a3fcdf75e905562f6bb72e9a22e804",
+    "size": 82192
+  },
+  "gh2/sink2.webp": {
+    "url": "./gh2/sink2.webp",
+    "hash": "0d4f9bc223ce04dce8248f221f029ae3cdf1360a1f5925777faa56b1c8f222da",
+    "size": 79194
+  },
+  "gh2/table1.webp": {
+    "url": "./gh2/table1.webp",
+    "hash": "15c13b0f47cd917ebba5da8184d91990b4c959126616e07f59a2f23c80e5c863",
+    "size": 137226
+  },
+  "gh2/table2.webp": {
+    "url": "./gh2/table2.webp",
+    "hash": "915e94427608de6abbbf2fdb3011ec2590875c6c0ad86fe7801ce19d4dfccf40",
+    "size": 164516
+  },
+  "gh2/table3.webp": {
+    "url": "./gh2/table3.webp",
+    "hash": "0bca3d13d26d901eebd1d24b5cbeb2bd6e2a30c817732b1cab62780d3b1664bf",
+    "size": 175692
+  },
+  "gh2/table4.webp": {
+    "url": "./gh2/table4.webp",
+    "hash": "6b4596d280df42f15b7ddfe3e739e501de204b819787691e0a7cb3739b30ba4c",
+    "size": 184838
+  },
+  "gh2/table5.webp": {
+    "url": "./gh2/table5.webp",
+    "hash": "4f6a25f3ec4e699df32871b7da74a490950cde4b17ce4218e75691548bea4e5e",
+    "size": 163582
+  },
+  "gh2/table6.webp": {
+    "url": "./gh2/table6.webp",
+    "hash": "12d0fb647ac35fc06f5c4d68bc0bc619b1a248192b7fa67d3a8873a40a471b8f",
+    "size": 165890
+  },
+  "gh2/table7.webp": {
+    "url": "./gh2/table7.webp",
+    "hash": "98215675a64c02a4e49570e309a084adbfb866d72f86cd23448959d03ea9834d",
+    "size": 143522
+  },
+  "gh2/teacher.webp": {
+    "url": "./gh2/teacher.webp",
+    "hash": "fc370e601678e8d82de9ab6e2e04f5edec34ab5d7089b827cca4fbb4a32e7abf",
+    "size": 24334
+  },
+  "gh2/tools.webp": {
+    "url": "./gh2/tools.webp",
+    "hash": "08be26cfa8507b7ebf2e29ffe22f94c10bddcd8bf68aa2c0c05120a7c6e73756",
+    "size": 110400
+  },
+  "gh2/tray.webp": {
+    "url": "./gh2/tray.webp",
+    "hash": "a92362638bf204f5be5f89d1d24d6e4cab7711596867a9f166a45c334aae5ef5",
+    "size": 8718
+  },
+  "gh2/water.webp": {
+    "url": "./gh2/water.webp",
+    "hash": "8c82b2a9b12a8fa6b798663f6b4834027ff4e5d671247b495865cdef6206583e",
+    "size": 11530
+  },
+  "index.html": {
+    "url": "./index.html?v=09126",
+    "hash": "0c6ba1184a4af179642b169412d724d7c622e1a2fee665af2188597438e1b0c7",
+    "size": 8682
+  },
+  "lab/index.html": {
+    "url": "./lab/index.html?v=09126",
+    "hash": "d4a4ae801ec397f80ce2ac220325eadd1c06030e58f4072042ea803c2251b36d",
+    "size": 729
+  },
+  "lab/course.js": {
+    "url": "./lab/course.js?v=0993",
+    "hash": "1000fce384f1cdf71b54c68f06551d344ce94e2d26401378e04c1dffef72be43",
+    "size": 15077
+  },
+  "lab/engine.js": {
+    "url": "./lab/engine.js?v=09126",
+    "hash": "fb056e916e713bdf7d9923a70dd0e4d6cf8b5556b1542ead196f61f39bf59f68",
+    "size": 16361
+  },
+  "lab/workshop.js": {
+    "url": "./lab/workshop.js?v=09126",
+    "hash": "5bceaedf511fee510023179c76a09d646b0101606c9a3e671290a7a3f170617d",
+    "size": 24395
+  },
+  "lab/materials.js": {
+    "url": "./lab/materials.js?v=09110",
+    "hash": "35138efb00aa3490a01a2c33b6c6e779b6af6a108bb6a50699f93fbefc14acb4",
+    "size": 5065
+  },
+  "lab/hearth.js": {
+    "url": "./lab/hearth.js?v=09126",
+    "hash": "d3b02694667d96062633c5ac1125410aeb6c18a9d904e2eb865fba60133b0c42",
+    "size": 25213
+  },
+  "lab/ui.js": {
+    "url": "./lab/ui.js?v=09126",
+    "hash": "6d86c4fb2e545e254e169785811e951c0dfa8ae5f75a9c5ad894f2cfb777a137",
+    "size": 29146
+  },
+  "lab/style.css": {
+    "url": "./lab/style.css?v=09113",
+    "hash": "d4afe0869af10c9c6ba7ecf764006a4b3008b124e001a82faf4d7594e9730f9e",
+    "size": 18931
+  },
+  "lab/art/base.png": {
+    "url": "./lab/art/base.png",
+    "hash": "938f0d7f782ba9422b7db2f71d500b3177659b5d4249432b7ab24bc359407d2a",
+    "size": 59942
+  },
+  "lab/art/tables.png": {
+    "url": "./lab/art/tables.png?v=0993",
+    "hash": "92029df54d9ef6f1b266f2abd84f0f8e44678d2cfedb9ea9f46891ae0e18ea78",
+    "size": 1795114
+  },
+  "lab/art/encyclopedia.png": {
+    "url": "./lab/art/encyclopedia.png",
+    "hash": "5a6b5250a7414a86d52d4405cb5a1984aa8d87e6a8127ee8e857379d468ede33",
+    "size": 2967527
+  },
+  "lab/art/recipes.png": {
+    "url": "./lab/art/recipes.png",
+    "hash": "09b632f181584873fe5c17ca17d3d4ed1315903d28ab6413256957675f036e0a",
+    "size": 3045494
+  },
+  "lab/art/codex.webp": {
+    "url": "./lab/art/codex.webp",
+    "hash": "cb7bfb4c2001c4a7328baf2c6f9929db09af157bd860ce8abab32c9ad198617d",
+    "size": 346614
+  },
+  "lab/art/miniatures.webp": {
+    "url": "./lab/art/miniatures.webp",
+    "hash": "6c955eabcc5f5f92c47f101805ed1a90ea73f5f7a80b45fa74e4445ad29938af",
+    "size": 140300
+  },
+  "lab/art/atlas.webp": {
+    "url": "./lab/art/atlas.webp",
+    "hash": "17d8584dd0876a46ae150cbceeee75cd40a40e445081f7eb839c334f9776cbf1",
+    "size": 285824
+  },
+  "lab/art/closed-book.png": {
+    "url": "./lab/art/closed-book.png",
+    "hash": "e453ae319d98484f36b8c73aeb62cf859f088c08ce356d06535a46c671754b6b",
+    "size": 2340623
+  },
+  "lab/art/book-stack.png": {
+    "url": "./lab/art/book-stack.png",
+    "hash": "303c0318a12179ca0b3225b641620e7921d3188f1f6f2a302a2d6abebe42bb5d",
+    "size": 2646156
+  },
+  "lab/art/flask-round.png": {
+    "url": "./lab/art/flask-round.png",
+    "hash": "f344332b4f649792f337f82ed75df30eb697ec9663f8e733520a921952b2f2d6",
+    "size": 1257329
+  },
+  "lab/art/flask-conical.png": {
+    "url": "./lab/art/flask-conical.png",
+    "hash": "58822ce1caccf413b0ecb0660dab94b2a54c6d2a0c6ce8175eb3d1b019b76c1e",
+    "size": 1043862
+  },
+  "lab/art/flask-tall.png": {
+    "url": "./lab/art/flask-tall.png",
+    "hash": "7665882ba80af0cc3b4ff0d5807167da58bbe7faf219d758beb9b5f6fbd348fd",
+    "size": 1450971
+  },
+  "lab/art/tube-rack.png": {
+    "url": "./lab/art/tube-rack.png",
+    "hash": "15efd6d76b8970cff03e3cef082024be57622bb9c1b74d88fe311dd0ea3a8b6b",
+    "size": 2554446
+  },
+  "lab/art/vials.png": {
+    "url": "./lab/art/vials.png",
+    "hash": "682127f0fdbe6816b4a3445c9afc6f837beb8c3d4ce6338422ec65444cfe5156",
+    "size": 2229358
+  },
+  "lab/art/bronze-pot.png": {
+    "url": "./lab/art/bronze-pot.png",
+    "hash": "4650ad84eb749fea81647aed78750db2ca667bd8f50618c60e858b2255586487",
+    "size": 1849422
+  },
+  "lab/art/copper-pot.png": {
+    "url": "./lab/art/copper-pot.png",
+    "hash": "624942e8d1c241e16ac34a0353d9a30fac540b86ecc0a7d0758c2e7a0628c164",
+    "size": 1798640
+  },
+  "lab/art/beam.png": {
+    "url": "./lab/art/beam.png",
+    "hash": "de0714ef8ade66d9d3b6e1a94a1d520cf73e77d7f38506f18c480b1ce2515ebf",
+    "size": 26399
+  },
+  "lab/art/board.png": {
+    "url": "./lab/art/board.png",
+    "hash": "6c6498d6727f954728d8b438ac532d18737b691ab6d83f33e577ef387ff9f217",
+    "size": 166173
+  },
+  "lab/art/cork.png": {
+    "url": "./lab/art/cork.png",
+    "hash": "fb8494bf675bdff246b0dbd16e26d1504d177dafb0a4b6ca53dc33c3c5ba715b",
+    "size": 116919
+  },
+  "lab/art/cup.png": {
+    "url": "./lab/art/cup.png",
+    "hash": "7f324ee3466758908a17972fda10b906383ce8e15021892dce1c3b82800d2894",
+    "size": 97952
+  },
+  "lab/art/diamond.png": {
+    "url": "./lab/art/diamond.png",
+    "hash": "63475e55886dc50a0a0cddaf388c65195d888bf67ce47deeb06ef0a1f14183f5",
+    "size": 93004
+  },
+  "lab/art/dropper.png": {
+    "url": "./lab/art/dropper.png",
+    "hash": "c4c6cbf66ed65a07a38737f0d49917c0a5ef576febd6532c68feac76740c08b7",
+    "size": 27086
+  },
+  "lab/art/filter.png": {
+    "url": "./lab/art/filter.png",
+    "hash": "2b3b353e6d0b9c5763e6ee5962220c32099c4b4dae7c002ba97447adce020fad",
+    "size": 110516
+  },
+  "lab/art/A-06.png": {
+    "url": "./lab/art/A-06.png",
+    "hash": "94602eb8772dee76bd76bc1146c571b01ae6e3cdeadbb067e6415c78bfb1037b",
+    "size": 2140303
+  },
+  "lab/art/cutting.png": {
+    "url": "./lab/art/cutting.png",
+    "hash": "030617fdff70c3fb2a76eea99f6c5860d669a632c39c60a0588e4506d94a1df5",
+    "size": 1889037
+  },
+  "lab/art/grinding.png": {
+    "url": "./lab/art/grinding.png",
+    "hash": "c87dbfaeea78615c8f210c3682d2ca647badd024de7dcae6c5173336c8635a84",
+    "size": 2207787
+  },
+  "lab/art/label.png": {
+    "url": "./lab/art/label.png",
+    "hash": "15b9261117914c20506d297b149a3e015a295a39d91562a0f556cbaf4d2c9708",
+    "size": 179036
+  },
+  "lab/art/leaf.png": {
+    "url": "./lab/art/leaf.png",
+    "hash": "68dac9a217e823a27ff2029b45c4aab3d1345c9d87de4c13f5ba51dd851b174e",
+    "size": 159837
+  },
+  "lab/art/mortar.png": {
+    "url": "./lab/art/mortar.png",
+    "hash": "9275fa8e98aff4a7324d4be79a9f55427c57236760f89b3666235c7c3d53a740",
+    "size": 174534
+  },
+  "lab/art/pan.png": {
+    "url": "./lab/art/pan.png",
+    "hash": "fcc55571a2fd6df055b0655e39c04e1c22e6e5b8636381515bee6b73f9f3e35a",
+    "size": 63454
+  },
+  "lab/art/pestle.png": {
+    "url": "./lab/art/pestle.png",
+    "hash": "065c32b3266dd119a708ddf539e3139d09dd78310b56e5d61dd979b7b1408ae7",
+    "size": 50701
+  },
+  "lab/art/pieces.png": {
+    "url": "./lab/art/pieces.png",
+    "hash": "629a9a818eccfed92b0370ea2468bf1014bd89d341567c6fa734e7acb666b88b",
+    "size": 147108
+  },
+  "lab/art/powder.png": {
+    "url": "./lab/art/powder.png",
+    "hash": "7e46b4ac8f500b3ba3c41d8c23ef738fa039db92778d8d7bbf18d97cad072c50",
+    "size": 166749
+  },
+  "lab/art/press.png": {
+    "url": "./lab/art/press.png",
+    "hash": "d7baf16e06eecbc84c695d3304c2bfb5b4b4d0b069f4a09b503b239560e0b446",
+    "size": 123670
+  },
+  "lab/art/round.png": {
+    "url": "./lab/art/round.png",
+    "hash": "9d1fe93e1d4aca0d0a3460a3311107f7930e5cbb3f64e1d97b34826a5cfbab38",
+    "size": 101053
+  },
+  "lab/art/sieve.png": {
+    "url": "./lab/art/sieve.png",
+    "hash": "1240b12c7341683ab9e6b3b52d836b157bd27dcab7c0d199adcef05da6639038",
+    "size": 174318
+  },
+  "lab/art/still.png": {
+    "url": "./lab/art/still.png",
+    "hash": "f654d373393d446fcc5b98f7024ae20395b4bc6646042b89d16154e2ed0545fb",
+    "size": 127492
+  },
+  "lab/art/tear.png": {
+    "url": "./lab/art/tear.png",
+    "hash": "b416a980f807a987cabd127f9219e63887e75e2a4bb032a6f7681872b59671cd",
+    "size": 73969
+  },
+  "lab/art/weight.png": {
+    "url": "./lab/art/weight.png",
+    "hash": "5e8dc78bca4ceb9eb619fe80620930e6bce960d132f5cd2aaad2121f5555caa6",
+    "size": 89184
+  },
+  "style.css": {
+    "url": "./style.css?v=082",
+    "hash": "779f55d6ea81b25a3d9c2d993ff937ad0e720a39f28644d63927dee85bf2dc69",
+    "size": 12832
+  },
+  "data.js": {
+    "url": "./data.js?v=0972",
+    "hash": "e8f20320860dbe5e74fe6d4acff03ac75da272f3c3429a0c78a5eb0011a2e581",
+    "size": 9905
+  },
+  "game.js": {
+    "url": "./game.js?v=09126",
+    "hash": "997f07a500948b3cee169355282bc4b1eecdedca2e4ac66e21b3278eef4c14e3",
+    "size": 46828
+  },
+  "greenhouse.js": {
+    "url": "./greenhouse.js?v=09126",
+    "hash": "62c4d6c99071a0d481cf0f6527a37bfd5ca06cfc73af987230f0984d97a51047",
+    "size": 28662
+  },
+  "main-dining.js": {
+    "url": "./main-dining.js?v=09123",
+    "hash": "a1094075d3aadf868b2340d191160e0718252c3679382a6fbba0dbf2c1925af3",
+    "size": 35707
+  },
+  "main-dining-art/mainMap-00.bin": {
+    "url": "./main-dining-art/mainMap-00.bin?v=09118",
+    "hash": "0645b2efa2b715808ff90e460b95977c56262f0e864ea2369259f98a99895750",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-01.bin": {
+    "url": "./main-dining-art/mainMap-01.bin?v=09118",
+    "hash": "bc61490d88ced1b61abbad3e99aa57894bdd1fa406c55cf7718cf12c2e069bba",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-02.bin": {
+    "url": "./main-dining-art/mainMap-02.bin?v=09118",
+    "hash": "af8659d87448611064d1c31b8380cd86433e372a37836ad53ec148a960bb8092",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-03.bin": {
+    "url": "./main-dining-art/mainMap-03.bin?v=09118",
+    "hash": "c24b18ea5119a1f6ab1245246357c1b60121ab29684dc189cce455b3caae94a1",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-04.bin": {
+    "url": "./main-dining-art/mainMap-04.bin?v=09118",
+    "hash": "2c4b28b3bfd2827f192ce18c68376979efc47da960000c1f62a3e492b1dbc940",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-05.bin": {
+    "url": "./main-dining-art/mainMap-05.bin?v=09118",
+    "hash": "fecb0c3d66ec4659925a7d5c27d332ec4974db6abef483d12a834623426c605a",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-06.bin": {
+    "url": "./main-dining-art/mainMap-06.bin?v=09118",
+    "hash": "c333fe28e20c2457f2628c3cb42da2038f43d39bb42f9b7eeab84a599d7e21e4",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-07.bin": {
+    "url": "./main-dining-art/mainMap-07.bin?v=09118",
+    "hash": "430872db8c4224b779d8c7f50b1699e0027e7c78ceab54997a597ff176eeb593",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-08.bin": {
+    "url": "./main-dining-art/mainMap-08.bin?v=09118",
+    "hash": "9be2b26d2cc0242575542c073703779acc482121ea51bda16a73242b4151c980",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-09.bin": {
+    "url": "./main-dining-art/mainMap-09.bin?v=09118",
+    "hash": "7d60c47224f58d07ec74d1a80755def031d6a117b5934c1b3cbcadb6c532d528",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-10.bin": {
+    "url": "./main-dining-art/mainMap-10.bin?v=09118",
+    "hash": "4676ace8937c96de5bc190ed008bc48439eea744b41c9f1db908c32c914f4982",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-11.bin": {
+    "url": "./main-dining-art/mainMap-11.bin?v=09118",
+    "hash": "fce2be6a0395cae395338a057fcb3ebdeb7b2a9827e59356fe8c83c86f925bac",
+    "size": 294912
+  },
+  "main-dining-art/mainMap-12.bin": {
+    "url": "./main-dining-art/mainMap-12.bin?v=09118",
+    "hash": "64bf1f5f961fb983367dc1b3b94d089fb50b745a3ffaed5cf02f55cd1a18c71d",
+    "size": 142643
+  },
+  "main-dining-art/background-00.bin": {
+    "url": "./main-dining-art/background-00.bin?v=09118",
+    "hash": "3ad9ace9083e25850ec8143f93e087927cdaa6159a53494b4b72c974cd96ec4c",
+    "size": 294912
+  },
+  "main-dining-art/background-01.bin": {
+    "url": "./main-dining-art/background-01.bin?v=09118",
+    "hash": "2afd12322566f075670aa938fab1920b2f18cbe0d58975af5e176f4ef83ba0ac",
+    "size": 294912
+  },
+  "main-dining-art/background-02.bin": {
+    "url": "./main-dining-art/background-02.bin?v=09118",
+    "hash": "f7997ec2d53116e54e4ea4b802e922b99540ff050d60eedc7fcafb162dd9a364",
+    "size": 294912
+  },
+  "main-dining-art/background-03.bin": {
+    "url": "./main-dining-art/background-03.bin?v=09118",
+    "hash": "422fa3e49e0ab9cc845f180af92b4cbcfc467551704ff3ab0d4ceb41b3341ffb",
+    "size": 294912
+  },
+  "main-dining-art/background-04.bin": {
+    "url": "./main-dining-art/background-04.bin?v=09118",
+    "hash": "daeb1b1266ad3caf6457496fc01e2083c7dffd2bb4c4c319bbe13f81595c128d",
+    "size": 294912
+  },
+  "main-dining-art/background-05.bin": {
+    "url": "./main-dining-art/background-05.bin?v=09118",
+    "hash": "76c5a37cffe534be54e8c25690aa914a583cda0c9b5a34808a3c9d3eb6a72033",
+    "size": 294912
+  },
+  "main-dining-art/background-06.bin": {
+    "url": "./main-dining-art/background-06.bin?v=09118",
+    "hash": "6eef43fb85b227db628c4f0a181a24a31170684bf58d4c3303e90983c45282ae",
+    "size": 294912
+  },
+  "main-dining-art/background-07.bin": {
+    "url": "./main-dining-art/background-07.bin?v=09118",
+    "hash": "9f2130bccfbabc0d82ef96fb0d85826d0048c9d8a9130bf8019d394170b9c042",
+    "size": 294912
+  },
+  "main-dining-art/background-08.bin": {
+    "url": "./main-dining-art/background-08.bin?v=09118",
+    "hash": "9aa1ed91e35843c069d60b899d824ead8c16f612bc9f648df60aeb5df7e53f70",
+    "size": 294912
+  },
+  "main-dining-art/background-09.bin": {
+    "url": "./main-dining-art/background-09.bin?v=09118",
+    "hash": "22825b1db7a61989b47905717dfc8e4e701f3110a7c8852c218aaa7f62ad3ed1",
+    "size": 252144
+  },
+  "main-dining-art/buffet.png": {
+    "url": "./main-dining-art/buffet.png?v=09118",
+    "hash": "baff1bd80da0990e45b8fa51b6ce4d7c093fd45e949310a7e34e9a2e42a438a2",
+    "size": 46803
+  },
+  "main-dining-art/table1.png": {
+    "url": "./main-dining-art/table1.png?v=09118",
+    "hash": "c7a0be21445c23c2f0929a9f1cda24c90d2c8a0054a68d16ce20f343b2e78a32",
+    "size": 61050
+  },
+  "main-dining-art/table2.png": {
+    "url": "./main-dining-art/table2.png?v=09118",
+    "hash": "e47b4e6a8457b0ab6b4f0f064ea78c7ef0cd636d9f1c3072a27410f989ae857d",
+    "size": 69605
+  },
+  "main-dining-art/table3.png": {
+    "url": "./main-dining-art/table3.png?v=09118",
+    "hash": "ce762f568bea2eb039afa93bba114ec38001abf4b48b3d14b69f91c82f8f4462",
+    "size": 76042
+  },
+  "main-dining-art/table4.png": {
+    "url": "./main-dining-art/table4.png?v=09118",
+    "hash": "54d8ee9931672f515705b0e320716f03ddc8af15e272fe2f5cbf3dfabadf801c",
+    "size": 90201
+  },
+  "main-dining-art/table5.png": {
+    "url": "./main-dining-art/table5.png?v=09118",
+    "hash": "acdc6e001ddb50cbea5fd0f05802450723391fc35b186bc79155b2b0b419124c",
+    "size": 92850
+  },
+  "main-dining-art/table6.png": {
+    "url": "./main-dining-art/table6.png?v=09118",
+    "hash": "8e260e25c62eb1ee6356be18e9fdb622ee78a9d344d0cd2924929b691936632b",
+    "size": 104628
+  },
+  "campus-v05.jpg": {
+    "url": "./campus-v05.jpg",
+    "hash": "622dec5d5c9dfdb3f55168d25465420b16d9b9a74ba63f24e1da8603ad680664",
+    "size": 1568688
+  },
+  "library.svg": {
+    "url": "./library.svg",
+    "hash": "4416d6329d475cd63ccfc4043c92b5f0b3e12b6d9577843941fcf2b0f0fc5a3d",
+    "size": 6707
+  },
+  "academy-walk.js": {
+    "url": "./academy-walk.js?v=0936",
+    "hash": "f2dbdae5208c0f678270337cea02966d4804b31ea50b0d54e94a76283afef278",
+    "size": 6114
+  },
+  "live-library.js": {
+    "url": "./live-library.js?v=09118",
+    "hash": "d8299f625210d08d8f0ebdae1f69bd41809f9b00c7bb357d44d4d6ff506656ca",
+    "size": 38236
+  },
+  "manifest.json": {
+    "url": "./manifest.json",
+    "hash": "ad1a27f55fd148e2fae73b4d342ceab751d89d2b03dce878cdb1c3b71db569d5",
+    "size": 484
+  },
+  "professor-npc.js": {
+    "url": "./professor-npc.js?v=09126",
+    "hash": "429e1855d7037c92f4b6461fa292f571405a748dd5d4deb000c276a4343af3bf",
+    "size": 19120
+  },
+  "professor-pack.json": {
+    "url": "./professor-pack.json?v=115",
+    "hash": "91e937fd81904e1f41ddb085826438cff32c6f07251426de57222677b78ac375",
+    "size": 3402293
+  },
+  "live-potions.js": {
+    "url": "./live-potions.js?v=09126",
+    "hash": "c79a63b6c3ee1cd41349b247d3257504476d22bcc4616ee5c51840fb45dbbddb",
+    "size": 70408
+  },
+  "alchemy-ingredients.js": {
+    "url": "./alchemy-ingredients.js?v=0972",
+    "hash": "02c245ae2c5b90d8a7e47a8000fff722526c6b2fc5a04753211687affc45a0b5",
+    "size": 16764
+  },
+  "cauldron-renderer.js": {
+    "url": "./cauldron-renderer.js?v=09112",
+    "hash": "3c325975fcec92261c06f965d2a1ec2e79e48a20c8b4bb72f0824a6a0fa271b5",
+    "size": 19641
+  },
+  "brewing.js": {
+    "url": "./brewing.js?v=09115",
+    "hash": "62ee4840dc8ed93eccc3dba15de36c351d42bd058b7ce7ca16c531209a6fb06f",
+    "size": 37551
+  },
+  "brewing.css": {
+    "url": "./brewing.css?v=09110",
+    "hash": "664d5e9be13f009630fa64d6aa7f6ada37146dca1d32a9d8c3acb41b9bb8abdf",
+    "size": 11265
+  },
+  "crystal-dew.webp": {
+    "url": "./crystal-dew.webp",
+    "hash": "c17d68fb79fdafcd338cc3a37dc1c0bb9caa6531d8468e3745568f947b9910a9",
+    "size": 7394
+  },
+  "moon-flower.webp": {
+    "url": "./moon-flower.webp",
+    "hash": "7b8005c32c4774a0fc354b3dad424ffa6f51481a49f0cd0bdabc1b9ff843010f",
+    "size": 11712
+  },
+  "light-essence.webp": {
+    "url": "./light-essence.webp",
+    "hash": "3a7f9dc741bf316baf010125eb6b655886955cd8a02cb782151cf11982b8d6be",
+    "size": 8048
+  },
+  "mist-crystal.webp": {
+    "url": "./mist-crystal.webp",
+    "hash": "296deea5cb6d04bed95e63bc5f69da359d368ec4410ba7518974d3d3f5f41dc9",
+    "size": 9914
+  },
+  "vial.webp": {
+    "url": "./vial.webp",
+    "hash": "3bc513cac740ceaac4843afeed7fe5a86949102d3002d557a70e98449c447f59",
+    "size": 61274
+  },
+  "stopper.webp": {
+    "url": "./stopper.webp",
+    "hash": "090adc177a7bf818d61b0d9931efbd7de9484754e4f348552135bd88c1812836",
+    "size": 9304
+  },
+  "SPLASH-009-approved.png": {
+    "url": "./SPLASH-009-approved.png?v=31",
+    "hash": "7c301563aabb365bb8e408a54d5566dc4203b15e0ab7319d166efa8b0b8972ed",
+    "size": 300436
+  },
+  "library-room-v0924.png": {
+    "url": "./library-room-v0924.png",
+    "hash": "15a1c89f40704fdda66cbe60ebbb4e877173f4818e2ae6a1a9b82a977954e705",
+    "size": 4429414
+  },
+  "hero-idle-v0923.png": {
+    "url": "./hero-idle-v0923.png",
+    "hash": "93dbed5c3fd7453c296e08324de4fa2a38348acf9efd6d78a7b7df3a8590828d",
+    "size": 3408794
+  },
+  "library-furniture-v0924.png": {
+    "url": "./library-furniture-v0924.png",
+    "hash": "c92572112a57e43cecbc2cac73174890ec8e7160ff7cea30319c940c99ee92fb",
+    "size": 791221
+  },
+  "potions-room.png": {
+    "url": "./potions-room.png",
+    "hash": "00d4d5392f2ffbf68187d3f4d6ad3f99f3cd488980efff663c0258818bdca7df",
+    "size": 3650296
+  },
+  "potions-furniture.png": {
+    "url": "./potions-furniture.png",
+    "hash": "130db9ccedeb69f010ef8bdfac485b3e5167691cb86ccacafab907258b2fece2",
+    "size": 985410
+  },
+  "campus.svg": {
+    "url": "./campus.svg",
+    "hash": "7dba3e4538a550544dc4043701454c7155167c538429c9a668292a9146ed391e",
+    "size": 16442
+  },
+  "book-basics.png": {
+    "url": "./book-basics.png",
+    "hash": "0d4b4d5168d8d9249f3ade4b37dafa75f9e3482be2783a1042d146258ae7595c",
+    "size": 2773913
+  },
+  "book-art-095.svg": {
+    "url": "./book-art-095.svg",
+    "hash": "34a98370b4b1c0cd64233ca8fffbcb7e1c0740e693497d4d609ccd8c5cea341f",
+    "size": 126522
+  },
+  "shelf-1.webp": {
+    "url": "./shelf-1.webp",
+    "hash": "78df6f330d9ae9332051254e8784ba50f9a0eb71d4ed4e7c3ccf4d0d210b93d1",
+    "size": 486524
+  },
+  "shelf-2.webp": {
+    "url": "./shelf-2.webp",
+    "hash": "980005eb7d21f3331d76fa59d775450c944b5816b5f916acc3c843afb1be037c",
+    "size": 542812
+  },
+  "shelf-3.webp": {
+    "url": "./shelf-3.webp",
+    "hash": "f9c0bc767dad98e1bde845eb52cd27eaa68623fde369c55edff37b1193ac59fb",
+    "size": 566834
+  },
+  "shelf-4.webp": {
+    "url": "./shelf-4.webp",
+    "hash": "c01aa17a57a15b62d036cc1cad5216a499e284dc87cd84cf68402cc75f31db1c",
+    "size": 565954
+  },
+  "shelf-5.webp": {
+    "url": "./shelf-5.webp",
+    "hash": "2378b8f40c870f114422e7ccb4fc858d5df912e948aaece6598fae077d162a9a",
+    "size": 661720
+  },
+  "shelf-6.webp": {
+    "url": "./shelf-6.webp",
+    "hash": "637ba6b93a2a12d055274775eed5a5e7fe5d1159e630d8df7cd2ed62e340b490",
+    "size": 579826
+  },
+  "cauldron-art-001.json": {
+    "url": "./cauldron-art-001.json?v=0973",
+    "hash": "f0ce7524dc51c2b6fef1215538e37cc55c400d73181a09eb2e130b399d1484a4",
+    "size": 1529554
+  },
+  "cauldron-art-002.json": {
+    "url": "./cauldron-art-002.json?v=0973",
+    "hash": "685246b5c846dd0a2af5e416ececda2755b5fd074b9489262889d49ff8a3cb36",
+    "size": 758976
+  },
+  "cauldron-art-003.json": {
+    "url": "./cauldron-art-003.json?v=0973",
+    "hash": "1e48e2fbe7d8a5fe3187099634a38f8579b8f7098ab58475ad5bd9e5ec90c819",
+    "size": 895439
+  },
+  "cauldron-art-004.json": {
+    "url": "./cauldron-art-004.json?v=0973",
+    "hash": "9a76fff7526efe62dbdce2039d3d7a5d1dbe4f805f3408ba87e96f226a51ef47",
+    "size": 361791
+  },
+  "cauldron-art-005.json": {
+    "url": "./cauldron-art-005.json?v=0973",
+    "hash": "a27117455d1af59a7e36a746d98b064b22800ebff522e6bd9cdfc0b0bc80453f",
+    "size": 1686737
+  },
+  "cauldron-art-006.json": {
+    "url": "./cauldron-art-006.json?v=0973",
+    "hash": "d56d080324cc9406ff3c085b44d6675c01f918ee7a335e93c611888b251d907a",
+    "size": 925413
+  },
+  "cauldron-art-008.json": {
+    "url": "./cauldron-art-008.json?v=0973",
+    "hash": "67237ce8c05a151521c7246aa16f2829eaa16c37718a9f93dfdd8ae071091930",
+    "size": 1827673
+  },
+  "encyclopedia-v2.2.html": {
+    "url": "./encyclopedia-v2.2.html",
+    "hash": "c59ee45998ebf55cdc33012216f5ceb223f71a816ac4757db0768358bd01f650",
+    "size": 23100384
+  }
+}

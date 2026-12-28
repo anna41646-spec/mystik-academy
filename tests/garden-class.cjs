@@ -39,3 +39,4 @@ assert.equal(ctx.player.xp,34);assert.equal(ctx.player.inventory[0].quantity,7)
 assert.equal(ctx.player.garden.plots.training_flower.stage,7)
 assert.equal(Object.keys(ctx.player.garden.botany).length,5)
 console.log('PASS',frames,'states, five plants, mistakes, reload, unchanged crop, inventory and XP')
+
