@@ -432,3 +432,7 @@ function getRequiredXP(level) {
 
 // Register alchemy items without overwriting existing item metadata.
 for(const [id,ingredient] of Object.entries(window.IGNARION_INGREDIENTS||{})){GAME_DATA.items[id]={...ingredient,...(GAME_DATA.items[id]||{})};}
+
+
+// Elemental discipline certificate, registered without changing legacy items.
+if(!GAME_DATA.items.elemental_certificate) GAME_DATA.items.elemental_certificate={name:"Сертифікат Гармонії чотирьох стихій",category:"certificate",sellable:false,description:"Підтверджує опанування кафедри магії стихій."};
