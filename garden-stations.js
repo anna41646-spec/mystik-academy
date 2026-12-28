@@ -70,7 +70,7 @@ window.openGardenStation=function(requested,onClose,pose){
  const store=window.GardenStore
  let garden=store.read()||{}
  const plants=lessons.map(([n])=>Course.ingredients[n])
- let which=Math.max(0,plants.findIndex(x=>x.id===garden.selected)),tab=requested==='teacher'||tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
+ let which=Math.max(0,plants.findIndex(x=>x.id===garden.selected)),tab=requested==='rush'?'class':requested==='teacher'||tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
  let message='',magnify=false,pinned=false,disposed=false,drag=false
  let scene='welcome',destination=[],portrait=0,mood='hello',expanded=false
  if(tab==='plant'&&!(garden.plots?.[plants[which].id]?.stage))tab='seed'
@@ -87,6 +87,9 @@ window.openGardenStation=function(requested,onClose,pose){
  box.onclick=e=>{
    const b=e.target.closest('button[data-gs]')
    if(b&&box.contains(b)&&!drag)api[b.dataset.gs]?.()
+ }
+ function timedPruning(){
+   GardenRush.open({plant:plants[which],i:which,garden,mutate,render})
  }
  const plot=()=>garden.plots?.[plants[which].id]||empty()
  const total=o=>Object.keys(o||{}).length
@@ -249,6 +252,9 @@ window.openGardenStation=function(requested,onClose,pose){
    if(tab==='class'||tab==='nursery'){
      activity=GardenClass.view({i:which,lesson:lessons[which],plant:a,garden,go,button,mutate,render,tab,feedback})
      ;({stage,text,acts,heading}=activity)
+     if(tab==='class'||!(garden.botany?.[id]?.run?.phase)){
+       acts=primary('На швидкість · Врятуй паросток',timedPruning)+acts
+     }
    }else if(tab==='teacher'){
      const [story,question,right,other,why,success]=fieldwork[which]
      const completed=Boolean(garden.notes?.[id]&&garden.taught?.[id])
@@ -284,7 +290,7 @@ window.openGardenStation=function(requested,onClose,pose){
        if(completed)acts=primary('Наступне заняття',()=>{select((which+1)%plants.length);talk('intro')})
        else if(garden.taught?.[id])acts=primary('Продовжити практику',practice)
        acts+=button(garden.taught?.[id]?'Повторити урок':'Почати урок',()=>talk('intro'),garden.taught?.[id]?'':'primary')
-       acts+=button('Практикум',()=>go('class'))+button('Усний залік',()=>go('quiz'))+button('Доручення',()=>go('order'))
+       acts+=button('Врятуй паросток',timedPruning)+button('Практикум',()=>go('class'))+button('Усний залік',()=>go('quiz'))+button('Доручення',()=>go('order'))
      }
      if(scene!=='welcome')acts+=button('До розмови',()=>talk('welcome'))
    }else if(tab==='seed'){
@@ -463,6 +469,6 @@ window.openGardenStation=function(requested,onClose,pose){
    const src=window.gardenArt?.[k]?.src
    return src?'<img class="gs-table" src="'+src+'" alt="">':'<div class="gs-sample">'+specimenHTML(which)+'</div>'
  }
- render();box.showModal();clock();return box
+ render();box.showModal();clock();if(requested==='rush')timedPruning();return box
 }
 })()

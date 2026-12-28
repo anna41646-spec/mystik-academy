@@ -177,7 +177,7 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
    text+='<br><br><b>'+card+'</b><br>'+plant.property+'. '+lesson[11]
    if(badge)text+='<br><strong>'+badge+'</strong>'
    if(saved.run&&d.phase<7)acts+=btn('Продовжити вправу',()=>go('nursery'),true)
-   acts+=btn('Обрізати коріння й листя',()=>start(0),!acts)+btn('Посадити саджанці',()=>start(1))
+   acts+=btn('Тренування без таймера',()=>start(0))+btn('Посадити саджанці',()=>start(1))
    acts+=btn('Усний залік',()=>go('quiz'))+btn('До вирощування',()=>go('seed'))
    if(saved.pruned&&saved.planted)acts+=btn('Наступний урок',()=>go('nextClass'),true)
    return {heading,text,acts,stage,bind}
