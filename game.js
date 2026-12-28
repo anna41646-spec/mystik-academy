@@ -39,6 +39,24 @@ function showScreen(id) {
 
 // Reject stale saves from an older tab. Legacy profiles start at revision zero.
 let lastSnapshot=null;
+let newGameSnapshot;
+const previousKey=SAVE_KEY+'_previous';
+function inspectSave(key=SAVE_KEY){
+  let raw;
+  try { raw=localStorage.getItem(key); }
+  catch { return {error:'Браузер заблокував доступ до збережень. Відкрий гру у звичайній вкладці браузера, де ти грала раніше.'}; }
+  if(raw===null)return {raw};
+  try {
+    const data=JSON.parse(raw);
+    if(data&&typeof data.name==='string')return {raw,data};
+  }catch{}
+  return {raw,error:'Не вдалося прочитати збереження. Його не перезаписано. Не очищай дані браузера.'};
+}
+function menuNotice(text){
+  const el=$('save-status');
+  el.textContent=text;
+  el.hidden=!text;
+}
 function persistHero(candidate){
   try{
     if(localStorage.getItem(SAVE_KEY)!==lastSnapshot) {
@@ -51,6 +69,10 @@ function persistHero(candidate){
     }
     const serialized=JSON.stringify(candidate)
     localStorage.setItem(SAVE_KEY,serialized)
+    // A backup failure must never prevent the primary save.
+    if(lastSnapshot!==null&&lastSnapshot!==serialized){
+      try{localStorage.setItem(previousKey,lastSnapshot)}catch{}
+    }
     lastSnapshot=serialized
     return true
   }catch{alert('Не вдалося записати прогрес. Перевір вільне місце й повтори дію.');return false}
@@ -65,20 +87,25 @@ function saveGame() {
 }
 
 function loadGame() {
-  try{lastSnapshot=localStorage.getItem(SAVE_KEY)}catch{return false}
-  const saved = readStorage(SAVE_KEY);
-
-  if (!saved || typeof saved.name !== "string") {
-    return false;
+  const state=inspectSave();
+  let saved=state.data;
+  if(!saved){
+    const backup=inspectSave(previousKey);
+    if(state.raw!==undefined&&backup.data){
+      if(!confirm('Відновити попереднє збереження «'+backup.data.name+'»?'))return false;
+      try{
+        if(localStorage.getItem(SAVE_KEY)!==state.raw)throw Error();
+        if(state.raw!==null)localStorage.setItem(SAVE_KEY+'_unreadable',state.raw);
+        localStorage.setItem(SAVE_KEY,backup.raw);
+      }catch{menuNotice('Не вдалося безпечно відновити гру. Перевір вільне місце й повтори спробу.');return false}
+      saved=backup.data;state.raw=backup.raw;
+    }else{
+      menuNotice(state.error||backup.error||'У цьому браузері немає збереження. Відкрий гру там, де грала раніше — у тому самому браузері або через іконку на початковому екрані.');
+      return false;
+    }
   }
-
-  player = {
-    ...JSON.parse(
-      JSON.stringify(GAME_DATA.startingPlayer)
-    ),
-    ...saved
-  };
-
+  lastSnapshot=state.raw;
+  player={...structuredClone(GAME_DATA.startingPlayer),...saved};
   return true;
 }
 
@@ -203,7 +230,11 @@ function addCoins(amount) {
 }
 
 function createPlayer() {
-  try{lastSnapshot=localStorage.getItem(SAVE_KEY)}catch{return alert("Сховище недоступне.")}
+  const state=inspectSave();
+  if(state.error||newGameSnapshot===undefined||state.raw!==newGameSnapshot){
+    alert(state.error||'Збереження змінилося. Повернися в меню та натисни «Продовжити».');
+    return;
+  }
   const name = $("hero-name").value.trim();
 
   if (!name) {
@@ -211,7 +242,7 @@ function createPlayer() {
     return;
   }
 
-  player = {
+  const candidate = {
     ...JSON.parse(
       JSON.stringify(GAME_DATA.startingPlayer)
     ),
@@ -220,7 +251,12 @@ function createPlayer() {
     createdAt: new Date().toISOString()
   };
 
-  saveGame();
+  candidate.lastSaved=candidate.createdAt;
+  const previous=lastSnapshot;
+  lastSnapshot=newGameSnapshot;
+  if(!persistHero(candidate)){lastSnapshot=previous;return}
+  newGameSnapshot=undefined;
+  player=candidate;
   updateHeader();
   showScreen("game-screen");
   renderIntroduction();
@@ -1083,14 +1119,11 @@ function saveSettings() {
 }
 
 function refreshMenu() {
-
-  const saved = readStorage(SAVE_KEY);
-
-  const hasSave = !!saved && typeof saved.name === "string";
-  const button = $("continue-game");
-  button.disabled = !hasSave;
-  button.hidden = !hasSave;
-
+  const state=inspectSave();
+  const backup=state.data?null:inspectSave(previousKey);
+  const hasBackup=state.raw!==undefined&&!!backup?.data;
+  menuNotice(state.data?'':hasBackup?'Натисни «Продовжити», щоб відновити попередню копію.':state.error||backup?.error||'');
+  $('new-game').disabled=!!state.error||!!backup?.error;
 }
 
 let initialized = false;
@@ -1112,9 +1145,10 @@ function initializeGame() {
 
   $("new-game").addEventListener("click", () => {
 
-    const existing = readStorage(SAVE_KEY);
-
-    if (existing) {
+    const existing=inspectSave();
+    const backup=existing.data?null:inspectSave(previousKey);
+    if(existing.error||backup?.error){refreshMenu();return}
+    if (existing.data||backup?.data) {
 
       const confirmed = confirm(
         "Нова гра замінить попередній прогрес " +
@@ -1124,6 +1158,7 @@ function initializeGame() {
       if (!confirmed) return;
     }
 
+    newGameSnapshot=existing.raw;
     $("hero-name").value = "";
 
     showScreen("character-screen");
@@ -1131,12 +1166,7 @@ function initializeGame() {
 
   $("continue-game").addEventListener("click", () => {
 
-    if (!loadGame()) {
-
-      alert("Збережену гру не знайдено.");
-
-      return;
-    }
+    if (!loadGame()) return;
 
     updateHeader();
 
@@ -1200,6 +1230,10 @@ function initializeGame() {
     }
   );
 
+  window.addEventListener('pageshow',refreshMenu);
+  window.addEventListener('storage',e=>{
+    if(e.key===null||e.key===SAVE_KEY||e.key===previousKey)refreshMenu();
+  });
   window.addEventListener("pagehide", saveGame);
   $("app").classList.add("ready");
 }

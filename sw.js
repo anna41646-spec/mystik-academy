@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.126-bot.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.126-resume.1";
 
 const GAME_FILES = [
   "./elemental-art/book-1.webp", "./elemental-art/book-2.webp", "./elemental-art/book-3.webp",
@@ -35,7 +35,7 @@ const GAME_FILES = [
   "./elemental-art/chair-r2.png",
   "./elemental-art/center-base.png",
   "./elemental-art/center-magic.png",
-  "./gh2/bench.webp", "./garden-class.js?v=bot1", "./garden-stations.css?v=bot1", "./garden-store.js?v=09126", "./garden-stations.js?v=bot1",
+  "./gh2/bench.webp", "./garden-class.js?v=bot1", "./garden-stations.css?v=resume1", "./garden-store.js?v=09126", "./garden-stations.js?v=bot1",
   "./lab/teaching.js?v=09126", "./lab/teaching.css?v=09126",
   "./gh2/basket.webp",
   "./gh2/case.webp",
@@ -63,7 +63,7 @@ const GAME_FILES = [
   "./gh2/tools.webp",
   "./gh2/tray.webp",
   "./gh2/water.webp",
-  "./index.html?v=elem2",
+  "./index.html?v=resume1",
   "./lab/index.html?v=veren1", "./lab/veren.js?v=1", "./lab/veren.css?v=1", "./lab/art/veren.webp",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09126",
@@ -111,7 +111,7 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=elem2",
-  "./game.js?v=veren1",
+  "./game.js?v=resume1",
   "./greenhouse.js?v=bot1",
   "./main-dining.js?v=09123",
   "./main-dining-art/mainMap-00.bin?v=09118",
