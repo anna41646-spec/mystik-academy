@@ -524,7 +524,7 @@ const seats=[
   ]
  }
 ];
-const STATIONS={table1:'plant',table2:'soil',table3:'care',table4:'harvest',table5:'book',table6:'grow',table7:'order',teacher:'quiz',leftSheet:'seed',rareSheet:'seed',sink1:'care',sink2:'prep',case:'grow',tools:'soil',plants1:'book',plants2:'book'};
+const STATIONS={table1:'plant',table2:'soil',table3:'care',table4:'harvest',table5:'book',table6:'grow',table7:'order',teacher:'class',leftSheet:'seed',rareSheet:'seed',sink1:'care',sink2:'prep',case:'grow',tools:'soil',plants1:'book',plants2:'book'};
 const names=['Посів насіння','Ґрунти та пересаджування','Догляд за рослинами','Збирання врожаю','Ботанічне дослідження','Магічне вирощування','Стіл професорки · доручення'];
 const approaches=[[548,977],[897,983],[579,748],[864,737],[617,532],[844,505],[716,477]];
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -572,7 +572,7 @@ function mountLiveGreenhouse(c){
  return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha:g.getImageData(0,0,w,ht).data};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
- const teacher={...sprite(tutor,ims.teacher),name:'Професорка · перевірка знань',approach:[760,582]};
+ const teacher={...sprite(tutor,ims.teacher),name:'Професорка · уроки травології',approach:[760,582]};
  tables.push(teacher);
  const stools=seats.map(o=>({...sprite(o,ims.seats),owner:tables[Number(o.id.slice(4,6))-1]}));
  const drawWalk=createAcademyWalk(idle);
@@ -610,6 +610,7 @@ function mountLiveGreenhouse(c){
  button(tools,"Героїня",()=>{remember();renderProfile(()=>renderLocation("greenhouse"));});
  button(tools,"Сумка",()=>{remember();renderInventory();});
  const stations=button(tools,"Станції",()=>showMap());
+ const lessonsButton=button(tools,"Уроки",()=>{compact(false);launch(teacher,"class")});
  const more=button(tools,"Меню",()=>compact(!expanded));
  let expanded=false;
  function compact(open=false){
@@ -620,7 +621,7 @@ function mountLiveGreenhouse(c){
    more.setAttribute("aria-expanded",String(expanded));
    for(const b of tools.children){
      if(b===more)continue;
-     const always=b===home||b===stations;
+     const always=b===home||b===stations||b===lessonsButton&&tools.clientWidth>=370;
      b.hidden=tight&&!always&&!expanded;
      b.style.order=tight&&!always?"1":"0";
    }
@@ -721,7 +722,8 @@ function mountLiveGreenhouse(c){
  function offer(o){
    panelFor(o);
    {
-     button(pnl,STATIONS[o.detail]==="seed"?"Насіння":"До роботи",()=>launch(o));
+     if(o.detail==="teacher"){button(pnl,"До уроків",()=>launch(o));button(pnl,"Усний залік",()=>launch(o,"quiz"));}
+     else button(pnl,STATIONS[o.detail]==="seed"?"Насіння":"До роботи",()=>launch(o));
      if(o.detail==="table4")button(pnl,"Підготовка",()=>launch(o,"prep"));
      button(pnl,"Огляд",()=>showDetail(o));
    }

@@ -2,7 +2,7 @@
    Each bed retains a single active batch. Timed phases end at a manual task. */
 (() => {
 'use strict'
-const tabs={seed:'Насіння',plant:'Посів',soil:'Ґрунти',care:'Догляд',grow:'Вирощування',harvest:'Збір',prep:'Підготовка',book:'Гербарій'}
+const tabs={class:'Уроки',nursery:'Мініігри',seed:'Насіння',plant:'Посів',soil:'Ґрунти',care:'Догляд',grow:'Вирощування',harvest:'Збір',prep:'Підготовка',book:'Гербарій'}
 const lessons=[
  // course number, title, pot, ideal moisture, light, sprout/grow seconds, specimen, sign, sorted sample, reject, preparation
  [9,'Волога без калюж','Широкий',50,'Півтінь',20,30,'Листок','темний зубчастий край','Сухий край','Краплі на листку','Промокни зайву росу папером перед відбором.'],
@@ -88,7 +88,7 @@ window.openGardenStation=function(requested,onClose){
      render();return false
    }
  }
- function go(to){message='';magnify=false;pinned=false;tab=to;render()}
+ function go(to){if(to==='nextClass'){tab='class';select((which+1)%plants.length);return}message='';magnify=false;pinned=false;tab=to;render()}
  function select(i){
    const old=which;which=i
    if(mutate(()=>{}))go(tab);else {which=old;render()}
@@ -186,7 +186,7 @@ window.openGardenStation=function(requested,onClose){
    const [,title,pot,water,light,start,grow,part,sign,good,bad,prep]=lessons[which]
    const recipes=Course.recipes.filter(r=>r.parts.some(v=>v.id===a.id))
    const step=station(s),now=store.now(),n=store.stock(id)
-   let stage='',text='',acts='',heading=stages[s],gesture
+   let stage='',text='',acts='',heading=stages[s],gesture,activity
    const primary=(label,fn)=>button(label,fn,'primary')
    const lesson='<div class="gs-kicker">Заняття '+(which+1)+' · '+title+'</div>'
    const choose=opts=>opts.map(([t,fn])=>button(t,fn)).join('')
@@ -208,7 +208,10 @@ window.openGardenStation=function(requested,onClose){
      return options.map((v,k)=>button(v,()=>v===goal?done(k):feedback(error))).join('')
    }
    const study=()=>{pinned=!pinned;render()}
-   if(tab==='seed'){
+   if(tab==='class'||tab==='nursery'){
+     activity=GardenClass.view({i:which,lesson:lessons[which],plant:a,garden,go,button,mutate,render,tab,feedback})
+     ;({stage,text,acts,heading}=activity)
+   }else if(tab==='seed'){
      heading='Зразок для посіву'
      const toggle=()=>{magnify=!magnify;render()}
      stage=button(bigPic+'<span>'+(magnify?'Зменшити':'Розглянути в лупу')+'</span>',toggle,'gs-macro'+(magnify?' zoom':''))
@@ -343,7 +346,7 @@ window.openGardenStation=function(requested,onClose){
          acts=primary('Покласти в сумку · 1',()=>next(18,{}, {id,claimId:p.batch}));break
      }
    }
-   const chip=(x,i)=>button('<span>'+x.name+'</span>'+(garden.notes?.[x.id]?' ✓':''),()=>select(i),i===which?'chosen':'')
+   const chip=(x,i)=>button('<span>'+x.name+'</span>'+((activity?garden.botany?.[x.id]?.pruned&&garden.botany?.[x.id]?.planted:garden.notes?.[x.id])?' ✓':''),()=>select(i),i===which?'chosen':'')
    box.innerHTML='<div class="gs-frame"><header><span>Травологія</span><nav>'+Object.entries(tabs).map(([k,t])=>button(t,()=>go(k),k===tab?'chosen':'')).join('')+'</nav>'+button('×',close,'gs-close','aria-label="Закрити стіл"')+'</header>'+
      '<div class="gs-mid"><div class="gs-board">'+stage+'</div><div class="gs-panel">'+lesson+'<h2>'+a.name+'</h2><h3>'+heading+'</h3><p>'+text+'</p><div class="gs-note" role="status">'+message+'</div><div class="gs-acts">'+acts+'</div></div></div>'+
      '<footer>'+plants.map(chip).join('')+'</footer></div>'
@@ -351,6 +354,8 @@ window.openGardenStation=function(requested,onClose){
      const x=plants[+el.dataset.spec]
      el.append(specimen({...x,methods:['whole']}))
    }
+   box.classList.toggle('gc-open',!!activity)
+   activity?.bind(box)
    if(gesture)bindGesture($('.gs-handle'),$('.gs-target')||$('.gs-handle'),...gesture)
    const active=$('nav .chosen');if(active)active.parentNode.scrollLeft=Math.max(0,active.offsetLeft-active.parentNode.clientWidth/2+active.offsetWidth/2);const curr=$('footer .chosen'),footer=$('footer')
    footer.scrollLeft=Math.max(0,curr.offsetLeft-footer.clientWidth/2+curr.offsetWidth/2)

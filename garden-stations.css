@@ -65,3 +65,31 @@
 @media (max-height:430px){#garden-stations .gs-panel{padding:11px 15px}#garden-stations p{font-size:15px}#garden-stations h2{font-size:22px}#garden-stations h3{font-size:16px}}
 @media (orientation:portrait){#garden-stations .gs-mid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(154px,45%) 1fr}#garden-stations .gs-macro{max-width:75%}#garden-stations .gs-board .gs-handle{left:2%}}
 @media (prefers-reduced-motion:reduce){#garden-stations *{transition:none!important}}
+
+/* Professor's workbench */
+#garden-stations.gc-open .gs-board{display:grid;place-items:center;background:radial-gradient(#29453e,#112720);container-type:size}
+#garden-stations .gc-field,#garden-stations .gc-intro,#garden-stations .gc-pots{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;background:url(./gh2/bench.webp) center/100% 100% no-repeat;isolation:isolate;touch-action:none}
+#garden-stations .gc-art{display:block;width:100%;height:100%;filter:drop-shadow(3px 8px 5px #0f140c83)}
+#garden-stations .gc-intro{background:linear-gradient(0deg,#15231488,transparent),url(./gh2/room.webp) center/cover}
+#garden-stations .gc-mentor{position:absolute;height:86%;bottom:3%;left:-9%;width:61%;object-fit:contain;filter:drop-shadow(3px 8px 6px #130d08ac)}
+#garden-stations .gc-display{position:absolute;inset:23% 4% auto auto;width:55%;background:url(./gh2/bench.webp) center/cover;transform:rotate(3deg);box-shadow:0 12px 26px #10090599;border-radius:6px}
+#garden-stations .gc-pots{display:flex;align-items:center;justify-content:center;gap:4%}
+#garden-stations .gc-pot{background:transparent;flex-direction:column;justify-content:end;align-items:center;width:36%;height:60%;gap:8px;color:#ffedc5;border:0;padding:0}
+#garden-stations .gc-pot img{width:100%;height:56%;filter:drop-shadow(0 10px 8px #0006)}
+#garden-stations .gc-p1 img{width:80%;height:82%}
+#garden-stations .gc-pot:hover{background:#ffdf9014}
+#garden-stations .gc-spot{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;width:14%;height:13%;min-width:0;min-height:0;padding:0;touch-action:none;cursor:crosshair}
+#garden-stations .gc-seed{width:23%;height:25%;cursor:grab}
+#garden-stations .gc-ring{height:12%;width:19%;border:2px dashed #ffdd87;cursor:pointer}
+#garden-stations .gc-hint,#garden-stations .gc-spot:focus-visible,#garden-stations .gc-spot:hover{outline:2px dashed #ffdc7f;box-shadow:0 0 18px #ffdb79a1;background:#f8da5218}
+#garden-stations.gc-open .gs-note{color:#295c38}
+#garden-stations.gc-open .gs-panel{background:radial-gradient(ellipse at 38% 30%,#fff5d8,#e6cd98);border:4px double #ad8751}
+#garden-stations.gc-open .gs-acts{margin-top:5px}
+@media (orientation:portrait){#garden-stations.gc-open .gs-mid{grid-template-rows:min(95vw,53%) minmax(0,1fr)}#garden-stations.gc-open .gs-panel{padding:10px 14px}}
+@media(prefers-reduced-motion:no-preference){
+ #garden-stations .gc-mentor{animation:gc-breathe 4s ease-in-out infinite;transform-origin:bottom}
+ #garden-stations .gc-hint{animation:gc-breathe 1s ease-in-out infinite}
+ @keyframes gc-breathe{50%{scale:1.02}}
+}
+#garden-stations .gc-effect{position:absolute;pointer-events:none;width:17%;aspect-ratio:1;translate:-50% -50%;font:42px Georgia;text-align:center;color:#ffdd79;filter:drop-shadow(0 3px 4px #130a0580)}
+#garden-stations .gc-effect svg{width:100%;height:100%}
