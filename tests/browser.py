@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(url)
-    assert '0.9.127' in p.locator('.version').inner_text()
+    assert '0.9.128' in p.locator('.version').inner_text()
     p.get_by_text('Готово до гри офлайн',exact=True).wait_for(timeout=150000)
     p.locator('#new-game').click()
     p.locator('#hero-name').fill('Контроль')
@@ -45,7 +45,42 @@ with sync_playwright() as pw:
     p.get_by_text('Станції',exact=True).click()
     assert p.get_by_role('dialog').get_by_role('button').count()>=17
     p.get_by_text('Посів насіння',exact=True).click()
-    p.wait_for_timeout(2300)
+    dialog=p.locator('#garden-stations')
+    dialog.wait_for()
+    def button(name): dialog.get_by_role('button',name=name,exact=True).click()
+    def fits():
+        assert dialog.evaluate("""d=>['.gs-board','.gs-panel','.gs-frame','header','footer'].every(s=>{
+          const el=d.querySelector(s),r=el.getBoundingClientRect();
+          return r.width>0&&r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1
+        })""")
+    for w,h in [(956,440),(440,956),(390,844)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        fits()
+        button('На весь екран')
+        b=dialog.locator('.gs-board').bounding_box()
+        assert b['width']>=w*.89 and b['height']>=h*.88,b
+        button('До завдання')
+        print('Board bounds',w,h,b)
+    button('Закрити стіл')
+    p.get_by_role('button',name='Професорка',exact=True).click()
+    dialog.locator('canvas.gs-tutor').wait_for()
+    fits()
+    button('Почати урок')
+    button('Запитання професорки')
+    button('Ще двічі полити')
+    assert '10 %' in dialog.locator('.gs-note').inner_text()
+    button('Двічі відкрити дренаж')
+    button('Веди мене до столу')
+    dialog.get_by_text('Покласти насінину в лоток',exact=True).wait_for()
+    button('Покласти насінину в лоток')
+    button('Підказка професорки')
+    button('Повернутися до роботи')
+    button('Широкий')
+    button('Насипати ґрунт')
+    fits()
+    p.set_viewport_size(dict(width=956,height=440))
+    fits()
+    print('PASS teacher and guided table')
     p.screenshot(path='greenhouse-'+sys.argv[1]+'.png')
     p.goto(url+'encyclopedia-v2.2.html')
     p.wait_for_function('Array.from(document.images).some(im=>im.naturalWidth>0)')

@@ -31,8 +31,9 @@ function collisions(){
    const src=read(dir,'greenhouse.js').replace('Object.assign(globalThis,{mountLiveGreenhouse});','globalThis.valid=valid;');
    const g={};vm.runInNewContext(src,g);
    const start=performance.now(),checks=[];
-   for(let y=385;y<1086;y+=5)for(let x=0;x<1448;x+=5)checks.push(g.valid(x,y));
-   for(let j=0;j<4800;j++)checks.push(g.valid((j%80+.5)*1448/80,(Math.floor(j/80)+.5)*1086/60));
+   function sample(x,y){if(x<783||x>845||y<556||y>593)checks.push(g.valid(x,y))} // old static teacher moved
+   for(let y=385;y<1086;y+=5)for(let x=0;x<1448;x+=5)sample(x,y);
+   for(let j=0;j<4800;j++)sample((j%80+.5)*1448/80,(Math.floor(j/80)+.5)*1086/60);
    console.log('Collision samples / VM ms',checks.length,performance.now()-start);
    return checks;
  });

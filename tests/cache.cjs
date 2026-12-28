@@ -69,6 +69,31 @@ async function setup({upgrade=false,limited='',raw=false,corrupt=false,built=fal
     assert.equal(game.fetches.length,Object.keys(manifest).length-1);
     console.log('PASS actual distribution offline',game.fetches.length);
   }
+  if(process.env.BASE_DIR){
+    const game=await setup({upgrade:true,built:true,raw:true});
+    const baseline=require('../tools/baseline.json');
+    const old=game.store.get(previous);
+    old.clear();
+    for(const [name,item] of Object.entries(baseline)){
+      const data=fs.readFileSync(require('node:path').join(process.env.BASE_DIR,name));
+      assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),item.hash);
+      old.set(abs(item.url),new Response(data));
+    }
+    await game.send('install');
+    assert.equal(old.size,155);
+    await game.send('activate');
+    assert.equal(game.messages.at(-1).state,'ready');
+    const manifest=JSON.parse(fs.readFileSync(root+'/audit.json')).files;
+    game.env.online=false;
+    for(const [name,item] of Object.entries(manifest)){
+      if(name==='sw.js')continue;
+      const response=await game.get(name);
+      const data=Buffer.from(await response.arrayBuffer());
+      assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'),item.sha256);
+    }
+    console.log('PASS 126 → preview real payloads. Reused',old.size,'downloaded',game.fetches.length);
+    assert.equal(old.size+game.fetches.length,224);
+  }
   const a=await setup({upgrade:true,limited:'index.html?v=new'});
   await assert.rejects(a.send('install'),{name:'QuotaExceededError'});
   assert(!a.env.skipped);
