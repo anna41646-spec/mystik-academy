@@ -1,7 +1,8 @@
 // Exercise generated buttons in a disposable, headless station, with a controlled clock.
 const vm=require('vm'),fs=require('fs'),assert=require('assert/strict')
 process.chdir(require('path').join(__dirname,'..','dist'))
-let now=0,data={},claims=new Set()
+const completed=process.argv.includes('--completed')
+let now=0,data=completed?{knowledge:3,selected:'training_flower',order:'active'}:{},claims=new Set()
 function box(){return {setAttribute(){},showModal(){},querySelector(s){return s.startsWith('footer')?{}:null},querySelectorAll(){return []},contains(){return true}}}
 const g={window:null,console,structuredClone,document:{createElement:box,querySelector(){},body:{append(){}},addEventListener(){}},GardenStore:{now:()=>now,stock:()=>0,read:()=>structuredClone(data),save(d,reward){if(reward){assert(!claims.has(reward.claimId));claims.add(reward.claimId)}data=d;return true}},setInterval(){},clearInterval(){}}
 g.window=g
@@ -10,7 +11,15 @@ for(const f of ['alchemy-ingredients.js','lab/course.js','garden-stations.js']){
  let src=fs.readFileSync(f,'utf8').replace('box.showModal();clock();return box','box.showModal();clock();Object.assign(box,{fieldwork,lessons,plot,clock,select,go});return box')
  vm.runInContext(src,g)
 }
-const d=g.openGardenStation('seed')
+const d=g.openGardenStation(completed?'teacher':'seed')
+if(completed){
+  assert(d.innerHTML.includes('Почати урок'))
+  assert(d.innerHTML.includes('Місячна квітка'))
+  hit('Усний залік')
+  assert(d.innerHTML.includes('Залік складено'))
+  hit('До уроків')
+  assert(d.innerHTML.includes('Почати урок'))
+}
 function hit(name){
  const buttons=Array.from(d.innerHTML.matchAll(/<button [^>]+>/g),m=>[m[0],d.innerHTML.slice(m.index+m[0].length).split('</button>')[0]])
  const b=buttons.find(([t,label])=>name?label===name:t.includes('class="primary"'))
@@ -35,3 +44,9 @@ for(let i=0;i<5;i++){
 }
 assert.equal(claims.size,5)
 console.log('PASS five plants, 90 transitions, ten timed growth boundaries, five harvests')
+if(completed){
+  assert.equal(data.knowledge,3)
+  assert.equal(data.order,'ready')
+  assert.equal(Object.keys(data.taught).length,5)
+  console.log('PASS existing 3 of 3, active order, five lessons, flower harvest ready')
+}
