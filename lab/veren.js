@@ -52,7 +52,7 @@ function sequence(r){
 function notes(r,guide){
  return [r.origin,...r.parts.map(p=>Academy.measure(p)+' · '+materials.get(p.id).property),...r.steps.map((s,i)=>(i+1)+'. '+describe(r,s,guide)),r.reaction+' · '+r.texture+' · '+r.effect]
 }
-function notebook(db,guide,open){
+function notebook(db,guide,open,closed){
  const d=document.createElement('dialog')
  d.className='folio'
  d.innerHTML='<form method="dialog"><button>Закрити</button></form><h2>Зошит зіллєваріння</h2>'
@@ -69,19 +69,19 @@ function notebook(db,guide,open){
    d.append(section)
  }
  if(!saved.length)d.append('На уроці натисни «Занотувати», щоб зберегти записи.')
- document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+ document.body.append(d);d.onclose=()=>{d.remove();closed?.()};d.showModal()
 }
 let cache
 function sprites(pack){
  return pack?.teach?Promise.resolve(pack):(cache??=fetch('../professor-pack.json?v=115').then(r=>r.json()).catch(()=>{cache=null;return {}}))
 }
-function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
+function show({r,root,db,btn,guide,save,link,learned,work,practice,short,resume}){
  const plan=VerenClass.plan(r),frames=sequence(r),sound=hearthSound()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const b=document.createElement('article')
  b.className='lesson'
  b.innerHTML=`<div class="theatre"><canvas class="stage" width="1152" height="552"></canvas>
- <canvas class="vPot"></canvas><div class="sample"></div>
+ <canvas class="vPot"></canvas><div class="vSpecimen"></div>
  <button class="slate" aria-label="Наблизити дошку"><span></span><i></i></button>
  <div class="legend"></div></div>
  <section class="speech"><small>Альдар Верен</small><p aria-live="polite"></p><div class="responses"></div></section>
@@ -89,7 +89,7 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
  <details class="settings"><summary>Звук і темп</summary><label>Гучність <input type="range" min="0" max="1" step=".05"></label>
  <label><input type="checkbox"> Голос українською</label><select aria-label="Темп показу"><option value="1">Звичайний</option><option value="2">Удвічі швидше</option><option value=".65">Повільний</option></select></details>`
  root.append(b)
- const $=q=>b.querySelector(q),canvas=$('.stage'),g=canvas.getContext('2d'),choices=$('.responses'),nav=$('.control'),select=$('select'),line=$('.speech p'),slate=$('.slate'),sample=$('.sample'),kettle=$('.vPot')
+ const $=q=>b.querySelector(q),canvas=$('.stage'),g=canvas.getContext('2d'),choices=$('.responses'),nav=$('.control'),select=$('select'),line=$('.speech p'),slate=$('.slate'),sample=$('.vSpecimen'),kettle=$('.vPot')
  const illustrations={},bg=new Image()
  const sheet=new Image();sheet.src='art/veren.webp'
  bg.src='../potions-room.png'
@@ -113,9 +113,10 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
  voice.onchange=()=>voice.checked?speak():synth?.cancel()
  b.addEventListener('pointerdown',sound.unlock)
  const name=link?.studentName,mark=db.best[r.id],memory=db.verenNotes?.[r.id]
+ const mistake=memory?.review&&memory.mark<90?memory.review:''
  const address=name?'Вітаю, '+name+'! ':'Вітаю! '
  const pages=[
-   {title:'Зустріч',pose:'hello',text:address+(mark?'Твій рекорд — '+mark+'%. Спробуєш передбачити кожну зміну до мого руху? ':memory?.review?'Пригадай нашу минулу спробу. '+memory.review+' ':pick(['Постав сумку біля дверей. Сьогодні довірю тобі мій казан. ','Підійди ближче. Звідти ти побачиш найпершу іскру. ']))+'Сьогодні готуємо «'+r.name+'». '+r.effect+'.',lines:[r.name,plan.goal,'✧  '+r.reaction+'  ✧']},
+   {title:'Зустріч',pose:'hello',text:address+(mistake?'З минулої спроби я занотував ось що. '+mistake+' ':mark?'Твій рекорд — '+mark+'%. Спробуєш передбачити кожну зміну до мого руху? ':memory?.review?'Пригадай нашу минулу спробу. '+memory.review+' ':pick(['Постав сумку біля дверей. Сьогодні довірю тобі мій казан. ','Підійди ближче. Звідти ти побачиш найпершу іскру. ']))+'Сьогодні готуємо «'+r.name+'». '+r.effect+'.',lines:[r.name,plan.goal,'✧  '+r.reaction+'  ✧']},
    {title:'Біля дошки',pose:'teach',text:Academy.lesson(r)[1]+' '+plan.retry,lines:[r.name,...r.parts.map(Academy.measure)]},
    ...r.parts.map((p,j)=>({title:'Зразок '+(j+1)+' · '+p.name,p,pose:'start',text:materials.get(p.id).property+'. '+r.steps.filter(s=>s.j===j&&s.op!=='add').map(s=>guide(r,s)).join(' ')+' У казані це доза №'+(r.steps.filter(s=>s.op==='add').findIndex(s=>s.j===j)+1)+'.',lines:[Academy.measure(p),...r.steps.filter(s=>s.j===j).map(s=>Course.tools[s.op])]})),
    ...frames.map((f,i)=>({title:(i+1)+' · '+Course.tools[f.s.op],f,pose:'teach',text:describe(r,f.s,guide)+' '+(f.s.op==='pour'?'Бачиш, як проявляється ознака готовності? '+r.reaction+'.':f.s.op==='stir'?'Рахую лише замкнені кола.':f.s.op==='heat'?'Звір показ термометра, перш ніж рухатися далі.':''),lines:[Course.tools[f.s.op],describe(r,f.s,guide)]})),
@@ -137,15 +138,23 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
    save()
  }
  function visit(i,play=false){
+   if(!pages[i])return
    index=i;select.value=i;elapsed=impact=visible=0;lastSound=-1;auto=play
    pause(false);oldX=x
    const p=pages[i],f=p.f
    pose=p.pose;line.textContent=p.text;choices.replaceChildren()
    b.querySelector('small').textContent='Альдар Верен  ·  '+p.title
    slate.firstChild.textContent=p.lines.join('\n')
+   slate.querySelector("i").hidden=false
+   if(i===1){
+     const heat=r.steps.filter(s=>s.op==='heat').map(s=>s.range[0]+'°')
+     const stir=r.steps.filter(s=>s.op==='stir').map(s=>(s.dir===1?'↻':'↺')+s.turns)
+     slate.firstChild.textContent+='\n'+heat.join(' → ')+'   '+stir.join('  ')
+   }
+   slate.firstChild.style.fontSize=i===1?'2.45cqw':''
    slate.classList.toggle('compact',!!(p.p||f))
-   slate.style.setProperty('--reveal','0%')
-   sample.replaceChildren();sample.className='sample'
+   slate.style.setProperty('--reveal','0%');slate.firstChild.style.clipPath='inset(0 100% 0 0)'
+   sample.replaceChildren();sample.className='vSpecimen';sample.removeAttribute('style')
    kettle.hidden=!f||!['add','stir','heat','pour'].includes(f.s.op)
    $('.legend').textContent=''
    if(f){
@@ -165,24 +174,30 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
    if(i===end-1){
      let tries=0
      for(const a of plan.choices)btn(a,()=>{
-       if(a!==plan.ans){pose='no';line.textContent=++tries===1?plan.retry:describe(r,plan.s,guide);slate.firstChild.textContent=a+'  ✕\n'+plan.goal;speak();return}
-       pose='praise';line.textContent=pick(['Влучно! ','Саме так. ','Ти помітила головне. '])+describe(r,plan.s,guide)
+       if(a!==plan.ans){pose='no';elapsed=0;line.textContent=++tries===1?plan.retry:describe(r,plan.s,guide);slate.firstChild.textContent=a+'  ✕\n'+plan.goal;speak();return}
+       pose='praise';elapsed=0;line.textContent=pick(['Влучно! ','Саме так. ','Ти помітила головне. '])+describe(r,plan.s,guide)
        slate.firstChild.textContent=plan.ans+'  ✓';choices.replaceChildren();remember()
        db.verenNotes[r.id].answer=plan.q+' — '+plan.ans;save();speak()
      },'',choices)
    }
    if(i===end){
+     if(!reduced){
+       const sponge=document.createElement('em')
+       sponge.className='eraser';slate.append(sponge)
+       sponge.animate([{top:'0%'},{top:'85%'}],{duration:900}).finished.then(()=>sponge.remove()).catch(()=>sponge.remove())
+     }
      learned();remember()
-     if(db.run?.id!==r.id&&!db.paused?.[r.id])btn('Разом з Альдаром',()=>launch(true),'primary',choices)
-     btn(db.run?.id===r.id||db.paused?.[r.id]?'Продовжити роботу':Academy.open(db,r)?'Самостійна робота':'Тренування',()=>launch(!Academy.open(db,r)),'',choices)
+     if(!practice&&db.run?.id!==r.id&&!db.paused?.[r.id])btn('Разом з Альдаром',()=>launch(true),'primary',choices)
+     btn(db.run?.id===r.id||db.paused?.[r.id]?'Продовжити роботу':!practice&&Academy.open(db,r)?'Самостійна робота':'Тренування',()=>launch(!Academy.open(db,r)),'',choices)
    }
    next.hidden=i===end;next.textContent=i===first-1?'Показати варіння':i===end-1?'До практики':'Далі ›'
    prev.disabled=i===0
-   db.verenPage={id:r.id,index:i};save();speak()
+   db.verenPage={id:r.id,index:i,practice};save();speak()
  }
  function launch(practice){delete db.verenPage;learned();save();work(practice)}
  const control=(t,fn,c='')=>btn(t,fn,c,nav)
  const prev=control('‹',()=>visit(index-1)),hold=control('Пауза',()=>pause(!paused)),next=control('Далі ›',()=>visit(index+1,index+1>=first&&index+1<end-1),'primary')
+ prev.setAttribute('aria-label','Попередній етап')
  control('Повторити',()=>visit(index,auto))
  control('Запитати',()=>{
    pause(true)
@@ -191,14 +206,14 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
    for(const [q,a] of [['Звідки рецепт?',r.origin],['Як упізнати готовність?',r.reaction+' · '+r.texture],['Де легко помилитися?',plan.retry],['Історія професора',lore[r.level-1]],...r.parts.map(p=>[p.name,materials.get(p.id).property])])btn(q,()=>answer.textContent=a,'',d)
    d.append(answer);btn('Повернутися',()=>d.close(),'primary',d);b.append(d);d.onclose=()=>{d.remove();pause(false)};d.showModal()
  })
- control('Занотувати',()=>{remember();pause(true);notebook(db,guide,r.id)})
- control('До практики',()=>visit(end))
+ control('Занотувати',()=>{remember();pause(true);notebook(db,guide,r.id,()=>pause(false))})
+ control('Перейти до практики',()=>visit(end))
  control('Короткий розбір',short)
  slate.onclick=()=>{
    pause(true);const d=document.createElement('dialog');d.className='folio'
-   const text=document.createElement('p');text.style.whiteSpace='pre-line';text.textContent=pages[index].lines.join('\n')
-   d.append(text);btn('До зошита',()=>{remember();d.close();pause(true);notebook(db,guide,r.id)},'',d)
-   btn('Закрити',()=>d.close(),'',d);b.append(d);d.onclose=()=>d.remove();d.showModal()
+   const text=document.createElement('p');text.style.whiteSpace='pre-line';text.textContent=slate.firstChild.textContent
+   d.append(text);btn('До зошита',()=>{remember();d.close();pause(true);notebook(db,guide,r.id,()=>pause(false))},'',d)
+   btn('Закрити',()=>{pause(false);d.close()},'',d);b.append(d);d.onclose=()=>{d.remove();closed?.()};d.showModal()
  }
  select.onchange=()=>visit(+select.value)
  function draw(t){
@@ -221,8 +236,13 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
    const step=Math.floor(reveal*40)
    if(step!==visible){
      visible=step;slate.style.setProperty('--reveal',step*2.5+'%')
-     slate.lastChild.style.left=10+80*((step%10)/10)+'%'
-     slate.lastChild.hidden=step===40
+     const rows=slate.firstChild.textContent.split('\n').length
+     const lineNumber=Math.floor(reveal*rows),progress=reveal*rows-lineNumber
+     const top=100*lineNumber/rows,bottom=100*(lineNumber+1)/rows
+     slate.firstChild.style.clipPath=step===40?'none':`polygon(0 0,100% 0,100% ${top}%,${progress*100}% ${top}%,${progress*100}% ${bottom}%,0 ${bottom}%)`
+     slate.querySelector("i").style.left=5+90*progress+'%'
+     slate.querySelector("i").style.top=(slate.firstChild.offsetTop+slate.firstChild.offsetHeight*(lineNumber+.64)/rows)+'px'
+     slate.querySelector("i").hidden=step===40
      if(index===1&&step%3===0)sound.rush(4100,.12,.038)
    }
    const key=moving?(dest>x?'walk-E':'walk-W'):a<1.6||index===1&&a<4||f&&u<1?pose:'idle-S'
@@ -230,7 +250,7 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
    if(img?.naturalWidth){
      const n=reduced?3:Math.floor((moving?elapsed*8:key==='idle-S'?clock*2:a*5.4))%8
      g.fillStyle='#11090588';g.beginPath();g.ellipse(x,505,89,13,0,0,7);g.fill()
-     const row=index===1&&a<=4?0:s?.op==='stir'?1:index===0&&a>1.6?2:-1
+     const row=(index===1&&a<=4||index===end&&a<.9)?0:s?.op==='stir'?1:index===0&&a>1.6?2:-1
      if(!moving&&sheet.naturalWidth&&row>=0){
        const cell=reduced?1:row===0?Math.min(3,Math.floor(a)):Math.floor(a*(row===1?5:2))%4
        g.drawImage(sheet,cell*362,row*362,362,362,x-202,104,404,404)
@@ -247,7 +267,8 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
      if(s?.op==='pour'&&beat===5){sound.play(810,.48,.11,1.98);sound.play(1610,.6,.04,1.01)}
    }
    if(page.p){
-     sample.style.transform=reduced?'':`translate(${-180*(1-u)}%,${-35*Math.sin(u*Math.PI)}%) rotate(${(u-1)*25}deg)`
+     const grab=Math.min(1,a/.9),present=Math.min(1,Math.max(0,(a-.9)/1.4))
+     sample.style.transform=reduced?'':`translate(${-250+100*grab+150*present}%,${-47*(1-grab)-26*Math.sin(present*Math.PI)}%) scale(${.26+.4*grab+.34*present}) rotate(${(grab-present)*17}deg)`
    }
    if(f){
      const count=f.colors.length
@@ -271,6 +292,9 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
        sample.lastChild.style.transform=`translate(${s.op==='grind'?20*Math.cos(angle):0}%,${-30+20*Math.sin(angle)}%) rotate(${12*Math.sin(angle)}deg)`
      }
      if(s.op==='pour'){
+       if(u>.07&&u<.95){
+         g.strokeStyle=r.color;g.lineWidth=7;g.beginPath();g.moveTo(834,320);g.quadraticCurveTo(965,228,989,373);g.stroke()
+       }
        sample.style.transform='translateX(70%)'
        sample.style.setProperty('--ink',r.color);sample.style.setProperty('--fill',u*64+'%')
      }
@@ -280,11 +304,16 @@ function show({r,root,db,btn,guide,save,link,learned,work,back,short,resume}){
        $('.legend').textContent=Math.round(state.temp)+' °C  ·  '+(count?impact+' / '+count:s.op==='stir'?Math.floor(u*s.turns)+' / '+s.turns+' об.':s.op==='pour'?Math.round(u*f.volume)+' мл':s.duration?Math.floor(Math.max(0,(u-.65)/.35)*s.duration+.001)+' с':r.texture)
      }
    }
-   if(auto&&a>dur+1.25)visit(index+1,index+1<end-1)
+   if(auto&&a>dur+1.25&&(!voice.checked||!synth?.speaking))visit(index+1,index+1<end-1)
  }
  visit(resume&&db.verenPage?.id===r.id&&pages[db.verenPage.index]?db.verenPage.index:0)
  raf=requestAnimationFrame(draw)
  return ()=>{cancelAnimationFrame(raf);fx?.destroy();sound.close();if(voice.checked){synth.resume();synth.cancel()}synth?.removeEventListener('voiceschanged',voices)}
 }
-return {show,sequence,coach,notes,notebook}
+function face(target,kind){
+ const portrait=new Image();portrait.className='verenFace';portrait.alt='Альдар Верен'
+ sprites(window.frameElement?.academy?.instructor).then(pack=>{if(target.isConnected&&pack['portrait-'+kind])portrait.src=pack['portrait-'+kind]})
+ target.prepend(portrait)
+}
+return {show,sequence,coach,notes,notebook,face}
 })()

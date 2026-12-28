@@ -8,13 +8,13 @@
 .slate i{position:absolute;top:var(--reveal);left:48%;box-shadow:0 0 13px 4px #ffe4a8;height:.55cqw;width:3cqw;background:#fff2cf;transform:rotate(-30deg)}
 .slate.compact{width:53%;height:30%;top:3%;font-size:2.22cqw;padding:.45%;line-height:1.25}
 .vPot{position:absolute;width:37%;left:44%;bottom:-6%;pointer-events:none}
-.sample{position:absolute;left:57%;top:40%;width:21%;height:49%;pointer-events:none;filter:drop-shadow(0 5px 8px #090603)}
-.sample img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
-.sample:has(img+img) img:last-child{left:25%;width:70%}
-.sample:has(img+img) img:nth-last-child(2){height:68%;top:16%}
-.vPot:not([hidden])+.sample{width:11%;height:23%;top:40%}
-.sample.pour{top:65%!important;left:73%}
-.sample.pour:before{content:'';position:absolute;inset:23% 23% 9%;background:linear-gradient(0deg,var(--ink) var(--fill),transparent var(--fill));border-radius:50%}
+.vSpecimen{position:absolute;left:57%;top:40%;width:21%;height:49%;pointer-events:none;filter:drop-shadow(0 5px 8px #090603)}
+.vSpecimen img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.vSpecimen:has(img+img) img:last-child{left:25%;width:70%}
+.vSpecimen:has(img+img) img:nth-last-child(2){height:68%;top:16%}
+.vPot:not([hidden])+.vSpecimen{width:11%;height:23%;top:40%}
+.vSpecimen.pour{top:65%!important;left:73%}
+.vSpecimen.pour:before{content:'';position:absolute;inset:23% 23% 9%;background:linear-gradient(0deg,var(--ink) var(--fill),transparent var(--fill));border-radius:50%}
 .legend:not(:empty){position:absolute;bottom:3%;right:2%;padding:1% 2%;background:#130e09da;border:1px solid #ae793d;border-radius:6px;color:#ffe5a0;font-size:2.2cqw}
 .speech{padding:14px 20px;background:linear-gradient(100deg,#392214,#241711);border:1px solid #93683a;border-top:0;border-radius:0 0 12px 12px}
 .speech small{letter-spacing:.08em;color:#ffcf80;text-transform:uppercase}
@@ -33,3 +33,7 @@
 .folio details{border-top:1px solid #ad8b59;padding:10px 0}
 .folio summary{font-weight:bold;cursor:pointer}
 @media(max-width:560px){.speech{padding:10px 12px}.speech p{font-size:16px}.control select{flex-basis:100%}.slate{border-width:3px}.legend:not(:empty){font-size:3cqw}.lesson button:not(.slate){font-size:14px}.lesson{margin-top:7px}}
+.verenFace{width:50px;height:50px;object-fit:cover;border:1px solid #bc8847;border-radius:50%;vertical-align:middle;margin-right:8px}
+#coach .verenFace{width:29px;height:29px;margin-block:-6px}
+#coach[role=button]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.slate .eraser{position:absolute;left:8%;width:84%;height:12%;border-radius:8px;background:linear-gradient(#c0a475,#8e7038 45%,#51402a 48%,#83877a);box-shadow:0 6px 12px #fff3}

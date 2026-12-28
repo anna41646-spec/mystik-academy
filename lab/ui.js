@@ -173,6 +173,7 @@ function guide(r,s){
  return {weigh:'Перенеси гирі ліворуч. Додай праворуч '+n+' г.',cut:'Проведи пальцем униз по дошці. Кількість зрізів — '+n+'.',grind:'Розітри круговими рухами або натискай. Ціль — '+n+' об.',measure:'Відміряй '+n+' мл.',drop:'Торкнися флакона, потім піпетки. Додай '+n+' кр.',press:'Проведи пальцем униз '+n+' разів.',sift:'Веди сито з боку в бік. Усього '+n+' рухів.',filter:'Пропускай рідину через фільтр '+n+' с.',distil:'Збирай конденсат '+n+' с.',add:'Додай компонент у казан.',heat:s.range?.join('–')+' °C'+(s.duration?' · утримуй '+s.duration+' с':''),stir:(s.dir===1?'↻ ':'↺ ')+s.turns+' об. '+A.direction(s)+(s.speed?' · '+s.speed.join('–')+' об/с':''),pour:'Флакон «'+r.flask+'» · 50 мл, потім корок і етикетка.'}[s.op]
 }
 function seminar(r,practice=false,resume=false,brief=false){
+ if(resume&&db.verenPage?.id===r.id)practice=!!db.verenPage.practice
  current=r.level
  page(r.exam?'Перед іспитом':'Показ професора',()=>detail(r))
  const seen=!!db.demonstrated?.[r.id]
@@ -186,7 +187,7 @@ function seminar(r,practice=false,resume=false,brief=false){
    begin(r,forcePractice||!A.open(db,r),true)
  }
  if(!brief){
-   stop=Masterclass.show({r,root,db,btn,guide,save,link,learned,resume,work:mode=>work(practice||mode),short:()=>seminar(r,practice,false,true)})
+   stop=Masterclass.show({r,root,db,btn,guide,save,link,learned,resume,practice,work:mode=>work(practice||mode),short:()=>seminar(r,practice,false,true)})
    return
  }
  VerenClass.teach({r,root,btn,guide,back:()=>detail(r),start:()=>work(practice),practice:practice||!A.open(db,r)||db.run?.id===r.id||db.paused?.[r.id]?null:()=>work(true),seen,learned,artPack:link?.instructor})
@@ -311,10 +312,36 @@ function result(r,run){
  save();page('Підсумок')
  html('<h3>Альдар Верен</h3><div class="paper"></div>')
  VerenClass.feedback(root.lastElementChild,report)
+ Masterclass.face(root.lastElementChild,passed?'happy':'thought')
+ const oral=document.createElement('details')
+ oral.innerHTML='<summary>Усна перевірка · '+r.name+'</summary>'
+ root.append(oral)
+ const topic=recipe(r.id),probe=VerenClass.plan(topic)
+ const question=document.createElement('p');question.textContent=probe.q;oral.append(question)
+ for(const option of probe.choices)btn(option,()=>{
+   if(option!==probe.ans){question.textContent=probe.retry+' '+probe.q;return}
+   db.verenNotes[r.id].answer=probe.q+' — '+probe.ans;save()
+   question.textContent='Так, '+probe.ans+'. '+topic.effect+'.'
+   oral.querySelectorAll('button').forEach(button=>button.disabled=true)
+ },'',oral)
  btn('Відкрити зошит',()=>Masterclass.notebook(db,guide,r.id))
  if(run.practice&&A.open(db,recipe(r.id)))btn('Самостійна робота',()=>begin(recipe(r.id),false,true),'primary')
  if(!passed)btn('Відпрацювати помилки',()=>begin(recipe(r.id),true,true))
- else if(score>=90)btn('Виклик Альдара',()=>seminar(recipe(r.id),false,false,true))
+ else if(score>=90)btn('Виклик Альдара',()=>{
+   const title=document.createElement('p')
+   title.textContent='Закрий рецепт. Відтвори порядок складників з пам’яті.'
+   const order=topic.steps.filter(s=>s.op==='add').map(s=>topic.parts[s.j].name)
+   const answers=document.createElement('div')
+   let pos=0
+   for(const name of order.slice().reverse()) {
+     const choice=btn(name,()=>{
+       if(name!==order[pos]){title.textContent='Ще рано. Який складник іде під номером '+(pos+1)+'?';return}
+       choice.disabled=true;pos++
+       title.textContent=pos===order.length?'Бездоганно. '+order.join(' → '):order.slice(0,pos).join(' → ')+' → …'
+     },'',answers)
+   }
+   oral.replaceChildren(title,answers);oral.open=true;oral.scrollIntoView({block:'center'})
+ })
  if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{...db.lastFeedback,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
  if(run.spoiled){
    html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
@@ -413,6 +440,7 @@ if(link?.pourId)pourOnly(link.pourId)
 else if(link?.desk)studio()
 else if(link?.recipeBook)library()
 else if(link?.professorAction)professorDesk(link.professorAction)
+else if(!link&&location.hash==='#veren'&&db.run&&!db.verenPage)station()
 else if(!link&&location.hash==='#veren')seminar(recipe(db.verenPage?.id)||recipes[0],false,true)
 else home()
 })()

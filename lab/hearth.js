@@ -65,7 +65,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  '<div id="statusLine"><span id="clock"></span><span id="count"></span><button id="bag">Сумка</button></div><progress id="progress" max="1"></progress></div><dialog></dialog>'
  stage.querySelector('h2').textContent=r.name
  const modal=stage.querySelector('dialog'),slider=stage.querySelector('input'),fx=$('fall').getContext('2d')
- const guided=single||(!run.independent&&Course.recipes.slice(0,3).some(x=>x.id===r.id))
+ const guided=single||run.practice||(!run.independent&&Course.recipes.slice(0,3).some(x=>x.id===r.id))
  $('target').parentElement.hidden=!guided
  stage.querySelector('#rail i').hidden=!guided
  const mount=link?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
@@ -87,6 +87,10 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    run.faults=(run.faults||0)+1
    if(run.faults>=3){spoil('Три серйозні помилки. '+reason);return}
    note(reason+' · '+run.faults+' із 3')
+   if(!r.exam||run.practice){
+     $('coach').textContent=run.faults===1?'Альдар · Зупинись і перевір останній рух.':'Альдар · '+guide(r,s)+(part?' '+part.name:'')
+     Masterclass.face($('coach'),'stern')
+   }
    checkpoint()
  }
  function checkpoint(){run.temperature=level;run.setpoint=goal;run.tint=color;save();delete run.consume}
@@ -207,6 +211,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
        mentor.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mentor.click()}}
      }
    }
+   if(!single)Masterclass.face($('coach'),run.faults?'thought':run.index?'happy':'neutral')
    rack();paintTool()
    if((part&&m.served>=qty)||(s.op==='stir'&&m.arc>=tau*s.turns-.06))ending=.5
  }

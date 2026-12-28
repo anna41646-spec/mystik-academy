@@ -27,3 +27,47 @@ for(let i=0;i<2;i++){
 }
 console.log(Course.recipes.length,'recipes,',total,'steps, no training rewards, no duplicate XP')
 `,scope)
+// Exercise every authored page against isolated DOM and renderer doubles.
+vm.runInContext(`
+const noop=()=>{}
+let stepFrame
+class Element{
+ constructor(){this.parentNode={};this.style={setProperty:noop};this.children=[];this.items={};this.classList={add:noop,toggle:noop};this.options=[]}
+ add(x){this.options.push(x)}
+ querySelector(k){return this.items[k]??=new Element()}
+ get firstChild(){return this.querySelector('first')}
+ get lastChild(){return this.children.at(-1)}
+ getContext(){return new Proxy({},{get:()=>noop})}
+ addEventListener(){}
+ setAttribute(){}
+ removeAttribute(){}
+ append(...v){this.children.push(...v)}
+ replaceChildren(){this.children=[]}
+ cloneNode(){return new Element()}
+ animate(){return {finished:Promise.resolve()}}
+ remove(){}
+}
+const Option=class {constructor(title){this.title=title}},Image=Element
+document.createElement=()=>new Element()
+const requestAnimationFrame=f=>{stepFrame=f},cancelAnimationFrame=noop,matchMedia=()=>({matches:false})
+const bottleNames={Куля:'round',Ромб:'diamond',Крапля:'tear'}
+window.mountIgnarionCauldron=()=>({reset:noop,move:noop,drop:noop,end:noop,destroy:noop,ready:{then:f=>f()}})
+const btn=(label,fn,cls,target)=>{const b=new Element();b.onclick=fn;b.textContent=label;target.append(b);return b}
+let pageCount=0
+for(const r of Course.recipes){
+ const root=new Element(),db=Academy.fresh()
+ const stop=Masterclass.show({r,root,db,btn,guide,save:noop,learned:noop,work:noop,short:noop,link:{instructor:{teach:'ok'},studentName:'Аня'}})
+ const view=root.lastChild,select=view.querySelector('select')
+ view.querySelector('.settings select').value=1
+ assert.equal(select.options.length,r.parts.length+r.steps.length+4)
+ for(let i=0;i<select.options.length;i++){
+   select.value=i;select.onchange()
+   assert.equal(db.verenPage.index,i)
+   assert.doesNotMatch(view.querySelector('.speech p').textContent,/undefined|NaN/)
+   for(let j=0;j<68;j++)stepFrame(++pageCount*90)
+ }
+ assert.equal(db.run,null);assert.equal(db.xp,0);assert.equal(Object.keys(db.bag).length,0)
+ stop()
+}
+console.log(pageCount/68,'pages traversed with simulated DOM')
+`,scope)

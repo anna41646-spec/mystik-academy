@@ -1,9 +1,9 @@
 // Run from the repository root with Node and Playwright installed.
-const {chromium}=require('playwright')
+const {chromium,webkit}=require('playwright')
 const assert=require('node:assert/strict')
 const path=require('node:path')
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM})
+ const browser=await (process.env.WEBKIT?webkit:chromium).launch({executablePath:process.env.CHROMIUM})
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
  page.setDefaultTimeout(4500)
