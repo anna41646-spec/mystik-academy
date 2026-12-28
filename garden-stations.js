@@ -11,6 +11,20 @@ const lessons=[
  [10,'Тонкий шар','Широкий',30,'Сонце',50,75,'Суцвіття','фіолетовий колосок','Один шар','Щільний пучок','Розведи суцвіття на сушарці в один шар.'],
  [12,'Срібний відбиток','Широкий',50,'Розсіяне',60,90,'Листок','срібна жилка','Срібна жилка','Зубчастий край м’яти','Поверни листок і звір жилки зі зразком.']
 ]
+// Lessons share the real plot, inventory and garden revision with independent play.
+const fieldwork=[
+ ['Подивись, як м’ята розповзається в боки. Залишимо кореням простір у широкому горщику. Коли земля блищить від води, у ній замало повітря.',
+  'Ми полили м’яту до 70 %. Як повернутися до 50 %?','Двічі відкрити дренаж','Ще двічі полити','Кожне відкриття дренажу забирає 10 %. Скільки зайвого маємо зараз?', 'Правильно! Два кроки по 10 %. Постав м’яту в півтінь і подивись, як розгортається зубчастий край.'],
+ ['Місячна квітка тягнеться за м’яким світлом. Посадимо її глибоко й залишимо за напівпрозорою завісою. Для зілля нам потрібні розкриті пелюстки.',
+  'Поруч два бутони. Який залишимо рости?','Ще закритий','З розгорнутими пелюстками','Пелюстки мають відкритися самі. Поспіх зашкодить квітці.','Саме так. Закритий бутон зачекає. Відокремлюй лише пелюстки, щоб зберегти серединку.'],
+ ['Медову траву легко впізнати за золотистим вузлом. Проведи поглядом уздовж стебла. Саме тут прокинеться наступний пагін.',
+  'Де провести зріз, щоб трава відросла?','Над вузлом','Під вузлом','Вузол із новою брунькою має залишитися на рослині.','Чудово! Сонце й вологість 60 % допоможуть пагонам вирости. Збережи вузол на стеблі.'],
+ ['Підніми колосок лаванди до світла. Між дрібними квітами легко затримується волога. На сушарці їм потрібне повітря з усіх боків.',
+  'Як розкладемо суцвіття?','В один шар','Щільним пучком','Як повітря дістанеться середини щільного пучка?','Так, залиш між колосками простір. А до збору їм потрібні сонце і лише 30 % вологи.'],
+ ['Порівняй схожі листочки м’яти й меліси. Поверни мелісу боком до вікна. Бачиш, як уздовж листка проступає срібна лінія?',
+  'Що запишемо в гербарій як ознаку меліси?','Срібну жилку','Темний зубчастий край','Зубчастий край ми вже бачили в лимонної м’яти. Поглянь у центр листка.','Добре помічено! Звір жилку зі зразком після збору. Тоді й у сутінках ти їх розрізниш.']
+]
+const desks={seed:1,plant:1,soil:2,care:3,harvest:4,prep:4,book:5,grow:6}
 const stages=['Насіння','Горщик','Ґрунт','Заглиблення','Сівба','Покриття','Бирка','Полив','Проростання','Світло','Пересадка','Ріст','Огляд','Зріз','Кошик','Сортування','Обробка','Врожай','Завершено']
 function station(s){return s===0?'seed':s===1||s===2||s===10?'soil':s<=6?'plant':s===7?'care':s<12?'grow':s<=14?'harvest':s<=17?'prep':'book'}
 const empty=()=>({stage:0,moisture:0})
@@ -49,15 +63,18 @@ const icons={
  label:'<g transform="translate(-279 -75)">'+tag+'</g>',
  leaf:sprig(16,65,41,.93)
 }
-function tool(icon){if(['water','scoop','leaf','seed'].includes(icon))return '<img alt="" style="pointer-events:none;width:100%;height:100%;object-fit:contain;transform:scale('+(icon==='seed'?2.4:1)+')" src="./gh2/'+icon+'.webp">';return '<svg viewBox="0 0 85 76" aria-hidden="true">'+icons[icon]+'</svg>'}
-window.openGardenStation=function(requested,onClose){
+function tool(icon){if(['water','scoop','leaf','seed'].includes(icon))return '<img alt="" style="pointer-events:none;width:100%;height:100%;object-fit:contain;transform:scale('+(icon==='seed'?1.1:1)+')" src="./gh2/'+icon+'.webp">';return '<svg viewBox="0 0 85 76" aria-hidden="true">'+icons[icon]+'</svg>'}
+window.openGardenStation=function(requested,onClose,pose){
  const old=document.querySelector('#garden-stations')
  if(old?.open)return old
  const store=window.GardenStore
  let garden=store.read()||{}
  const plants=lessons.map(([n])=>Course.ingredients[n])
- let which=Math.max(0,plants.findIndex(x=>x.id===garden.selected)),tab=tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
+ let which=Math.max(0,plants.findIndex(x=>x.id===garden.selected)),tab=requested==='teacher'||tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
  let message='',magnify=false,pinned=false,disposed=false,drag=false
+ let scene='welcome',destination=[],portrait=0,mood='hello',expanded=false
+ if(tab==='plant'&&!(garden.plots?.[plants[which].id]?.stage))tab='seed'
+ const talk=phase=>{scene=phase;go('teacher')}
  const box=document.createElement('dialog')
  box.id='garden-stations';box.setAttribute('aria-label','Оранжерея • навчальні столи')
  document.body.append(box)
@@ -73,7 +90,7 @@ window.openGardenStation=function(requested,onClose){
  }
  const plot=()=>garden.plots?.[plants[which].id]||empty()
  const total=o=>Object.keys(o||{}).length
- const feedback=text=>{message=text;const el=$('.gs-note');if(el){el.textContent=text;el.scrollIntoView({block:'nearest'})}}
+ const feedback=text=>{mood='warn';message=text;const el=$('.gs-note');if(el){el.textContent=text;el.scrollIntoView({block:'nearest'})}}
  function mutate(fn,reward){
    const next=structuredClone(garden),id=plants[which].id
    next.plots??={};next.plots[id]??=empty()
@@ -88,9 +105,9 @@ window.openGardenStation=function(requested,onClose){
      render();return false
    }
  }
- function go(to){message='';magnify=false;pinned=false;tab=to;render()}
+ function go(to){expanded=false;message='';magnify=false;pinned=false;tab=to;render()}
  function select(i){
-   const old=which;which=i
+   const old=which;which=i;scene='welcome'
    if(mutate(()=>{}))go(tab);else {which=old;render()}
  }
  function next(stage,values={},reward){
@@ -129,7 +146,7 @@ window.openGardenStation=function(requested,onClose){
  const tick=setInterval(()=>{if(!document.hidden&&!drag)clock()},500)
  document.addEventListener('visibilitychange',suspend)
  box.oncancel=e=>{e.preventDefault();close()}
- box.onclose=()=>{disposed=true;clearInterval(tick);document.removeEventListener('visibilitychange',suspend);box.remove();onClose?.()}
+ box.onclose=()=>{disposed=true;if(portrait)cancelAnimationFrame(portrait);clearInterval(tick);document.removeEventListener('visibilitychange',suspend);box.remove();onClose?.(...destination)}
  function specimenHTML(id){
    const a=plants[id]
    if(typeof specimen!=='function')return ''
@@ -181,6 +198,7 @@ window.openGardenStation=function(requested,onClose){
  }
  function render(){
    if(disposed)return
+   expanded=false
    for(const k in api)delete api[k]
    const p=plot(),s=p.stage,a=plants[which],id=a.id
    const [,title,pot,water,light,start,grow,part,sign,good,bad,prep]=lessons[which]
@@ -207,12 +225,70 @@ window.openGardenStation=function(requested,onClose){
    function condition(options,goal,done,error){
      return options.map((v,k)=>button(v,()=>v===goal?done(k):feedback(error))).join('')
    }
+   const coach=[
+     'Поклади одну насінину в лоток. Обери її пальцем і торкнися лотка.',
+     pot+' горщик дасть корінню місце для росту.',
+     'Насип трохи землі. Залиш біля краю місце для поливу.',
+     'Зроби ямку по центру, щоб корінці мали простір.',
+     'Поклади в заглиблення одну насінину.',
+     'Ледь прикрий її землею, не притискай.',
+     'Підпиши горщик, поки немає листочків.',
+     'Мета — '+water+' %. '+(p.moisture>water?'Відкрий дренаж.':p.moisture<water?'Додавай воду потроху.':'Усе правильно. Починай пророщування.'),
+     'Насінина вбирає воду. Не чіпай її, поки не проклюнеться.',
+     'Обери світло за карткою рослини. Підказка — '+light.toLowerCase()+'.',
+     'Перенось разом із грудкою землі, щоб не зачепити корінці.',
+     'Зачекай, поки зміцніє стебло. Можна попрацювати з іншою рослиною.',
+     'Ознака зрілості — '+sign+'. Звір обидва пагони.',
+     'Залиш вузол цілим, зроби зріз трохи вище.',
+     'Поклади зразок у кошик окремо від землі.',
+     'Шукай зразок «'+good+'». '+prep,prep,
+     'Перенеси підготовлений зразок у сумку.',
+     garden.notes?.[id]?'Зразок уже впізнаєш. Спробуй наступну рослину.':'Останній крок — звір ознаку «'+sign+'» й доповни гербарій.'
+   ][s]
    const study=()=>{pinned=!pinned;render()}
-   if(tab==='seed'){
+   if(tab==='teacher'){
+     const [story,question,right,other,why,success]=fieldwork[which]
+     const completed=Boolean(garden.notes?.[id]&&garden.taught?.[id])
+     const practice=()=>{
+       const dest=station(plot().stage)
+       if(typeof pose!=='function'||typeof onClose!=='function')return go(dest)
+       destination=['table'+desks[dest],dest]
+       close()
+     }
+     stage=typeof pose==='function'?'<canvas class="gs-tutor" width="240" height="360" aria-label="Професорка травознавства"></canvas>':tableImage('teacher')
+     if(scene==='intro'){
+       heading=title
+       text=story
+       acts=primary('Запитання професорки',()=>talk('ask'))
+     }else if(scene==='ask'){
+       heading='Твій хід'
+       text=question
+       acts=condition(which%2?[right,other]:[other,right],right,()=>{
+          if(mutate((d,g)=>{g.taught??={};g.taught[id]=true}))talk('explain')
+       },why)
+       acts+=button('Повторити пояснення',()=>talk('intro'))
+     }else if(scene==='explain'){
+       heading='Спробуємо разом'
+       text=success+' Наступний крок — '+stages[s].toLowerCase()+'.'
+       acts=primary(s===18?'До гербарію':'Веди мене до столу',practice)
+     }else if(scene==='help'){
+       heading=stages[s]
+       text=coach
+       acts=primary('Повернутися до роботи',()=>go(step))
+     }else{
+       heading=completed?'Урок завершено':garden.taught?.[id]?'Продовжимо заняття':'Знайомство з рослиною'
+       text=completed?'Ти впоралася з усім шляхом від насінини до гербарію. Тепер для «'+recipes[0].name+'» маємо власний зразок.':garden.taught?.[id]?coach:'Вітаю в оранжереї! Обери одну з п’яти рослин унизу. Я покажу, як її виростити й підготувати для зілля «'+recipes[0].name+'».'
+       if(completed)acts=primary('Наступне заняття',()=>{select((which+1)%plants.length);talk('intro')})
+       else if(garden.taught?.[id])acts=primary('Продовжити практику',practice)
+       acts+=button(garden.taught?.[id]?'Повторити урок':'Почати урок',()=>talk('intro'),garden.taught?.[id]?'':'primary')
+       acts+=button('Усний залік',()=>go('quiz'))+button('Доручення',()=>go('order'))
+     }
+     if(scene!=='welcome')acts+=button('До розмови',()=>talk('welcome'))
+   }else if(tab==='seed'){
      heading='Зразок для посіву'
      const toggle=()=>{magnify=!magnify;render()}
      stage=button(bigPic+'<span>'+(magnify?'Зменшити':'Розглянути в лупу')+'</span>',toggle,'gs-macro'+(magnify?' zoom':''))
-     text='Ознака зрілості — '+sign+'. '+pot+' горщик. Полив '+water+'% ± 5. Світло — '+light.toLowerCase()+'.'
+     text='Ознака зрілості — '+sign+'. '+pot+' горщик. Полив '+water+'%. Світло — '+light.toLowerCase()+'.'
      if(magnify)text+=' '+a.property+'. Рецепт «'+recipes[0].name+'».'
      if(s===0){
        const take=()=>next(1)
@@ -252,7 +328,7 @@ window.openGardenStation=function(requested,onClose){
        acts=condition(q%2?[correct,other]:[other,correct],correct,()=>{
           if(mutate((d,g)=>{g.knowledge=q+1}))go('quiz')
        },wrong)
-     }else {text='Залік складено. Професор чекає на місячну квітку.';acts=primary('Відкрити доручення',()=>go('order'))}
+     }else {text='Залік складено! Тепер виростимо місячну квітку для професора.';acts=primary('Відкрити доручення',()=>go('order'))}
      acts+=button('Гербарій',()=>go('book'))
    }else if(tab==='order'){
       heading='Замовлення для «Ліхтарика феї»';stage=tableImage(tab==='quiz'?'teacher':'table7')
@@ -343,10 +419,34 @@ window.openGardenStation=function(requested,onClose){
          acts=primary('Покласти в сумку · 1',()=>next(18,{}, {id,claimId:p.batch}));break
      }
    }
+   const talking=tab==='teacher'||tab==='quiz'
+   const guided=!!garden.taught?.[id]
+   if(tab==='quiz')acts+=button('До уроків',()=>talk('welcome'))
+   if(!talking&&tab!=='order'){
+     if(guided&&s===18&&garden.notes?.[id])acts+=button('Показати роботу професорці',()=>talk('welcome'))
+     else acts+=button('Підказка професорки',()=>talk('help'))
+     stage+=button('На весь екран',()=>{expanded=!expanded;const frame=$('.gs-frame');frame.classList.toggle('gs-focus',expanded);$('.gs-expand').textContent=expanded?'До завдання':'На весь екран'},'gs-expand')
+   }
    const chip=(x,i)=>button('<span>'+x.name+'</span>'+(garden.notes?.[x.id]?' ✓':''),()=>select(i),i===which?'chosen':'')
-   box.innerHTML='<div class="gs-frame"><header><span>Травологія</span><nav>'+Object.entries(tabs).map(([k,t])=>button(t,()=>go(k),k===tab?'chosen':'')).join('')+'</nav>'+button('×',close,'gs-close','aria-label="Закрити стіл"')+'</header>'+
-     '<div class="gs-mid"><div class="gs-board">'+stage+'</div><div class="gs-panel">'+lesson+'<h2>'+a.name+'</h2><h3>'+heading+'</h3><p>'+text+'</p><div class="gs-note" role="status">'+message+'</div><div class="gs-acts">'+acts+'</div></div></div>'+
+   box.innerHTML='<div class="gs-frame'+(talking?' gs-talk':'')+(guided?' gs-guided':'')+(tab==='seed'?' gs-seed':'')+'"><header>'+button('Уроки',()=>talk('welcome'),'gs-mentor')+'<nav>'+Object.entries(tabs).map(([k,t])=>button(t,()=>go(k),k===tab?'chosen':'')).join('')+'</nav>'+button('×',close,'gs-close','aria-label="Закрити стіл"')+'</header>'+
+     '<div class="gs-mid"><div class="gs-board">'+stage+'</div><div class="gs-panel">'+(talking?'<div class="gs-kicker">Професорка травознавства · '+(which+1)+' / 5</div>':lesson)+'<h2>'+a.name+'</h2><h3>'+heading+'</h3><p>'+text+'</p><div class="gs-note" role="status">'+message+'</div><div class="gs-acts">'+acts+'</div></div></div>'+
      '<footer>'+plants.map(chip).join('')+'</footer></div>'
+   if(portrait){cancelAnimationFrame(portrait);portrait=0}
+   const face=$('.gs-tutor')
+   if(face&&typeof pose==='function'){
+     const ctx=face.getContext('2d')
+     mood=scene==='explain'?'praise':scene==='ask'?'think':scene==='welcome'?'hello':'teach'
+     let last=-100
+     const draw=t=>{
+       if(disposed||!face.isConnected)return
+       portrait=requestAnimationFrame(draw)
+       if(document.hidden||t-last<65)return
+       last=t
+       const frame=pose(mood,t/1000)
+       ctx.clearRect(0,0,240,360);ctx.drawImage(frame,0,0,240,360)
+     }
+     portrait=requestAnimationFrame(draw)
+   }
    for(const el of box.querySelectorAll('.gs-specimen')){
      const x=plants[+el.dataset.spec]
      el.append(specimen({...x,methods:['whole']}))

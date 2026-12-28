@@ -55,7 +55,13 @@ function mountLivePotions(content,choosePotion=false){
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
  let disposed=false;
- function dispose(){if(disposed)return;disposed=true;window.removeEventListener('ignarion-potion-result',receiveResult);professor?.dispose();if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ function dispose(){if(disposed)return;disposed=true;window.removeEventListener('ignarion-potion-result',receiveResult);professor?.dispose();if(closeArtBook)closeArtBook();if(modal){if(modal.cleanup)modal.cleanup();else modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();
+ drawWalk.dispose?.();
+ for(const img of [bg,liveIdle,overlay,tables,encyclopedia,bronze,copper,...Object.values(deskSprites).map(s=>s.img)]){
+   const layer=potionColorCache.get(img);
+   if(layer&&layer!==img)layer.width=layer.height=0;
+   potionColorCache.delete(img);
+   img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;releaseSteam();}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./hero-idle-v0923.png'],[overlay,'меблі кабінету','./potions-furniture.png']];
  const roomFailures=new Set();
@@ -115,7 +121,7 @@ function mountLivePotions(content,choosePotion=false){
  if(!moving&&manual&&walkHold>0)moving=true;
  if(!moving){turnTime=0;turnCandidate=-1;}
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if((follow||professor?.conversing)&&!pinch){const talking=professor?.conversing,near=talking&&Math.hypot((professor.pos.x-x)*bw,(professor.pos.y-y)*bh)<W*.75,fx=near?(x+professor.pos.x)/2:x,fy=near?(y+professor.pos.y)/2:y;const ease=1-Math.exp(-dt/(talking ? .19 : .065));ox+=(W*.5-fx*bw-ox)*ease;oy+=(H*(talking ? .38 : .56)-fy*bh-oy)*ease;dirty=true}limit(bw,bh);if(professor?.conversing)professor.positionPanel((oy+y*bh)/H);
- if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
+ if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);const drawHero=()=>{let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
    drawWalk(ctx,dir,walk,px,py,h/304);
@@ -134,16 +140,22 @@ function mountLivePotions(content,choosePotion=false){
  // Animate only the existing translucent steam pixels, not the furniture.
  const steamRegions=[[392,338,62,69,0],[420,500,104,135,1.7],[1170,535,92,98,3.2],[790,150,145,176,4.6]];
  let steamBase=null,steamFrame=null,steamCtx=null,steamPatches=[],steamLast=-1,steamFailed=false;
+ function releaseSteam(){
+   for(const a of [steamBase,steamFrame])if(a)a.width=a.height=0;
+   steamBase=steamFrame=steamCtx=null;steamPatches=[];
+ }
  function animatedFurniture(t){
    if(steamFailed)return potionColor(overlay);
    if(steamFrame&&t-steamLast<1/30)return steamFrame;
    try{
-     if(!steamBase){
+     if(!steamFrame){
        steamBase=document.createElement('canvas');steamBase.width=1672;steamBase.height=941;
        const base=steamBase.getContext('2d',{willReadFrequently:true});base.drawImage(potionColor(overlay),0,0,1672,941);
        steamFrame=document.createElement('canvas');steamFrame.width=1672;steamFrame.height=941;steamCtx=steamFrame.getContext('2d');
        steamCtx.drawImage(steamBase,0,0);
        steamPatches=steamRegions.map(([x,y,w,h,phase])=>({x,y,w,h,phase,src:base.getImageData(x,y,w,h),dst:steamCtx.createImageData(w,h),sampleA:new Float32Array(4),sampleB:new Float32Array(4)}));
+       // Source rows have been copied to ImageData. Discard the scratch canvas now.
+       steamBase.width=steamBase.height=0;steamBase=null;
      }
      steamLast=t;
      const smooth=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q);};
@@ -179,7 +191,7 @@ function mountLivePotions(content,choosePotion=false){
        steamCtx.putImageData(dst,x,y);
      }
      return steamFrame;
-   }catch(e){steamFailed=true;steamFrame=null;console.warn('Steam fallback',e);return potionColor(overlay);}
+   }catch(e){steamFailed=true;releaseSteam();console.warn('Steam fallback',e);return potionColor(overlay);}
  }
 
  // Table sprites use the same floor coordinates and depth ordering as the desks.

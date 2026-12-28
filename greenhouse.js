@@ -524,11 +524,11 @@ const seats=[
   ]
  }
 ];
-const STATIONS={table1:'plant',table2:'soil',table3:'care',table4:'harvest',table5:'book',table6:'grow',table7:'order',teacher:'quiz',leftSheet:'seed',rareSheet:'seed',sink1:'care',sink2:'prep',case:'grow',tools:'soil',plants1:'book',plants2:'book'};
+const STATIONS={table1:'plant',table2:'soil',table3:'care',table4:'harvest',table5:'book',table6:'grow',table7:'order',teacher:'teacher',leftSheet:'seed',rareSheet:'seed',sink1:'care',sink2:'prep',case:'grow',tools:'soil',plants1:'book',plants2:'book'};
 const names=['Посів насіння','Ґрунти та пересаджування','Догляд за рослинами','Збирання врожаю','Ботанічне дослідження','Магічне вирощування','Стіл професорки · доручення'];
 const approaches=[[548,977],[897,983],[579,748],[864,737],[617,532],[844,505],[716,477]];
 const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
-const tutor={key:'teacher',x:769,y:449,w:90,h:135,depth:581,poly:rect(799,566,30,17)};
+
 const FLOOR=[[298,425],[485,418],[505,441],[607,456],[843,456],[946,443],[959,415],[1090,423],[1120,467],[1154,469],[1250,599],[1255,636],[1405,815],[1441,838],[1441,1081],[7,1081],[7,837],[43,806],[196,627],[199,586],[295,490]];
 const cabinets=[
 ['leftSheet','Звичайне насіння',[316,465],rect(247,226,98,185)],
@@ -540,8 +540,8 @@ const cabinets=[
 ['plants1','Лікарські рослини',[193,700],[[0,598],[130,513],[189,555],[182,620],[32,800],[0,800]]],
 ['plants2','Магічні рослини',[1269,711],[[1258,537],[1321,514],[1448,628],[1448,807],[1412,801],[1261,633]]]
 ].map(([detail,name,approach,poly])=>({detail,name,approach,poly}));
-const obstacles=[...T,...seats,tutor];
-let returnView=null;
+const obstacles=[...T,...seats];
+let roomGrid,returnView=null;
 function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Не вдалося завантажити '+url));i.src=url})}
 function section(c){const h=document.createElement("section");c.append(h);return h;}
 function el(p,tag,style){const e=document.createElement(tag);if(style)e.style.cssText=style;p.append(e);return e;}
@@ -549,13 +549,67 @@ function button(p,name,fn){const b=addButton(p,name,fn);b.style.cssText="margin:
 function toolbar(h){return el(h,"div","position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);display:flex;flex-wrap:wrap;gap:5px;z-index:5;pointer-events:none");}
 function panel(h){const p=el(h,"div","position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);max-width:calc(100% - 143px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));background:#21392fef;border:1px solid #c7a76c;border-radius:10px;padding:8px;color:#f5e5c4;text-align:center;z-index:5");p.hidden=true;return p;}
 function inside(x,y,p){let v=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
-function valid(x,y){return [[0,0],[-16,0],[16,0],[0,-10],[0,10],[-12,-7],[12,-7],[-12,7],[12,7]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!obstacles.some(t=>inside(x+dx,y+dy,t.poly)));}
+// Static broad phase, retaining the exact polygon test on every candidate.
+const bounds=obstacles.map(({poly})=>{
+ const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
+ return {poly,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+});
+const footprint=[[0,0],[-16,0],[16,0],[0,-10],[0,10],[-12,-7],[12,-7],[-12,7],[12,7]];
+function valid(x,y){
+ for(const [dx,dy] of footprint){
+  const u=x+dx,v=y+dy;
+  if(!inside(u,v,FLOOR))return false;
+  for(const b of bounds)if(u>=b.left&&u<=b.right&&v>=b.top&&v<=b.bottom&&inside(u,v,b.poly))return false;
+ }
+ return true;
+}
 function approachPoints(poly){
  const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length,cy=poly.reduce((s,p)=>s+p[1],0)/poly.length,out=[];
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];for(const u of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,dx=x-cx,dy=y-cy,n=Math.hypot(dx,dy)||1;for(const d of [22,30,40]){const px=x+dx/n*d,py=y+dy/n*d;if(valid(px,py))out.push([px,py]);}}}
  return out;
 }
 function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
+// Fixed pivots on the approved 240 × 360 sprite. Art is never resampled on disk.
+function herbalRig(image){
+ const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
+ const g=canvas.getContext('2d',{willReadFrequently:true});
+ const head=[[60,0],[159,0],[154,44],[124,41],[121,48],[106,47],[96,50],[63,47]];
+ const arm=[[62,48],[88,48],[97,62],[101,92],[99,107],[104,119],[96,143],[95,158],[99,178],[95,184],[83,184],[80,166],[81,148],[60,143]];
+ const feet=[[[90,249],[115,249],[109,289],[106,321],[110,360],[72,360],[88,308]],[[116,249],[140,249],[129,297],[129,319],[150,340],[148,355],[110,353],[108,322],[108,296]]];
+ function path(p){g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath()}
+ function cut(p){g.beginPath();path(p);g.clip()}
+ function joint(x,y,a){g.translate(x,y);g.rotate(a);g.translate(-x,-y)}
+ function art(){g.drawImage(image,0,0)}
+ let last='';
+ function pose(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0){
+   const key=[action,t,phase,side,pace].join(',');
+   if(last===key)return canvas;last=key;
+   const beat=Math.sin(t*2.7),swing=Math.sin(phase)*pace,rise=-Math.abs(swing)*3;
+   const wave=.5-.5*Math.cos(t*4);
+   const greeting=['wave','hello','invite'].includes(action);
+   const lifting=greeting ? .3+.12*wave:action==='teach'?.24+.13*wave:action==='praise'?.26:action==='warn'?.13:0;
+   const nod=['nod','praise'].includes(action)?Math.sin(t*5)*.084:action==='warn'?-.058:action==='think'?.086:beat*.014;
+   g.clearRect(0,0,240,360);g.save();
+   if(side<0){g.translate(240,0);g.scale(-1,1)}
+   // The boots rotate about the knees, with a second hinge at the ankles.
+   for(const i of [1,0]){
+     const sign=i?-1:1,leg=sign*swing,up=Math.max(0,Math.cos(phase)*sign)*pace;
+     g.save();g.translate(0,-up*6);joint(i?127:102,249,-leg*.112);joint(i?118:97,317,up*.1);
+     cut(feet[i]);art();g.restore();
+   }
+   g.translate(0,rise);
+   g.save();g.beginPath();g.rect(0,0,240,360);for(const p of [head,arm,...feet])path(p);
+   g.clip('evenodd');art();g.restore();
+   g.save();joint(112,46,nod);cut(head);art();g.restore();
+   g.save();g.beginPath();g.rect(88,51,13,28);g.clip();art();g.restore();
+   g.save();joint(88,62,lifting+.12*swing+beat*.014);
+   joint(90,113,greeting ? .35+.25*wave:action==='teach'?.31*wave:.05*swing);
+   joint(88,151,greeting?.22*Math.sin(8*t):0);
+   cut(arm);art();g.restore();g.restore();
+   return canvas;
+ }
+ return pose;
+}
 function mountLiveGreenhouse(c){
  const h=section(c);addText(h,"Завантаження оранжереї…");
  (async()=>{try{
@@ -569,17 +623,98 @@ function mountLiveGreenhouse(c){
  mask.width=w;mask.height=ht;
  const g=mask.getContext('2d',{willReadFrequently:true});
  if(o.u!=null)g.drawImage(im,o.u,o.v,100,124,0,0,w,ht);else g.drawImage(im,0,0,w,ht);
- return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha:g.getImageData(0,0,w,ht).data};
+ const rgba=g.getImageData(0,0,w,ht).data,alpha=new Uint8Array(w*ht);
+ for(let i=0;i<alpha.length;i++)alpha[i]=rgba[4*i+3];
+ if(o.u==null)mask.width=mask.height=0;
+ return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
- const teacher={...sprite(tutor,ims.teacher),name:'Професорка · перевірка знань',approach:[760,582]};
- tables.push(teacher);
+ const pose=herbalRig(ims.teacher);
+ const teacher={name:'Професорка травознавства',detail:'teacher',x:814,y:580,side:-1,
+   path:[],step:0,pace:0,mode:'welcome',wait:.65,stop:0,gesture:'idle'};
+ const patrol=[[716,494],[617,532],[602,735],[633,921],[838,894],[852,728],[831,535]];
+ function beside(x,y,sx,sy,r=106){
+   const options=[];
+   for(const radius of [r,r*.75])for(const a of [0,Math.PI,-.42,Math.PI+.42,.42,Math.PI-.42,-.9,Math.PI+.9,.9,Math.PI-.9]){
+     const u=x+Math.cos(a)*radius,v=y+Math.sin(a)*radius;
+     if(valid(u,v)&&segment(x,y,u,v))options.push([u,v,Math.abs(y-v)*2+Math.hypot(u-sx,v-sy)+r-radius]);
+   }
+   return options.sort((a,b)=>a[2]-b[2])[0]?.slice(0,2)||[x,y];
+ }
+ function sendTutor(point,mode){
+   const a=teacher;
+   a.path=findRoute(a.x,a.y,...point);a.mode=mode;a.wait=0;
+ }
+ function summon(){
+   compact(false);clear();recenter(false);panelFor(teacher);
+   button(pnl,'Скасувати',clear);
+   sendTutor(beside(X,Y,teacher.x,teacher.y),'called');
+ }
+ function tutorTick(dt,moving){
+   const a=teacher;
+   const distance=()=>Math.hypot(a.x-X,a.y-Y);
+   a.wait-=dt;
+   if(a.mode==='welcome'&&a.wait<=0&&!moving&&!pending&&!selected){
+     sendTutor(beside(X,Y,a.x,a.y),'welcomeWalk');
+   }
+   if(a.mode==='patrol'&&!a.path.length&&a.wait<=0){
+     a.stop=(a.stop+1)%patrol.length;sendTutor(patrol[a.stop],'roam');
+   }
+   if(a.path.length){
+     const [u,v]=a.path[0],dx=u-a.x,dy=v-a.y,n=Math.hypot(dx,dy);
+     const d=Math.min(n,dt*(a.mode==='guide'?212:a.mode==='roam'?100:155));
+     const x=a.x+dx*d/(n||1),y=a.y+dy*d/(n||1);
+     if((Math.hypot(x-X,y-Y)<48&&distance()>Math.hypot(x-X,y-Y))||!valid(x,y))a.path=[];
+     else{
+       a.x=x;a.y=y;a.step+=d*.078;if(Math.abs(dx)>1)a.side=Math.sign(dx);
+       if(n<=d+.001)a.path.shift();
+     }
+   }
+   a.pace+=(Number(a.path.length>0)-a.pace)*Math.min(1,dt*14);
+   a.gesture='idle';
+   if(a.path.length)return;
+   if(Math.abs(X-a.x)>3)a.side=Math.sign(X-a.x);
+   if(a.mode==='called'){
+     a.mode='talk';a.gesture='hello';
+     dir=(Math.round(Math.atan2(a.x-X,a.y-Y)*4/Math.PI)+8)%8;
+     launch(a);return;
+   }
+   if(a.mode==='welcomeWalk'&&distance()<160&&!moving&&!selected&&!pending){
+     a.mode='greet';a.wait=4;
+     panelFor(a);button(pnl,'Почати урок',()=>launch(a));button(pnl,'Пізніше',clear);
+   }
+   if(a.mode==='greet'&&a.wait>0){a.gesture='hello';return}
+   if(a.mode==='guide'&&pending){a.gesture='teach';return}
+   if(a.mode!=='patrol'&&a.mode!=='welcome'){
+     if(selected===a)clear();
+     a.mode='patrol';a.wait=3;
+   }
+ }
+ function updateTutor(t){
+   const a=teacher;
+   // Same depth curve as the heroine, measured between crown and feet.
+   a.h=.97*(166+112*Math.max(0,Math.min(1,(a.y-490)/555)));a.w=a.h*2/3;
+   a.left=a.x-a.w*(a.side<0?.53:.47);a.top=a.y-a.h*354/360;
+   a.im=pose(a.gesture,t/1000,a.step,a.side,a.pace);
+ }
+ function drawTutor(){
+   const a=teacher;
+   ctx.save();ctx.fillStyle="#341c0d61";ctx.beginPath();ctx.ellipse(a.x,a.y,a.h*.116,a.h*.029,0,0,Math.PI*2);ctx.fill();
+   if(selected===a){ctx.shadowColor='#ffe7a0';ctx.shadowBlur=14}
+   ctx.drawImage(a.im,a.left,a.top,a.w,a.h);ctx.restore();
+ }
+ function tutorHit(x,y){
+   const a=teacher;if(!a.im)return false;
+   const u=Math.floor((x-a.left)*240/a.w),v=Math.floor((y-a.top)*360/a.h);
+   return u>=0&&u<240&&v>=0&&v<360&&a.im.getContext('2d').getImageData(u,v,1,1).data[3]>45;
+ }
+
  const stools=seats.map(o=>({...sprite(o,ims.seats),owner:tables[Number(o.id.slice(4,6))-1]}));
  const drawWalk=createAcademyWalk(idle);
  const owner=typeof player==="undefined"?null:player;
  const restore=returnView?.owner===owner?returnView:null;
  returnView=null;
- const objects=[...tables,...cabinets];
+ const objects=[...tables,...cabinets,teacher];
  const art=Object.freeze({...ims});
  window.gardenArt=art;
  let pending=null,inStation=false,held=false;
@@ -609,6 +744,7 @@ function mountLiveGreenhouse(c){
  });
  button(tools,"Героїня",()=>{remember();renderProfile(()=>renderLocation("greenhouse"));});
  button(tools,"Сумка",()=>{remember();renderInventory();});
+ const tutorButton=button(tools,"Професорка",summon);
  const stations=button(tools,"Станції",()=>showMap());
  const more=button(tools,"Меню",()=>compact(!expanded));
  let expanded=false;
@@ -620,7 +756,7 @@ function mountLiveGreenhouse(c){
    more.setAttribute("aria-expanded",String(expanded));
    for(const b of tools.children){
      if(b===more)continue;
-     const always=b===home||b===stations;
+     const always=b===tutorButton||b===stations||(b===home&&tools.clientWidth>=410);
      b.hidden=tight&&!always&&!expanded;
      b.style.order=tight&&!always?"1":"0";
    }
@@ -643,7 +779,7 @@ function mountLiveGreenhouse(c){
  function showMap(){
    compact(false);const {body}=overlay("Робочі місця");
    body.style.cssText+=";display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px";
-   for(const o of [...cabinets,...tables]){
+   for(const o of [teacher,...cabinets,...tables]){
      const b=button(body,o.name,()=>{closeDetail();select(o);});
      b.style.cssText+=";display:flex;align-items:center;gap:12px;text-align:left";
      const im=el(b,"canvas","position:static;width:70px;height:78px;background:transparent;flex:none;min-height:0");
@@ -676,11 +812,19 @@ function mountLiveGreenhouse(c){
    if(typeof window.openGardenStation!=="function"){showDetail(o);return;}
    inStation=true;held=true;route=[];pending=null;dragPoint=null;joy=[0,0];
    h.inert=true;
-   const closed=()=>{
+   const closed=(tableKey,station)=>{
      if(!inStation)return;inStation=false;h.inert=false;
-     if(h.isConnected){offer(o);cv.focus({preventScroll:true});}
+     if(h.isConnected){
+       cv.focus({preventScroll:true});rendered='';
+       const target=tables.find(t=>t.key===tableKey);
+       if(target){
+         select(target,station);
+         if(pending)sendTutor(beside(...target.approach,teacher.x,teacher.y),'guide');
+       }else if(o===teacher){clear();teacher.mode='patrol';teacher.wait=5;}
+       else offer(o);
+     }
    };
-   try{window.openGardenStation(action,closed);}
+   try{window.openGardenStation(action,closed,pose);}
    catch(error){closed();addText(pnl,"Не вдалося відкрити станцію. Повтори спробу.");console.error(error);}
  }
  const pad=el(h,"div","position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
@@ -712,7 +856,11 @@ function mountLiveGreenhouse(c){
    if(follow){held=false;keepInFrame();}
    limit();
  }
- function clear(){pending=null;route=[];selected=null;pnl.hidden=true;pnl.replaceChildren();}
+ function clear(){
+ if(['called','greet','guide','welcomeWalk','talk'].includes(teacher.mode)){
+   teacher.mode='patrol';teacher.path=[];teacher.wait=3;
+ }
+ pending=null;route=[];selected=null;pnl.hidden=true;pnl.replaceChildren();}
  function panelFor(o){
    selected=o;pnl.replaceChildren();pnl.hidden=false;
    const title=addText(pnl,o.name,"strong");
@@ -727,19 +875,20 @@ function mountLiveGreenhouse(c){
    }
    button(pnl,"✕",clear).ariaLabel="Скасувати";
  }
- function select(o){
+ function select(o,station){
+   if(o===teacher){summon();return;}
    clear();held=false;
    
    const point=o.approach||approachPoints(o.poly)
      .sort((a,b)=>Math.hypot(a[0]-X,a[1]-Y)-Math.hypot(b[0]-X,b[1]-Y))[0];
    if(!point||!valid(...point))return;
-   pending={o,point};panelFor(o);
+   pending={o,point,station};panelFor(o);
    if(Math.hypot(X-point[0],Y-point[1])<42){arrive();return;}
    button(pnl,"Скасувати підхід",clear);
    navigate(...point);
  }
  function arrive(){
-   const {o,point}=pending;pending=null;route=[];
+   const {o,point,station}=pending;pending=null;route=[];
    if(Math.hypot(X-point[0],Y-point[1])>42){clear();return;}
    const [cx,cy]=o.im?[o.x+o.w/2,o.y+o.h/2]:[o.poly[0][0],o.poly[0][1]];
    dir=(Math.round(Math.atan2(cx-X,cy-Y)*4/Math.PI)+8)%8;
@@ -748,14 +897,31 @@ function mountLiveGreenhouse(c){
    if(ax<36||ax>W-36||ay<75||ay>H-25){ox=W/2-X*scale();oy=H*.57-Y*scale();limit();}
    held=true;
    if(cabinets.includes(o)){offer(o);showDetail(o);}
-   else launch(o);
+   else launch(o,station);
  }
- const NX=80,NY=60,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
- function navigate(x,y){route=[];if(valid(x,y)&&segment(X,Y,x,y)){route=[[x,y]];return;}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return;const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
+ const NX=80,NY=60,grid=roomGrid??=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
+ function navigate(x,y){route=findRoute(X,Y,x,y);}
+ function findRoute(X,Y,x,y){let route=[];if(valid(x,y)&&segment(X,Y,x,y)){return [[x,y]];}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return [];const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
  for(let k=0;k<q.length;k++){const i=q[k],a=grid[i],d=Math.hypot(a.x-x,a.y-y);if(d<dist){dist=d;goal=i;}const col=i%NX,row=Math.floor(i/NX);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||u>=NX||v<0||v>=NY)continue;const j=v*NX+u,b=grid[j];if(prior[j]>=0||!b.ok||!segment(a.x,a.y,b.x,b.y))continue;prior[j]=i;q.push(j);}}
- const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);}
- function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
- function pick(x,y){for(const o of [...sorted].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o.owner||o;}return null;}
+ const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);return route;}
+ // Yield along the nearest free tangent, without blocking a guided route.
+ function yieldSpace(x,y){
+   const a=teacher,dx=a.x-x,dy=a.y-y,r=Math.hypot(dx,dy);
+   if(r>=42||r>=Math.hypot(a.x-X,a.y-Y))return true;
+   const shift=42-r;
+   for(const angle of [0,.8,-.8,1.3,-1.3]){
+     const dir=Math.atan2(dy,dx)+angle,d=Math.min(8,shift/Math.cos(angle)+.1);
+     const u=a.x+d*Math.cos(dir),v=a.y+d*Math.sin(dir);
+     if(valid(u,v)&&Math.hypot(u-x,v-y)>r){
+       a.x=u;a.y=v;a.step+=d*.078;a.pace=.6;
+       if(a.mode==='roam')a.path=[];
+       return true;
+     }
+   }
+   return false;
+ }
+ function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)&&yieldSpace(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y)&&yieldSpace(X+a,Y))X+=a;else if(valid(X,Y+b)&&yieldSpace(X,Y+b))Y+=b;else break;}}
+ function pick(x,y){for(const o of [...paintOrder].reverse()){if(o===teacher){if(tutorHit(x,y))return o;continue;}const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[v*o.w+u]>80)return o.owner||o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
  // Use the nearest visible foot of each table/stool at the hero’s horizontal position.
  function inFrontOf(o,x,y){
@@ -769,7 +935,7 @@ function mountLiveGreenhouse(c){
    }
    return near===-Infinity ? y>o.y+o.h*.63 : y>=near;
  }
- const sorted=[...tables,...stools].sort((a,b)=>a.depth-b.depth);
+ const sorted=[...tables,...stools].sort((a,b)=>a.depth-b.depth),paintOrder=[];
  let rendered="";
  const toQuarter=x=>Math.round(x*4);
  function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden||detailView||inStation)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;
@@ -792,7 +958,8 @@ function mountLiveGreenhouse(c){
  if(follow&&!pinching&&!held){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
  if(follow)keepInFrame();
  limit();
- const frame=[toQuarter(ox),toQuarter(oy),z,W,H,dpr,X,Y,dir,Math.floor(rest)%12,selected?.detail].join(",");
+ tutorTick(dt,moving);if(inStation)return;
+ const frame=[teacher.x,teacher.y,Math.floor(t/50),toQuarter(ox),toQuarter(oy),z,W,H,dpr,X,Y,dir,Math.floor(rest)%12,selected?.detail].join(",");
  if(!moving&&!pending&&frame===rendered)return;
  rendered=moving?"":frame;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);
@@ -800,9 +967,20 @@ function mountLiveGreenhouse(c){
   ctx.save();ctx.beginPath();selected.poly.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();
   ctx.fillStyle="rgba(255,215,120,.12)";ctx.shadowColor="#ffe99d";ctx.shadowBlur=10;ctx.fill();ctx.restore();
  }
- ctx.fillStyle="#341c0d61";ctx.beginPath();ctx.ellipse(814,580,22,5,0,0,Math.PI*2);ctx.fill();
- for(const o of sorted)if(inFrontOf(o,X,Y))drawTable(o);
- const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(!inFrontOf(o,X,Y))drawTable(o);ctx.restore();if(pending&&!route.length&&!pinching&&!manual&&!pointers.size)arrive();}
+ updateTutor(t);paintOrder.length=0;
+ const first=teacher.y<=Y?teacher:{x:X,y:Y},second=first===teacher?{x:X,y:Y}:teacher;
+ function layer(o){paintOrder.push(o);if(o===teacher)drawTutor();else drawTable(o)}
+ function drawCharacter(actor){
+ if(actor===teacher){layer(actor);return;}
+ 
+ const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);
+ }
+ for(const o of sorted)if(inFrontOf(o,first.x,first.y))layer(o);
+ drawCharacter(first);
+ for(const o of sorted)if(!inFrontOf(o,first.x,first.y)&&inFrontOf(o,second.x,second.y))layer(o);
+ drawCharacter(second);
+ for(const o of sorted)if(!inFrontOf(o,first.x,first.y)&&!inFrontOf(o,second.x,second.y))layer(o);
+ ctx.restore();if(pending&&!route.length&&!pinching&&!manual&&!pointers.size)arrive();}
  const pointers=new Map();let start=null,pinch=null,hadPinch=false;
  const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
  function tap(x,y){
@@ -832,10 +1010,17 @@ function mountLiveGreenhouse(c){
  const ro=new ResizeObserver(resize);ro.observe(h);resize();
  if(restore){
    held=true;
-   const choice=objects.find(o=>o.detail===restore.choice);
+   const choice=objects.find(o=>o!==teacher&&o.detail===restore.choice);
    if(choice&&(choice.approach?[choice.approach]:approachPoints(choice.poly)).some(a=>Math.hypot(X-a[0],Y-a[1])<42))offer(choice);
  }
-const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
+const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();
+ drawWalk.dispose?.();if(teacher.im)teacher.im.width=teacher.im.height=0;cv.width=cv.height=0;
+ for(const o of stools)o.im.width=o.im.height=0;
+ for(const o of sorted)o.alpha=null;
+ for(const img of [idle,...Object.values(ims)]){
+   img.onload=img.onerror=null;img.removeAttribute("src");
+ }
+}raf=requestAnimationFrame(paint);
  }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити оранжерею.");addButton(h,"← Територія",renderCampus);addButton(h,"Спробувати ще",()=>renderLocation("greenhouse"));}
  })();
 }

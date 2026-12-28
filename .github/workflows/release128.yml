@@ -1,0 +1,74 @@
+name: Check and assemble 0.9.128
+on:
+  push:
+    branches: ['release/integrate-09128-8687e5f']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install Pillow==13.0.0 playwright
+          npm install --no-save --ignore-scripts playwright
+          python tools/build.py
+          node tests/cache.cjs --built
+          node tests/course.cjs
+          node tests/harvest.cjs --completed
+          for suite in elemental elemental-effects elemental-game-integration elemental-practice elemental-room veren-state; do node tests/$suite.cjs; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site128
+          path: dist/
+      - run: |
+          python -m playwright install --with-deps chromium webkit
+          npx playwright install chromium webkit
+          python tests/browser.py chromium
+          python tests/browser.py webkit
+          node tests/veren.cjs
+          node tests/elemental-browser.cjs
+  assemble:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site128
+          path: dist
+      - name: Save tested release to a new staging ref only
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,subprocess,shutil
+          paths=set()
+          for f in Path("dist").rglob("*"):
+              if not f.is_file():continue
+              target=f.relative_to("dist")
+              assert not any(x.startswith(".") for x in target.parts)
+              paths.add(str(target))
+              if target.exists() and target.read_bytes()!=f.read_bytes() and target.name!="sw.js":
+                  copy=Path("_originals")/target
+                  copy.parent.mkdir(parents=True,exist_ok=True)
+                  assert not copy.exists()
+                  shutil.copyfile(target,copy)
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(f,target)
+          tracked=set(subprocess.check_output(["git","ls-files","-z"]).decode().split("\0"))-{""}
+          skip=sorted((tracked-paths-{"_config.yml"})|{"tools","tests","_originals",".github","dist","node_modules"})
+          Path("_config.yml").write_text("exclude: "+json.dumps(skip)+"\n")
+          subprocess.run(["git","add","--","_config.yml","_originals",*sorted(paths)],check=True)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Assemble verified game assets for 0.9.128 and exclude development files from Pages"
+          git push origin HEAD:refs/heads/build/verified-09128-8687e5f
