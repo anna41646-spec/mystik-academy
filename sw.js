@@ -2,7 +2,7 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.126-elem.2";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.126-veren.1";
 
 const GAME_FILES = [
   "./elemental-art/book-1.webp", "./elemental-art/book-2.webp", "./elemental-art/book-3.webp",
@@ -64,13 +64,13 @@ const GAME_FILES = [
   "./gh2/tray.webp",
   "./gh2/water.webp",
   "./index.html?v=elem2",
-  "./lab/index.html?v=09126",
+  "./lab/index.html?v=veren1", "./lab/veren.js?v=1", "./lab/veren.css?v=1", "./lab/art/veren.webp",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09126",
   "./lab/workshop.js?v=09126",
   "./lab/materials.js?v=09110",
-  "./lab/hearth.js?v=09126",
-  "./lab/ui.js?v=09126",
+  "./lab/hearth.js?v=veren1",
+  "./lab/ui.js?v=veren1",
   "./lab/style.css?v=09113",
   "./lab/art/base.png",
   "./lab/art/tables.png?v=0993",
@@ -111,7 +111,7 @@ const GAME_FILES = [
   "./lab/art/weight.png",
   "./style.css?v=082",
   "./data.js?v=elem2",
-  "./game.js?v=elem2",
+  "./game.js?v=veren1",
   "./greenhouse.js?v=09126",
   "./main-dining.js?v=09123",
   "./main-dining-art/mainMap-00.bin?v=09118",

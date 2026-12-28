@@ -1,4 +1,5 @@
 // One hearth per visit. All doses commit on impact, not on pointerdown.
+function blendDose(color,tint,final,r){return final?r.color:'#'+[1,3,5].map(i=>Math.round(parseInt(color.slice(i,i+2),16)*.49+parseInt(tint.slice(i,i+2),16)*.51).toString(16).padStart(2,'0')).join('')}
 function hearthSound(){
  let ctx,volume=.42,bus,buffer,fire,boil,muted=false
  try{volume=Number(localStorage.getItem('ignarion.lab.sound')??.42)}catch{}
@@ -64,7 +65,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  '<div id="statusLine"><span id="clock"></span><span id="count"></span><button id="bag">Сумка</button></div><progress id="progress" max="1"></progress></div><dialog></dialog>'
  stage.querySelector('h2').textContent=r.name
  const modal=stage.querySelector('dialog'),slider=stage.querySelector('input'),fx=$('fall').getContext('2d')
- const guided=single||Course.recipes.slice(0,3).some(x=>x.id===r.id)
+ const guided=single||(!run.independent&&Course.recipes.slice(0,3).some(x=>x.id===r.id))
  $('target').parentElement.hidden=!guided
  stage.querySelector('#rail i').hidden=!guided
  const mount=link?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
@@ -77,7 +78,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  function note(str){$('feedback').textContent=str;notice=clock+2.3}
  function fine(k,v,label,actual){
    const expected=k==='temp'?hi:k==='time'?s.duration:k==='order'?part?.name:k==='stir'?s.turns:undefined
-   Academy.penalize(run,k,v,label,expected,actual??(k==='temp'?Math.round(level):k==='time'?m.hold:k==='stir'?Math.round(m.arc/tau*10)/10:undefined));note(label);audio.play(235,.19,.09,.63)}
+   Academy.penalize(run,k,v,label,expected,actual??(k==='temp'?Math.round(level):k==='time'?m.hold:k==='stir'?Math.round(m.arc/tau*10)/10:undefined));note('Альдар · '+label);audio.play(235,.19,.09,.63)}
  function spoil(reason){
    stop();expire(reason)
  }
@@ -182,7 +183,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    }
    part=s.op==='add'?r.parts[s.j]:null
    qty=s.count||1;drops=s.unit==='кр.';spoons=s.unit==='ложки'
-   locked=r.exam&&!run.practice&&r.level>=5
+   locked=!!run.independent||r.exam&&!run.practice&&r.level>=5
    ;[lo,hi]=s.range||[Math.round(level),Math.round(level)]
    if(s.op!=='heat')goal=level=Math.round(level)
    slider.disabled=s.op!=='heat';slider.value=goal
@@ -193,9 +194,19 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    $('steps').max=r.steps.length;$('steps').value=run.index
    $('progress').style.visibility=!guided&&s.op==='heat'&&!s.duration?'hidden':''
    $('target').textContent=(lo===hi?lo:lo+'–'+hi)+' °C'
-   $('task').textContent=locked?'Дій за рецептом іспиту':part?(drops?'Додай '+qty+(qty===5?' крапель · ':' краплі · '):spoons?'Додай '+qty+' ложки · ':'Додай у казан · ')+part.name:guide(r,s)
+   $('task').textContent=locked?'Самостійно · '+Course.tools[s.op]:part?(drops?'Додай '+qty+(qty===5?' крапель · ':' краплі · '):spoons?'Додай '+qty+' ложки · ':'Додай у казан · ')+part.name:guide(r,s)
    $('coach').textContent=drops?'Натискай на грушу піпетки':spoons?'Перенеси ложку до компонента, а тоді над зіллям':part?'Перетягни компонент на поверхню зілля':s.op==='stir'?'Веди ложку плавно · близько 2 с на оберт':'Встанови нагрівання під казаном'
    $('feedback').textContent='';notice=0
+   if(!single){
+     const mentor=$('coach'),hint=Masterclass.coach(run,s,r,guide)
+     if(locked)mentor.textContent=r.exam?'Іспит · без підказок':'Альдар спостерігає · підказка'
+     else mentor.textContent='Альдар · '+mentor.textContent
+     if(!r.exam||run.practice){
+       mentor.setAttribute('role','button');mentor.tabIndex=0
+       mentor.onclick=()=>{mentor.textContent='Альдар · '+hint()}
+       mentor.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mentor.click()}}
+     }
+   }
    rack();paintTool()
    if((part&&m.served>=qty)||(s.op==='stir'&&m.arc>=tau*s.turns-.06))ending=.5
  }
@@ -346,7 +357,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    const lastDose=m.served===qty
    if(lastDose&&!run.spent.includes(part.id))run.spent.push(part.id)
    const final=run.spent.length===r.parts.length
-   color=final?r.color:'#'+[1,3,5].map(i=>Math.round(parseInt(color.slice(i,i+2),16)*.49+parseInt(tint.slice(i,i+2),16)*.51).toString(16).padStart(2,'0')).join('')
+   color=blendDose(color,tint,final,r)
    checkpoint()
    pot.drop(p,{life:light?2350:heavy?520:1100,float:light?52:9,w:light?145:90,angle:.24,size:drops?205:heavy?581:light?307:380,icon:liquid||drops||kind==='powder'?null:img,tint})
    audio.play(drops?540:heavy?104:light?320:207,drops?.12:.21,light?.055:.13)

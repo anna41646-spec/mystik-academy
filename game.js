@@ -699,7 +699,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   }
   const cancel=()=>frame.remove();
   signal?.addEventListener("abort",cancel,{once:true});
-  frame.academy={
+  frame.academy={studentName:hero.name,
     backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,professorAction,
     balance:()=>aurinBalance(),
     stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
@@ -751,7 +751,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09126";
+  frame.src="./lab/index.html?v=veren1";
   document.body.append(frame);
   return frame;
 }
