@@ -33,3 +33,14 @@
 .elem-book-cover img{height:90px;max-width:100%;object-fit:contain}
 @media (max-width:500px){.elem-tools{gap:3px}.elem-tools button{min-height:33px;padding:5px 6px;font-size:11px}.elem-body{font-size:14px}.elem-portrait{height:150px;width:105px}.elem-balance>div{flex-basis:40%}.elem-head h2{max-width:75%}}
 .elem-book-cover img{height:clamp(170px,35vh,250px);max-width:96%;object-fit:contain;filter:drop-shadow(2px 6px 6px #0008)}
+/* Close-up instruments and independent demonstration surfaces. */
+.elem-room .elem-teacher-demo,.elem-room .elem-material-demo,.elem-room .elem-mix-orbit{position:static!important;height:auto!important;min-height:0!important;background:radial-gradient(ellipse at 50% 70%,#3d4d3e,#192b24 65%)!important;border:1px solid #aa925855;border-radius:8px;display:block;touch-action:pan-y!important}
+.elem-room .elem-teacher-demo{width:min(43%,245px)!important;float:left;margin:0 12px 10px 0}
+.elem-room .elem-material-demo{width:min(100%,360px)!important;clear:both;margin:10px auto}
+.elem-room .elem-mix-orbit{width:min(100%,600px)!important;margin:10px auto}
+.elem-station-detail{height:clamp(170px,33vh,260px);width:min(49%,240px);object-fit:contain;float:left;margin:0 12px 12px 0;filter:drop-shadow(0 5px 9px #0006)}
+.elem-mix-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px auto;max-width:600px}
+.elem-mix-picker button{margin:0;border-bottom:3px solid var(--element-color);min-height:44px}
+.elem-mix-picker button[aria-pressed=true]{color:#fff;background:#4f6250;box-shadow:inset 0 0 0 1px var(--element-color)}
+.elem-paper img{height:clamp(150px,34vh,250px)}
+@media(max-width:500px){.elem-mix-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}

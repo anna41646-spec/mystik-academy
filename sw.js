@@ -2,15 +2,19 @@
 "use strict";
 
 const CACHE_PREFIX = "mystic-academy-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.126-elem.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.9.126-elem.2";
 
 const GAME_FILES = [
   "./elemental-art/book-1.webp", "./elemental-art/book-2.webp", "./elemental-art/book-3.webp",
-  "./elemental-classroom.css?v=elem1",
-  "./elemental-lessons.js?v=elem1",
-  "./elemental-store.js?v=elem1",
-  "./elemental-minigames.js?v=elem1",
-  "./elemental-classroom.js?v=elem1",
+  "./elemental-classroom.css?v=elem2",
+  "./elemental-lessons.js?v=elem2",
+  "./elemental-store.js?v=elem2",
+  "./elemental-effects.js?v=elem2",
+  "./elemental-art/professor-gestures.webp", "./elemental-art/professor-walk.webp",
+  "./elemental-art/detail-water.webp", "./elemental-art/detail-fire.webp",
+  "./elemental-art/detail-earth.webp", "./elemental-art/detail-air.webp",
+  "./elemental-minigames.js?v=elem2",
+  "./elemental-classroom.js?v=elem2",
   "./elemental-art/ELEM-A03-approved.png",
   "./elemental-art/masks.json",
   "./elemental-art/professor-eight-directions.png",
@@ -59,7 +63,7 @@ const GAME_FILES = [
   "./gh2/tools.webp",
   "./gh2/tray.webp",
   "./gh2/water.webp",
-  "./index.html?v=elem1",
+  "./index.html?v=elem2",
   "./lab/index.html?v=09126",
   "./lab/course.js?v=0993",
   "./lab/engine.js?v=09126",
@@ -106,8 +110,8 @@ const GAME_FILES = [
   "./lab/art/tear.png",
   "./lab/art/weight.png",
   "./style.css?v=082",
-  "./data.js?v=elem1",
-  "./game.js?v=elem1",
+  "./data.js?v=elem2",
+  "./game.js?v=elem2",
   "./greenhouse.js?v=09126",
   "./main-dining.js?v=09123",
   "./main-dining-art/mainMap-00.bin?v=09118",
