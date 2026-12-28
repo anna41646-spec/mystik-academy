@@ -1,0 +1,63 @@
+/* Ignarion • stitched binding, botanical plates and parchment */
+#flora-folio{position:fixed;inset:0;border:0;background:radial-gradient(ellipse,#4a3524b8,#150f0bec),url(gh2/bench.webp) center/cover;color:#3e281b;font:clamp(16px,1.9vw,19px)/1.4 Georgia,serif;width:100%;height:100%;height:100dvh;max-height:100dvh;max-width:100vw;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));margin:0;overflow:hidden;-webkit-text-size-adjust:100%}
+#flora-folio::backdrop{background:#1b1815}
+#flora-folio *{box-sizing:border-box;min-width:0}
+#flora-folio button{background:none;box-shadow:none;border:0;min-height:44px;margin:0;padding:4px 8px;line-height:1.15;font:inherit;color:inherit;letter-spacing:normal;touch-action:manipulation}
+#flora-folio button:focus-visible{outline:2px solid #bb8537;outline-offset:-3px}
+#flora-folio button:active{filter:brightness(.85)}
+#flora-folio .fc-shell{width:min(100%,590px);height:100%;max-height:1000px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);margin:auto;position:relative}
+#flora-folio .fc-top,#flora-folio .fc-nav{display:flex;gap:4px;align-items:center;color:#fae3b2}
+#flora-folio .fc-nav{justify-content:center;gap:16px;margin-top:3px;font-size:16px;font-variant-numeric:tabular-nums}
+#flora-folio .fc-nav span{min-width:88px;text-align:center}
+#flora-folio .fc-x,#flora-folio .fc-nav button{background:linear-gradient(#264738,#10251d);border:1px solid #a68b56;border-radius:50%;font-size:28px;width:44px;height:44px;padding:0;line-height:1}
+#flora-folio .fc-x{margin-left:auto;flex:none}
+#flora-folio .fc-ribbon{background:repeating-linear-gradient(45deg,#fff1 0 1px,transparent 1px 3px),linear-gradient(90deg,#11291f,#29523c 40%,#142b21);border:1px solid #b88d50;border-bottom:0;border-radius:2px 2px 0 0;clip-path:polygon(0 0,50% 10%,100% 0,100% 100%,0 100%);font-size:clamp(14px,3vw,16px);padding:4px clamp(4px,1.6vw,16px) 1px;margin-top:4px}
+#flora-folio .fc-ribbon:nth-child(2){background-color:#8c4026;background-blend-mode:overlay,luminosity}
+#flora-folio .fc-current{color:#fff3c8;text-decoration:underline;text-underline-offset:5px}
+#flora-folio .fc-leaves{display:flex;min-height:0;width:100%;position:relative;perspective:1350px;isolation:isolate;border:4px solid #294435;border-radius:9px;box-shadow:0 2px 0 #c6a566,0 5px 0 #43331f,0 12px 30px #120e0cba;background:#754a25;touch-action:pan-y}
+#flora-folio article,#flora-folio .fc-glass{background:linear-gradient(90deg,#82512644,transparent 7%,transparent 93%,#68482730),radial-gradient(ellipse at 42% 34%,#fffae5,#f4e3ba 72%,#ccaa6f);color:#39291e}
+#flora-folio article{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:clamp(14px,2.4vw,36px) clamp(16px,3vw,44px) 14px;box-shadow:inset 0 0 0 2px #efdbad,inset 0 0 0 3px #a37c4188;border-radius:3px;scrollbar-width:thin;scrollbar-color:#956e47 transparent}
+#flora-folio .fc-pair article:first-child{box-shadow:inset -22px 0 22px -14px #43291696;border-right:1px solid #9a734a;border-radius:5px 12px 12px 4px}
+#flora-folio .fc-pair article:last-child{box-shadow:inset 22px 0 22px -14px #43291696;border-left:1px solid #9a734a;border-radius:12px 5px 4px 12px}
+#flora-folio h2{color:#234735;font:normal clamp(23px,3.8vw,33px)/1.13 Georgia,serif;margin:5px auto 12px;letter-spacing:-.4px;padding-bottom:10px;border-bottom:3px double #b5975d;text-wrap:balance}
+#flora-folio small{display:block;color:#80542d;font:600 11px/1.3 system-ui;text-align:center;letter-spacing:1.4px;text-transform:uppercase}
+#flora-folio p{margin:10px 0}
+#flora-folio b{color:#274d36}
+#flora-folio aside{margin:14px 1px 12px;padding:8px 13px;color:#614324;border-left:2px solid #a46738;background:#8b4d1410;font:italic 1.04em/1.4 'Snell Roundhand','Segoe Print',Georgia,serif}
+#flora-folio .fc-number{clear:both;text-align:center;margin-top:16px;font-size:14px;font-style:italic;color:#8f6633}
+#flora-folio .fc-number:before,#flora-folio .fc-number:after{content:'';display:inline-block;width:25px;height:1px;background:#a77b42;vertical-align:middle;margin:0 8px}
+#flora-folio .fc-shut{justify-content:center;border:none;box-shadow:none;background:none}
+#flora-folio .fc-cover{display:block;width:min(100%,60dvh);height:100%;max-height:800px;padding:10px 10px 10px 22px;box-shadow:inset 6px 0 12px #100f0aaa,1px 2px #bf8d43,5px 6px #dcc396,6px 8px #2c4436,0 14px 30px #151109d9;border:1px solid #ac8d52;border-radius:14px 7px 7px 14px;color:#f8df98;background:linear-gradient(90deg,#13271e,transparent 4%,#0a1d15ac 5%,transparent 7%),repeating-radial-gradient(ellipse at 33% 48%,#ddce8710 0 1px,transparent 1px 4px),radial-gradient(ellipse at 32% 26%,#385e49,#1d402e 50%,#102117);align-self:center}
+#flora-folio .fc-case{height:100%;position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:1.4dvh;justify-items:center;align-items:center;padding:clamp(12px,4dvh,50px) 10px;border:4px double #cda059;border-radius:3px;box-shadow:inset 0 0 21px #0f191094;text-shadow:0 2px 1px #0f1712}
+#flora-folio .fc-case i{position:absolute;background:linear-gradient(135deg,#815424,#f5d686,#815424);width:29px;height:29px;top:-7px;left:-7px;clip-path:polygon(0 0,100% 0,60% 19%,23% 23%,18% 66%,0 100%)}
+#flora-folio .fc-case i:nth-child(2){right:-7px;left:auto;transform:rotate(90deg)}
+#flora-folio .fc-case i:nth-child(3){bottom:-7px;top:auto;transform:rotate(-90deg)}
+#flora-folio .fc-case i:nth-child(4){right:-7px;left:auto;bottom:-7px;top:auto;transform:rotate(180deg)}
+#flora-folio .fc-case strong{font:normal min(8vw,6.6dvh,48px)/1.14 Georgia,serif}
+#flora-folio .fc-case em{font:500 clamp(10px,1.8dvh,13px)/1.4 system-ui;text-transform:uppercase;letter-spacing:1.5px}
+#flora-folio .fc-case svg{height:100%;width:95%;min-height:0;filter:sepia(1) saturate(1.7) brightness(1.4) drop-shadow(0 2px 2px #0007)}
+#flora-folio .fc-case>span{border-top:1px solid #c99750;padding:8px 10px 0;font-style:italic}
+#flora-folio .fc-link{display:flex;width:100%;align-items:center;gap:.55em;padding:3px 0;text-align:left;border-bottom:1px dotted #ad8b535c;border-radius:0}
+#flora-folio .fc-link svg{width:37px;height:37px;flex:none}
+#flora-folio .fc-link b{margin-left:auto}
+#flora-folio .fc-entry svg{width:62px;height:62px}
+#flora-folio .fc-entry small{text-align:left;margin-top:3px;letter-spacing:.5px;font-size:10px}
+#flora-folio .fc-spec{float:right;width:38%;margin:12px 0 0 12px;transform:rotate(9deg)}
+#flora-folio .fc-tool{display:flex;align-items:center;gap:12px}
+#flora-folio .fc-tool img{width:22%;height:78px;object-fit:contain;filter:drop-shadow(1px 4px 3px #52382335)}
+#flora-folio .fc-figure{display:block;width:100%;padding:0 0 8px;color:#654324;font:italic 14px Georgia,serif}
+#flora-folio .fc-figure svg{display:block;width:100%;height:clamp(160px,35dvh,415px);filter:drop-shadow(2px 4px 2px #7150353a)}
+#flora-folio .fc-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#flora-folio .fc-parts button{display:flex;align-items:center;flex-direction:column;justify-content:flex-start;padding:3px 0;font-size:13px;line-height:1.16;overflow-wrap:anywhere;border-top:1px solid #97643455;border-radius:0}
+#flora-folio .fc-parts svg{width:100%;height:52px}
+#flora-folio .fc-chip{display:flex;flex-wrap:wrap;gap:5px}
+#flora-folio .fc-chip span,#flora-folio .fc-ink{font-size:15px;color:#28432f;border:1px solid #74643288;border-radius:3px;padding:4px 8px;background:#fff2}
+#flora-folio .fc-album{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#flora-folio .fc-album button{display:grid;grid-template-rows:auto minmax(2.6em,auto);align-items:center;font-size:15px;background:#fff6e56b;border:1px solid #b7905b77;border-radius:2px;box-shadow:2px 4px 4px #94784b26}
+#flora-folio .fc-album em,#flora-folio .fc-album svg{display:grid;place-items:center;height:clamp(70px,17dvh,140px);width:100%;color:#916b3c}
+#flora-folio .fc-album svg{filter:drop-shadow(1px 2px 2px #54362355)}
+#flora-folio .fc-glass:not([hidden]){position:absolute;inset:0;box-shadow:inset 0 0 34px #5d321e5e;border:5px double #8e6323;border-radius:10px;display:flex;z-index:5}
+#flora-folio .fc-glass button{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+#flora-folio .fc-glass svg{width:100%;height:72%;flex-shrink:1;min-height:0}
+@media(min-width:720px) and (orientation:landscape){#flora-folio .fc-shell{width:min(100%,1180px)}}
+@media(max-height:400px){#flora-folio .fc-case{gap:2px;padding:7px}#flora-folio .fc-case em{letter-spacing:.4px;font-size:10px}#flora-folio .fc-case strong{font-size:19px}#flora-folio .fc-case>span{font-size:13px}#flora-folio .fc-cover{width:min(100%,310px)}}

@@ -1,0 +1,12 @@
+.cv-bed{height:100%;width:100%;container-type:size;background:radial-gradient(ellipse,#344c36,#102620);color:#fff3ce;overflow:hidden;font:16px/1.26 Georgia,serif;box-sizing:border-box}
+.cv-layout{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:4px;box-sizing:border-box}
+.cv-info{max-width:530px;text-align:center;padding:2px 6px;font-size:clamp(14px,3.8cqw,18px)}
+.cv-status{font:600 13px system-ui;color:#edcf8e;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.cv-msg{font-size:.93em;color:#e9dfbc;margin-top:3px}
+.cv-scene{touch-action:none;aspect-ratio:1/1;display:block;flex:0 1 auto;min-height:0;min-width:0;width:min(100%,100cqh);height:auto;max-height:100%;user-select:none;-webkit-user-select:none;overflow:visible}
+.cv-scene [data-cv]{cursor:grab}
+.cv-scene [data-cv]:active{cursor:grabbing}
+.cv-scene text{pointer-events:none;fill:#fff4d5;font:21px Georgia,serif;paint-order:stroke;stroke:#1d2116;stroke-width:3px}
+.cv-bed button.cv-next{min-width:110px;min-height:44px;background:linear-gradient(#fbdfa0,#d8b16b);color:#392616;font:600 16px Georgia,serif;border:1px solid #efce90;border-radius:12px;padding:7px 14px;margin-top:6px}
+@container (min-aspect-ratio:6/5){.cv-layout{flex-direction:row}.cv-info{max-width:33%;font-size:clamp(14px,4.7cqh,19px)}.cv-scene{height:100%;width:min(65%,100cqh)}}
+@media (prefers-reduced-motion:no-preference){.cv-goal{animation:cvpulse 1.65s ease-in-out infinite alternate}.cv-drops{animation:cvflow .32s linear infinite}@keyframes cvpulse{to{opacity:.55}}@keyframes cvflow{to{stroke-dashoffset:-26}}}

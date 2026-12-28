@@ -738,6 +738,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   frame.academy={studentName:hero.name,
     backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,professorAction,
     balance:()=>aurinBalance(),
+    gardenLot:id=>hero.garden?.school?.lots?.[id]?.[0]||null,
     stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
     purchase(id){
       const a=Object.values(Course.ingredients).find(a=>a.id===id)
@@ -759,13 +760,19 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       if(copy.version!==1 || copy.revision!==(prev?.revision??0))return false;
       const xp=copy.xp-(prev?.xp??0), coins=copy.coins-(prev?.coins??0);
       if(![xp,coins].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
-      const before={inventory:hero.inventory,alchemy:hero.alchemy,level:hero.level,xp:hero.xp,coins:hero.coins,lastSaved:hero.lastSaved};
+      const before={garden:hero.garden,inventory:hero.inventory,alchemy:hero.alchemy,level:hero.level,xp:hero.xp,coins:hero.coins,lastSaved:hero.lastSaved};
       const items=structuredClone(hero.inventory)
       if(copy.run?.consume){
         const id=copy.run.consume
         const idx=items.findIndex(e=>e.id===id&&e.quantity>0)
         if(idx<0)return false
         if(!--items[idx].quantity)items.splice(idx,1)
+        const lot=hero.garden?.school?.lots?.[id]?.[0]
+        if(lot&&copy.run.floraLots?.at(-1)?.claimId===lot.claimId){
+          hero.garden=structuredClone(hero.garden)
+          hero.garden.school.lots[id].shift()
+          hero.garden.revision++
+        }
         delete copy.run.consume
       }
       for(const [key,n] of Object.entries(copy.bag)){
@@ -787,7 +794,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09128";
+  frame.src="./lab/index.html?v=09130";
   document.body.append(frame);
   return frame;
 }
@@ -1243,3 +1250,17 @@ document.addEventListener(
   initializeGame
 );
 
+
+// A separate origin keeps the preview save apart from the published game.
+document.getElementById('flora-trial')?.addEventListener('click',()=>{
+ const state=inspectSave()
+ if(state.error){menuNotice(state.error);return}
+ if(state.data||inspectSave(previousKey).data){if(!loadGame())return}
+ else{
+   const candidate={...structuredClone(GAME_DATA.startingPlayer),name:'Учениця',gender:'female',level:25,faculty:GAME_DATA.faculties[0].id,createdAt:new Date().toISOString()}
+   candidate.lastSaved=candidate.createdAt
+   if(!persistHero(candidate))return
+   player=candidate
+ }
+ updateHeader();showScreen('game-screen');renderLocation('greenhouse')
+})

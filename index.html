@@ -41,6 +41,7 @@
 
       <div class="menu-buttons">
 
+        <button id="flora-trial">До оранжереї</button>
         <button id="continue-game" aria-describedby="save-status">
           Продовжити
         </button>
@@ -57,7 +58,7 @@
       </div>
 
       <p class="version">
-        Ignarion Magic Academy · Prototype 0.9.129 · Уроки травознавства
+        Ignarion Magic Academy · Prototype 0.9.130 · Тест · Таємниці чарівної флори
         <span id="offline-status" role="status">Підготовка до гри офлайн…</span>
         <button id="offline-retry" hidden>Повторити</button>
       </p>
@@ -201,14 +202,25 @@
   <script src="./garden-store.js?v=09128" defer></script>
   <script src="./garden-class.js?v=09128" defer></script>
   <script src="./garden-stations.js?v=09129" defer></script>
-  <script src="./greenhouse.js?v=09129" defer></script>
+  <script src="./flora-course.js?v=09130" defer></script>
+  <script src="./folio.js?v=09130" defer></script>
+  <link rel="stylesheet" href="./folio.css?v=09130">
+  <script src="./field.js?v=09130" defer></script>
+  <link rel="stylesheet" href="./field.css?v=09130">
+  <script src="./cultivate.js?v=09130" defer></script>
+  <link rel="stylesheet" href="./cultivate.css?v=09130">
+  <script src="./demo.js?v=09130" defer></script>
+  <link rel="stylesheet" href="./demo.css?v=09130">
+  <link rel="stylesheet" href="./school.css?v=09130">
+  <script src="./school.js?v=09130" defer></script>
+  <script src="./greenhouse.js?v=09130" defer></script>
   <link rel="stylesheet" href="./elemental-classroom.css?v=09128">
   <script src="./elemental-lessons.js?v=09128" defer></script>
   <script src="./elemental-store.js?v=09128" defer></script>
   <script src="./elemental-effects.js?v=09128" defer></script>
   <script src="./elemental-minigames.js?v=09128" defer></script>
   <script src="./elemental-classroom.js?v=09128" defer></script>
-  <script src="./game.js?v=09128" defer></script>
+  <script src="./game.js?v=09130" defer></script>
 
 
 
@@ -221,7 +233,7 @@
     status.textContent = "Офлайн-режим недоступний у цьому браузері";
     return;
   }
-  const version = "mystic-academy-v0.9.129";
+  const version = "mystic-academy-v0.9.130";
   let ready = false;
   function show(message, failed = false) {
     status.textContent = message;

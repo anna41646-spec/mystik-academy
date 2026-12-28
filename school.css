@@ -1,0 +1,38 @@
+#herb-school{--leaf:#163c32;--gold:#e5c181;--ink:#382411;position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);box-sizing:border-box;background:linear-gradient(115deg,#112a23,#264939 40%,#142f26);color:var(--ink);border:0;width:100%;height:100%;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));font:17px/1.35 Georgia,serif;text-align:left;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#herb-school::backdrop{background:#10291e}
+#herb-school *{box-sizing:border-box;min-width:0}
+#herb-school .hs-top{display:flex;align-items:center;gap:6px;padding:2px 0 6px;color:#fae3b2}
+#herb-school .hs-top strong{flex:1;font-size:clamp(14px,3.8vw,20px);line-height:1.04;font-weight:400}
+#herb-school button[data-act]{background:linear-gradient(#fff4d6,#ead0a2);color:#403018;font:16px/1.15 Georgia,serif;border:1px solid #aa854d;border-radius:9px;min-height:44px;width:auto;max-width:100%;margin:2px;padding:10px 13px;box-shadow:0 2px 3px #44290b20;white-space:normal;height:auto;touch-action:manipulation;cursor:pointer}
+#herb-school button[data-act]:active{filter:brightness(.91)}
+#herb-school .hs-top button[data-act]{background:#183c30;color:#fce5b3;margin:0;flex-shrink:0;min-width:44px;font-size:24px;padding:4px 9px}
+#herb-school .hs-top button.hs-read{font-size:15px;background:#643c22;border:3px double #dbb26e}
+#herb-school .hs-page,#herb-school article{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:clamp(12px,2.4vw,25px);background:radial-gradient(ellipse at 42% 38%,#fff5dc,#f4e3bf 68%,#dbbb81);border:4px double #a17b48;border-radius:12px;width:100%;max-width:1160px;margin:0 auto}
+#herb-school .hs-page.hs-play{border:0;overflow:hidden;padding:0;background:#16332b;max-width:none}
+#herb-school .hs-work{width:100%;height:100%;position:relative;overflow:hidden}
+#herb-school .hs-cap{font:600 11px/1.4 system-ui;display:block;letter-spacing:1.5px;text-transform:uppercase;color:#855226;margin:15px 0 6px}
+#herb-school h2{color:#244536;font:600 clamp(23px,5.1vw,36px)/1.07 Georgia;margin:7px 0 12px;text-align:left}
+#herb-school p{color:#392712;line-height:1.42;margin:10px 0 16px}
+#herb-school .hs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;margin:10px 0 16px}
+#herb-school .hs-row[data-act]{width:100%;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;border-color:#ac854887;background:linear-gradient(115deg,#fffaeb99,#edcf968c);padding:13px 10px;overflow-wrap:anywhere;gap:6px}
+#herb-school .hs-row b{color:#254533}
+#herb-school .hs-row span{color:#784b29;font:13px/1.3 system-ui}
+#herb-school .hs-pick{display:flex;overflow:auto;scrollbar-width:none;margin-bottom:8px}
+#herb-school .hs-pick button[data-act]{flex:1 0 auto;padding:7px 10px;font-size:15px}
+#herb-school button.hs-primary,#herb-school button.hs-on{background:linear-gradient(#32634b,#133e31);color:#fff3d4;border-color:#a17b49}
+#herb-school button.hs-primary{width:100%;margin:5px 0;padding:13px}
+#herb-school .hs-banner,#herb-school .hs-scene{position:relative;background:linear-gradient(90deg,#10251aaa,#10291de6),url(gh2/room.webp) center 42%/cover;color:#ffefcd;border:3px double var(--gold);border-radius:11px;display:flex;align-items:center;padding:11px;gap:12px;margin-bottom:10px}
+#herb-school .hs-banner img{width:39%;max-height:150px;object-fit:contain;filter:drop-shadow(0 6px 6px #0007)}
+#herb-school .hs-banner h2,#herb-school .hs-banner small{color:#ffeac1;margin:7px 0}
+#herb-school .hs-banner small{color:#edc688}
+#herb-school .hs-page.hs-teach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:7px;padding:0;background:none;border:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
+#herb-school .hs-scene{margin:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse,#16383155,#0b291fa8),url(gh2/room.webp) center/cover}
+#herb-school .hs-face{position:absolute;height:97%;width:78%;left:-6%;bottom:1%;object-fit:contain;filter:drop-shadow(0 8px 7px #130d08aa)}
+#herb-school .hs-spec{position:absolute;right:4%;bottom:17%;width:35%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff9e0,#d9ba84);border:5px double #916333;box-shadow:0 6px 10px #0006;transform:rotate(6deg)}
+#herb-school .hs-spec>*{width:100%;height:100%;padding:7%;object-fit:contain}
+#herb-school article small.hs-cap{margin-top:0}
+#herb-school .hs-show{display:flex;align-items:center;gap:9px;margin:10px 0;padding:7px 10px;color:#31543b;background:#fffbef91;border:1px solid #c09b60;border-radius:8px;font-size:15px}
+#herb-school .hs-show img{width:20%;height:54px;object-fit:contain;animation:hs-demo 3s ease-in-out infinite}
+@keyframes hs-demo{50%{transform:translate(6px,-3px) rotate(19deg)}}
+@media(orientation:portrait){#herb-school .hs-page.hs-teach{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#herb-school .hs-show img{animation:none}}

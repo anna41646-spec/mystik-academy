@@ -1,0 +1,2 @@
+.flora-demo{display:grid;place-items:center;position:relative;width:100%;height:118px;margin:6px auto 10px;overflow:hidden;background:radial-gradient(ellipse at 42% 34%,#445643,#183730 70%,#102921);border:1px solid #937440;border-radius:8px;box-shadow:inset 0 0 0 3px #29463b,inset 0 0 0 4px #ac895989,0 3px 6px #50351730;pointer-events:none}
+.flora-demo>svg{display:block;width:100%;height:116px;max-width:100%;filter:drop-shadow(1px 3px 2px #0e201965)}

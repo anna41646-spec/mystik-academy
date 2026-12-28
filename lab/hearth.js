@@ -353,6 +353,8 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    if(!m.served&&storeEnabled&&!run.supplies[part.id]&&materials.get(part.id).sold){
      if(!link.stock(part.id)){menu('bag');return}
      run.consume=part.id
+     const lot=link.gardenLot?.(part.id)
+     if(lot)(run.floraLots??=[]).push({...lot,id:part.id})
    }
    if(run.brewLimit!=null&&run.remaining==null)run.remaining=run.brewLimit
    run.paid=part.id

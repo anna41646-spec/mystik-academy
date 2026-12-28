@@ -24,6 +24,11 @@ function penalize(run,key,fraction,why,expected,actual){
 function grade(run){
  const entries=Object.entries(run.loss),sum=entries.reduce((s,[k])=>s+weights[k],0)
  const rows=entries.map(([k,v])=>({name:labels[k],max:100*weights[k]/sum,earned:100*weights[k]*(1-v)/sum}))
+ if(run.floraLots?.length){
+   const q=run.floraLots.reduce((n,x)=>n+x.score,0)/run.floraLots.length
+   for(const row of rows){row.earned*=.9;row.max*=.9}
+   rows.push({name:'Урожай оранжереї',max:10,earned:q/10})
+ }
  return {rows,score:Math.min(100,Math.round(rows.reduce((s,r)=>s+r.earned,0)))}
 }
 function open(db,r){
@@ -40,6 +45,7 @@ function complete(db,r,run){
  const key=r.id+'@'+result.score
  db.bag[key]=(db.bag[key]||0)+1
  }
+ if(passed&&run.floraLots?.some(x=>x.id==='training_flower'))db.floraPass={score:result.score,id:r.id}
  if(passed)db.best[r.id]=Math.max(result.score,db.best[r.id]||0)
  if(first){
  for(const k of ['xp','coins','points'])db[k]+=r[k]

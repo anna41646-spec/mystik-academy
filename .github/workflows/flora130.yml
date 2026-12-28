@@ -1,0 +1,25 @@
+name: Test greenhouse school
+on:
+  push:
+    branches: [preview/flora-09130]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright/python:v1.55.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install playwright==1.55.0
+          python -u tests/flora130.py webkit &
+          pid=$!
+          python -u tests/flora130.py chromium
+          wait "$pid"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: school
+          path: qa-*.png

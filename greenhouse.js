@@ -746,6 +746,7 @@ function mountLiveGreenhouse(c){
  });
  button(tools,"Героїня",()=>{remember();renderProfile(()=>renderLocation("greenhouse"));});
  button(tools,"Сумка",()=>{remember();renderInventory();});
+ button(tools,"Підручник",()=>{compact(false);launch(teacher,"folio")});
  button(tools,"Практикум",()=>{compact(false);launch(teacher,"class")});
  const tutorButton=button(tools,"Професорка",summon);
  const stations=button(tools,"Станції",()=>showMap());
@@ -827,7 +828,7 @@ function mountLiveGreenhouse(c){
        else offer(o);
      }
    };
-   try{window.openGardenStation(action,closed,herbalRig(sheet,ims.teacher));}
+   try{School.open(action,closed,herbalRig(sheet,ims.teacher));}
    catch(error){closed();addText(pnl,"Не вдалося відкрити станцію. Повтори спробу.");console.error(error);}
  }
  const pad=el(h,"div","position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
@@ -873,6 +874,7 @@ function mountLiveGreenhouse(c){
    panelFor(o);
    {
      button(pnl,STATIONS[o.detail]==="seed"?"Насіння":"До роботи",()=>launch(o));
+     if(o.detail==="table7")button(pnl,"Підручник",()=>launch(o,"folio"));
      if(o.detail==="table4")button(pnl,"Підготовка",()=>launch(o,"prep"));
      button(pnl,"Огляд",()=>showDetail(o));
    }
@@ -900,7 +902,7 @@ function mountLiveGreenhouse(c){
    if(ax<36||ax>W-36||ay<75||ay>H-25){ox=W/2-X*scale();oy=H*.57-Y*scale();limit();}
    held=true;
    if(cabinets.includes(o)){offer(o);showDetail(o);}
-   else launch(o,station);
+   else if(o.detail==="table7"&&!station)launch(o,"folio");else launch(o,station);
  }
  const NX=80,NY=60,grid=roomGrid??=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
  function navigate(x,y){route=findRoute(X,Y,x,y);}
