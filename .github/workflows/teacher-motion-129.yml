@@ -7,13 +7,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright/python:v1.55.0-noble
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: |
-          pip install playwright==1.55.0
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium webkit
           python - <<'PY'
           from pathlib import Path
           s=Path('tests/browser.py').read_text().replace("directory='dist'","directory='.'").replace('0.9.128','0.9.129')
@@ -34,5 +34,7 @@ jobs:
           """+s[i:]
           Path('qa.py').write_text(s)
           PY
-          python -u qa.py webkit
+          python -u qa.py webkit &
+          pid=$!
           python -u qa.py chromium
+          wait "$pid"
