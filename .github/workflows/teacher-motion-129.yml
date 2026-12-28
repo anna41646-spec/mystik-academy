@@ -1,0 +1,38 @@
+name: Check teacher gestures and offline lessons
+on:
+  push:
+    branches: [qa/teacher-motion-09129]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright/python:v1.55.0-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install playwright==1.55.0
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('tests/browser.py').read_text().replace("directory='dist'","directory='.'").replace('0.9.128','0.9.129')
+          i=s.index("    button('Почати урок')")
+          s=s[:i]+"""    def verify_motion(selector):
+                  c=dialog.locator(selector)
+                  c.wait_for(timeout=5000)
+                  frames=set()
+                  for i in range(12):
+                      p.wait_for_timeout(120)
+                      frames.add(c.evaluate('e=>e.toDataURL()'))
+                  assert len(frames)>=3,len(frames)
+                  print('PASS gestures',selector,len(frames))
+              verify_motion('canvas.gs-tutor')
+              dialog.locator('.gs-acts').get_by_text('Практикум',exact=True).click()
+              verify_motion('.gc-mentor-motion')
+              button('Уроки')
+          """+s[i:]
+          Path('qa.py').write_text(s)
+          PY
+          python -u qa.py webkit
+          python -u qa.py chromium

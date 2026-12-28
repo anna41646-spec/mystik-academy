@@ -569,52 +569,54 @@ function approachPoints(poly){
  return out;
 }
 function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
-// Fixed pivots on the approved 240 × 360 sprite. Art is never resampled on disk.
-function herbalRig(image){
+// Each frame contains the whole figure. Hold durations are in seconds.
+function herbalRig(sheet,original){
  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
  const g=canvas.getContext('2d',{willReadFrequently:true});
- const head=[[60,0],[159,0],[154,44],[124,41],[121,48],[106,47],[96,50],[63,47]];
- const arm=[[62,48],[88,48],[97,62],[101,92],[99,107],[104,119],[96,143],[95,158],[99,178],[95,184],[83,184],[80,166],[81,148],[60,143]];
- const feet=[[[90,249],[115,249],[109,289],[106,321],[110,360],[72,360],[88,308]],[[116,249],[140,249],[129,297],[129,319],[150,340],[148,355],[110,353],[108,322],[108,296]]];
- function path(p){g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath()}
- function cut(p){g.beginPath();path(p);g.clip()}
- function joint(x,y,a){g.translate(x,y);g.rotate(a);g.translate(-x,-y)}
- function art(){g.drawImage(image,0,0)}
- let last='';
- function pose(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0){
-   const key=[action,t,phase,side,pace].join(',');
-   if(last===key)return canvas;last=key;
-   const beat=Math.sin(t*2.7),swing=Math.sin(phase)*pace,rise=-Math.abs(swing)*3;
-   const wave=.5-.5*Math.cos(t*4);
-   const greeting=['wave','hello','invite'].includes(action);
-   const lifting=greeting ? .3+.12*wave:action==='teach'?.24+.13*wave:action==='praise'?.26:action==='warn'?.13:0;
-   const nod=['nod','praise'].includes(action)?Math.sin(t*5)*.084:action==='warn'?-.058:action==='think'?.086:beat*.014;
+ const sequences={
+   hello:[[0,.18],[2,.14],[4,.13],[5,.21],[7,.18],[5,.20],[4,.14],[2,.15],[0,.4],[1,.12]],
+   teach:[[2,.22],[3,.65],[4,.27],[8,1.05],[4,.23],[3,.52],[2,.3]],
+   think:[[2,.18],[8,.38],[9,1.67],[8,.39],[2,.25]],
+   praise:[[2,.15],[10,.39],[11,.27],[10,.88],[2,.18]],
+   warn:[[2,.16],[8,1.18],[4,.32],[2,.17]],
+   help:[[2,.16],[4,.34],[6,.68],[4,.37],[3,.44],[2,.2]]
+ };
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ let previous='',start=0,last='',lastCue;
+ return function pose(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null){
+   if(action!==previous||lastCue!==cue||t<start){start=t;previous=action;lastCue=cue}
+   let elapsed=t-start,frame=0;
+   if(!reduced){
+     if(pace>.22)frame=[12,13,14,15][Math.floor(phase*2/Math.PI)%4];
+     else{
+       for(const [index,duration] of sequences[action]||[]){
+         if(elapsed<duration){frame=index;break}
+         elapsed-=duration;
+       }
+       if(!frame&&elapsed%8.7>0){
+         const u=elapsed%8.7;
+         if((u>2.45&&u<2.59)||(u>7.18&&u<7.32))frame=1;
+       }
+     }
+   }
+   const key=frame+':'+side;if(key===last)return canvas;last=key;
    g.clearRect(0,0,240,360);g.save();
    if(side<0){g.translate(240,0);g.scale(-1,1)}
-   // The boots rotate about the knees, with a second hinge at the ankles.
-   for(const i of [1,0]){
-     const sign=i?-1:1,leg=sign*swing,up=Math.max(0,Math.cos(phase)*sign)*pace;
-     g.save();g.translate(0,-up*6);joint(i?127:102,249,-leg*.112);joint(i?118:97,317,up*.1);
-     cut(feet[i]);art();g.restore();
-   }
-   g.translate(0,rise);
-   g.save();g.beginPath();g.rect(0,0,240,360);for(const p of [head,arm,...feet])path(p);
-   g.clip('evenodd');art();g.restore();
-   g.save();joint(112,46,nod);cut(head);art();g.restore();
-   g.save();g.beginPath();g.rect(88,51,13,28);g.clip();art();g.restore();
-   g.save();joint(88,62,lifting+.12*swing+beat*.014);
-   joint(90,113,greeting ? .35+.25*wave:action==='teach'?.31*wave:.05*swing);
-   joint(88,151,greeting?.22*Math.sin(8*t):0);
-   cut(arm);art();g.restore();g.restore();
+   if(sheet){
+     // Align belts and boot soles, retaining padding between atlas rows.
+     const x=[164,477,790,1104][frame%4],y=[2,315,628,942][frame>>2];
+     g.drawImage(sheet,x-99,y,209,312,0,0,240,358);
+   }else g.drawImage(original,0,0,240,360);
+   g.restore();
    return canvas;
- }
- return pose;
+ };
 }
 function mountLiveGreenhouse(c){
  const h=section(c);addText(h,"Завантаження оранжереї…");
  (async()=>{try{
  const keys=['room','seats',...Object.keys(STATIONS)];
  const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
+ const sheet=await imgFromURL('./gh2/tutor.webp').catch(()=>null);
  const bg=ims.room,idle=await imgFromURL('./hero-idle-v0923.png');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
@@ -629,7 +631,7 @@ function mountLiveGreenhouse(c){
  return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
- const pose=herbalRig(ims.teacher);
+ const pose=herbalRig(sheet,ims.teacher);
  const teacher={name:'Професорка травознавства',detail:'teacher',x:814,y:580,side:-1,
    path:[],step:0,pace:0,mode:'welcome',wait:.65,stop:0,gesture:'idle'};
  const patrol=[[716,494],[617,532],[602,735],[633,921],[838,894],[852,728],[831,535]];
@@ -825,7 +827,7 @@ function mountLiveGreenhouse(c){
        else offer(o);
      }
    };
-   try{window.openGardenStation(action,closed,pose);}
+   try{window.openGardenStation(action,closed,herbalRig(sheet,ims.teacher));}
    catch(error){closed();addText(pnl,"Не вдалося відкрити станцію. Повтори спробу.");console.error(error);}
  }
  const pad=el(h,"div","position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
