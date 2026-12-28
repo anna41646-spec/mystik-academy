@@ -16,8 +16,10 @@ jobs:
           pip install playwright==1.55.0
           python -u tests/flora130.py webkit &
           pid=$!
-          python -u tests/flora130.py chromium
-          wait "$pid"
+          status=0
+          python -u tests/flora130.py chromium || status=1
+          wait "$pid" || status=1
+          exit "$status"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

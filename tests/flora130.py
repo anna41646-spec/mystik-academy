@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     cl('.cv-next')
     continue
    target=p.locator('[data-cv][data-to]').first
-   a,z=target.evaluate("""e=>[e.dataset.from,e.dataset.to].map(q=>{const p=new DOMPoint(...q.split(',').map(Number)).matrixTransform(e.getScreenCTM());return [p.x,p.y]})""")
+   a,z=target.evaluate("""e=>[e.dataset.from,e.dataset.to].map(q=>{const p=new DOMPoint(...q.split(',').map(Number)).matrixTransform(e.ownerSVGElement.getScreenCTM());return [p.x,p.y]})""")
    p.mouse.move(*a);p.mouse.down();p.mouse.move(*z,steps=6)
    if target.get_attribute('data-cv')=='water': p.wait_for_timeout(1900)
    p.mouse.up()
