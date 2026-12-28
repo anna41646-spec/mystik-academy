@@ -541,7 +541,7 @@ const cabinets=[
 ['plants2','Магічні рослини',[1269,711],[[1258,537],[1321,514],[1448,628],[1448,807],[1412,801],[1261,633]]]
 ].map(([detail,name,approach,poly])=>({detail,name,approach,poly}));
 const obstacles=[...T,...seats,tutor];
-let returnView=null;
+let roomGrid,returnView=null;
 function imgFromURL(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Не вдалося завантажити '+url));i.src=url})}
 function section(c){const h=document.createElement("section");c.append(h);return h;}
 function el(p,tag,style){const e=document.createElement(tag);if(style)e.style.cssText=style;p.append(e);return e;}
@@ -549,7 +549,20 @@ function button(p,name,fn){const b=addButton(p,name,fn);b.style.cssText="margin:
 function toolbar(h){return el(h,"div","position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);display:flex;flex-wrap:wrap;gap:5px;z-index:5;pointer-events:none");}
 function panel(h){const p=el(h,"div","position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);max-width:calc(100% - 143px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));background:#21392fef;border:1px solid #c7a76c;border-radius:10px;padding:8px;color:#f5e5c4;text-align:center;z-index:5");p.hidden=true;return p;}
 function inside(x,y,p){let v=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
-function valid(x,y){return [[0,0],[-16,0],[16,0],[0,-10],[0,10],[-12,-7],[12,-7],[-12,7],[12,7]].every(([dx,dy])=>inside(x+dx,y+dy,FLOOR)&&!obstacles.some(t=>inside(x+dx,y+dy,t.poly)));}
+// Static broad phase, retaining the exact polygon test on every candidate.
+const bounds=obstacles.map(({poly})=>{
+ const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);
+ return {poly,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+});
+const footprint=[[0,0],[-16,0],[16,0],[0,-10],[0,10],[-12,-7],[12,-7],[-12,7],[12,7]];
+function valid(x,y){
+ for(const [dx,dy] of footprint){
+  const u=x+dx,v=y+dy;
+  if(!inside(u,v,FLOOR))return false;
+  for(const b of bounds)if(u>=b.left&&u<=b.right&&v>=b.top&&v<=b.bottom&&inside(u,v,b.poly))return false;
+ }
+ return true;
+}
 function approachPoints(poly){
  const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length,cy=poly.reduce((s,p)=>s+p[1],0)/poly.length,out=[];
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];for(const u of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,dx=x-cx,dy=y-cy,n=Math.hypot(dx,dy)||1;for(const d of [22,30,40]){const px=x+dx/n*d,py=y+dy/n*d;if(valid(px,py))out.push([px,py]);}}}
@@ -569,7 +582,10 @@ function mountLiveGreenhouse(c){
  mask.width=w;mask.height=ht;
  const g=mask.getContext('2d',{willReadFrequently:true});
  if(o.u!=null)g.drawImage(im,o.u,o.v,100,124,0,0,w,ht);else g.drawImage(im,0,0,w,ht);
- return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha:g.getImageData(0,0,w,ht).data};
+ const rgba=g.getImageData(0,0,w,ht).data,alpha=new Uint8Array(w*ht);
+ for(let i=0;i<alpha.length;i++)alpha[i]=rgba[4*i+3];
+ if(o.u==null)mask.width=mask.height=0;
+ return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
  const teacher={...sprite(tutor,ims.teacher),name:'Професорка · перевірка знань',approach:[760,582]};
@@ -750,12 +766,12 @@ function mountLiveGreenhouse(c){
    if(cabinets.includes(o)){offer(o);showDetail(o);}
    else launch(o);
  }
- const NX=80,NY=60,grid=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
+ const NX=80,NY=60,grid=roomGrid??=Array.from({length:NX*NY},(_,i)=>{const x=((i%NX)+.5)*SW/NX,y=(Math.floor(i/NX)+.5)*SH/NY;return {x,y,ok:valid(x,y)};});
  function navigate(x,y){route=[];if(valid(x,y)&&segment(X,Y,x,y)){route=[[x,y]];return;}let start=-1,best=Infinity;grid.forEach((g,i)=>{if(!g.ok)return;const d=Math.hypot(g.x-X,g.y-Y);if(d<best&&segment(X,Y,g.x,g.y)){start=i;best=d;}});if(start<0)return;const prior=new Int32Array(grid.length).fill(-1),q=[start];prior[start]=start;let goal=start,dist=Infinity;
  for(let k=0;k<q.length;k++){const i=q[k],a=grid[i],d=Math.hypot(a.x-x,a.y-y);if(d<dist){dist=d;goal=i;}const col=i%NX,row=Math.floor(i/NX);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const u=col+dx,v=row+dy;if(u<0||u>=NX||v<0||v>=NY)continue;const j=v*NX+u,b=grid[j];if(prior[j]>=0||!b.ok||!segment(a.x,a.y,b.x,b.y))continue;prior[j]=i;q.push(j);}}
  const rev=[];for(let i=goal;;i=prior[i]){rev.push([grid[i].x,grid[i].y]);if(i===start)break;}route=rev.reverse();if(Math.hypot(route[0][0]-X,route[0][1]-Y)<3)route.shift();const last=route[route.length-1]||[X,Y];if(valid(x,y)&&segment(last[0],last[1],x,y))route.push([x,y]);}
  function walk(dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let i=0;i<n;i++){const a=dx/n,b=dy/n;if(valid(X+a,Y+b)){X+=a;Y+=b;}else if(valid(X+a,Y))X+=a;else if(valid(X,Y+b))Y+=b;else break;}}
- function pick(x,y){for(const o of [...sorted].reverse()){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[(v*o.w+u)*4+3]>80)return o.owner||o;}return null;}
+ function pick(x,y){for(const o of topFirst){const u=Math.floor(x-o.x),v=Math.floor(y-o.y);if(u>=0&&v>=0&&u<o.w&&v<o.h&&o.alpha[v*o.w+u]>80)return o.owner||o;}return null;}
  function drawTable(o){if(selected===o){ctx.save();ctx.shadowColor="#ffe7a0";ctx.shadowBlur=14;ctx.drawImage(o.im,o.x,o.y,o.w,o.h);ctx.restore();}ctx.drawImage(o.im,o.x,o.y,o.w,o.h);}
  // Use the nearest visible foot of each table/stool at the hero’s horizontal position.
  function inFrontOf(o,x,y){
@@ -769,7 +785,7 @@ function mountLiveGreenhouse(c){
    }
    return near===-Infinity ? y>o.y+o.h*.63 : y>=near;
  }
- const sorted=[...tables,...stools].sort((a,b)=>a.depth-b.depth);
+ const sorted=[...tables,...stools].sort((a,b)=>a.depth-b.depth),topFirst=[...sorted].reverse();
  let rendered="";
  const toQuarter=x=>Math.round(x*4);
  function paint(t){if(disposed||!h.isConnected){dispose();return;}raf=requestAnimationFrame(paint);const dt=Math.min(.04,Math.max(0,(t-prev)/1000||0));prev=t;if(document.hidden||detailView||inStation)return;let dx=0,dy=0,manual=!pinching&&Math.hypot(...joy)>.08;
@@ -835,7 +851,14 @@ function mountLiveGreenhouse(c){
    const choice=objects.find(o=>o.detail===restore.choice);
    if(choice&&(choice.approach?[choice.approach]:approachPoints(choice.poly)).some(a=>Math.hypot(X-a[0],Y-a[1])<42))offer(choice);
  }
-const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
+const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();
+ drawWalk.dispose?.();cv.width=cv.height=0;
+ for(const o of stools)o.im.width=o.im.height=0;
+ for(const o of sorted)o.alpha=null;
+ for(const img of [idle,...Object.values(ims)]){
+   img.onload=img.onerror=null;img.removeAttribute("src");
+ }
+}raf=requestAnimationFrame(paint);
  }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити оранжерею.");addButton(h,"← Територія",renderCampus);addButton(h,"Спробувати ще",()=>renderLocation("greenhouse"));}
  })();
 }

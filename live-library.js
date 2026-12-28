@@ -126,8 +126,17 @@ function mountLiveLibrary(content){
  function limit(bw,bh){ox=bw<=W?(W-bw)/2:Math.min(0,Math.max(W-bw,ox));oy=bh<=H?(H-bh)/2:Math.min(0,Math.max(H-bh,oy))}
  function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
  function zoom(next,px=W/2,py=H/2){let [bw,bh]=geometry(),u=(px-ox)/bw,v=(py-oy)/bh;z=Math.max(1,Math.min(1.65,next));[bw,bh]=geometry();ox=px-u*bw;oy=py-v*bh;limit(bw,bh);dirty=true}
- let disposed=false;
- function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();for(const img of [bg,liveIdle,overlay]){img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
+ let disposed=false,lastIdle=null;
+ const ordered=[...pieces].sort((a,b)=>a.foot[3]+a.dy-b.foot[3]-b.dy);
+ c.addEventListener('contextrestored',()=>{lastIdle=null;});
+ 
+ function dispose(){if(disposed)return;disposed=true;if(modal){modal.remove();modal=null;}cancelAnimationFrame(raf);observer.disconnect();
+ drawWalk.dispose?.();
+ for(const img of [bg,liveIdle,overlay]){
+   const layer=colorCache.get(img);
+   if(layer&&layer!==img)layer.width=layer.height=0;
+   colorCache.delete(img);
+   img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
  for(const img of [bg,liveIdle,overlay])img.onerror=()=>{if(!disposed)loading.textContent='Не вдалося завантажити бібліотеку. Поверніться та спробуйте ще раз.';};
  function paint(t){if(disposed||!host.isConnected){dispose();return;}raf=requestAnimationFrame(paint);let dt=Math.min(.04,(t-prev)/1000||0);prev=t;if(document.hidden||modal)return;
@@ -138,7 +147,11 @@ if(Math.abs((angle-dir+20)%8-4)>.57)dir=(Math.round(angle)+8)%8;
 walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));dirty=true}else if(!manual){tx=x;ty=y;route=[]}if(manual){tx=x;ty=y}}
  if(pending&&Math.hypot(x-tx,y-ty)<.004)inspect(pending);
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
- if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;host.dataset.moving=String(moving);
+ if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}// Reuse the exact painted frame only while the scene and pose are stationary.
+ const still=moving||selected?null:[W,H,bw,bh,ox,oy,x,y,dir,Math.floor(idle)%12].join(',');
+ if(still!==null&&lastIdle===still)return;
+ lastIdle=still;
+ dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(libraryColor(bg),ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
  if(moving){
    drawWalk(ctx,dir,walk,px,py,h/304);
@@ -150,7 +163,7 @@ walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));d
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){
-  const ordered=[...pieces].sort((a,b)=>a.foot[3]+a.dy-b.foot[3]-b.dy);
+
   for(const p of ordered){if((y<(p.foot[3]+p.dy)/768)!==front)continue;
    ctx.save();ctx.translate(ox+p.dx/1364*bw,oy+p.dy/768*bh);ctx.beginPath();
    p.poly.forEach(([u,v],i)=>{if(i===0)ctx.moveTo(u/1364*bw,v/768*bh);else ctx.lineTo(u/1364*bw,v/768*bh)});ctx.closePath();ctx.clip();

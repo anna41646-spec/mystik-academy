@@ -743,7 +743,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09126";
+  frame.src="./lab/index.html?v=09127";
   document.body.append(frame);
   return frame;
 }
