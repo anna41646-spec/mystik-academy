@@ -453,13 +453,16 @@ window.openGardenStation=function(requested,onClose,pose){
    if(face&&typeof pose==='function'){
      const ctx=face.getContext('2d')
      mood=activity?'teach':tab==='quiz'?'think':scene==='help'?'help':scene==='explain'?'praise':scene==='ask'?'think':scene==='welcome'?'hello':'teach'
-     let last=-100
+     let last=-100,paintedMood='',cue=face,returnAt=0
      const draw=t=>{
        if(disposed||!face.isConnected)return
        portrait=requestAnimationFrame(draw)
        if(document.hidden||t-last<65)return
        last=t
-       const frame=pose(mood,t/1000,0,1,0,face)
+       if(mood==='warn'&&paintedMood!=='warn')returnAt=t+1950
+       if(mood==='warn'&&returnAt&&t>=returnAt)mood='idle'
+       if(mood!==paintedMood){paintedMood=mood;cue={}}
+       const frame=pose(mood,t/1000,0,1,0,cue)
        ctx.clearRect(0,0,240,360);ctx.drawImage(frame,0,0,240,360)
      }
      portrait=requestAnimationFrame(draw)

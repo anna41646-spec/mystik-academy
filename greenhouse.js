@@ -570,11 +570,15 @@ function approachPoints(poly){
 }
 function segment(a,b,c,d){const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/5));for(let i=1;i<=n;i++)if(!valid(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true;}
 // Each frame contains the whole figure. Hold durations are in seconds.
-function herbalRig(sheet,original){
+function herbalRig(sheet,original,stride=null){
+ // Use complete silhouettes. Select the direction independently of the gesture clock.
+ const feet=[304,304,305,304,617,617,616,617,929,927,930,927,1244,1243,1243,1245]
+ const centres=[158,467,780,1097,160,470,782,1099,157,473,789,1106,160,474,788,1102]
+ const gait=[0,1,2,3,4,7,6,5]
  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
  const g=canvas.getContext('2d',{willReadFrequently:true});
  const sequences={
-   hello:[[0,.18],[2,.14],[4,.13],[5,.21],[7,.18],[5,.20],[4,.14],[2,.15],[0,.4],[1,.12]],
+   hello:[[0,.24],[2,.16],[4,.16],[7,.24],[5,.32],[7,.26],[4,.18],[2,.18],[0,.6],[1,.11]],
    teach:[[2,.22],[3,.65],[4,.27],[8,1.05],[4,.23],[3,.52],[2,.3]],
    think:[[2,.18],[8,.38],[9,1.67],[8,.39],[2,.25]],
    praise:[[2,.15],[10,.39],[11,.27],[10,.88],[2,.18]],
@@ -583,11 +587,16 @@ function herbalRig(sheet,original){
  };
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let previous='',start=0,last='',lastCue;
- return function pose(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null){
+ return function pose(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side'){
    if(action!==previous||lastCue!==cue||t<start){start=t;previous=action;lastCue=cue}
    let elapsed=t-start,frame=0;
+   const walking=!reduced&&pace>.22&&stride&&stride.naturalWidth===1254&&stride.naturalHeight===1254;
    if(!reduced){
-     if(pace>.22)frame=[12,13,14,15][Math.floor(phase*2/Math.PI)%4];
+     if(walking){
+       const n=Math.floor(phase*4/Math.PI)%8;
+       frame=heading==='side'?gait[n]:(heading==='back'?8:12)+(n>>1);
+       if(heading!=='side')side=1;
+     }else if(pace>.22)frame=[12,13,14,15][Math.floor(phase*2/Math.PI)%4];
      else{
        for(const [index,duration] of sequences[action]||[]){
          if(elapsed<duration){frame=index;break}
@@ -599,10 +608,13 @@ function herbalRig(sheet,original){
        }
      }
    }
-   const key=frame+':'+side;if(key===last)return canvas;last=key;
+   const key=(walking?'walk':'pose')+frame+':'+side;if(key===last)return canvas;last=key;
    g.clearRect(0,0,240,360);g.save();
    if(side<0){g.translate(240,0);g.scale(-1,1)}
-   if(sheet){
+   if(walking){
+     const x=centres[frame],y=feet[frame];
+     g.drawImage(stride,x-100,y-298,200,302,0,2,240,356);
+   }else if(sheet){
      // Align belts and boot soles, retaining padding between atlas rows.
      const x=[164,477,790,1104][frame%4],y=[2,315,628,942][frame>>2];
      g.drawImage(sheet,x-99,y,209,312,0,0,240,358);
@@ -616,7 +628,7 @@ function mountLiveGreenhouse(c){
  (async()=>{try{
  const keys=['room','seats',...Object.keys(STATIONS)];
  const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
- const sheet=await imgFromURL('./gh2/tutor.webp').catch(()=>null);
+ const [sheet,stride]=await Promise.all(['tutor','tutor-stride'].map(k=>imgFromURL('./gh2/'+k+'.webp').catch(()=>null)));
  const bg=ims.room,idle=await imgFromURL('./hero-idle-v0923.png');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
@@ -631,9 +643,9 @@ function mountLiveGreenhouse(c){
  return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
- const pose=herbalRig(sheet,ims.teacher);
+ const pose=herbalRig(sheet,ims.teacher,stride);
  const teacher={name:'Професорка травознавства',detail:'teacher',x:814,y:580,side:-1,
-   path:[],step:0,pace:0,mode:'welcome',wait:.65,stop:0,gesture:'idle'};
+   path:[],step:0,pace:0,heading:'side',mode:'welcome',wait:.65,stop:0,gesture:'idle'};
  const patrol=[[716,494],[617,532],[602,735],[633,921],[838,894],[852,728],[831,535]];
  function beside(x,y,sx,sy,r=106){
    const options=[];
@@ -645,7 +657,16 @@ function mountLiveGreenhouse(c){
  }
  function sendTutor(point,mode){
    const a=teacher;
-   a.path=findRoute(a.x,a.y,...point);a.mode=mode;a.wait=0;
+   const path=findRoute(a.x,a.y,...point);
+   // Collapse stair steps in the navigation mesh only where the entire segment is clear.
+   a.path=[];
+   let x=a.x,y=a.y;
+   for(let j=0;j<path.length;){
+     let k=path.length-1;
+     while(k>j&&!segment(x,y,...path[k]))k--;
+     a.path.push(path[k]);[x,y]=path[k];j=k+1;
+   }
+   a.mode=mode;a.wait=0;
  }
  function summon(){
    compact(false);clear();recenter(false);panelFor(teacher);
@@ -664,18 +685,28 @@ function mountLiveGreenhouse(c){
    }
    if(a.path.length){
      const [u,v]=a.path[0],dx=u-a.x,dy=v-a.y,n=Math.hypot(dx,dy);
-     const d=Math.min(n,dt*(a.mode==='guide'?212:a.mode==='roam'?100:155));
+     const speed=a.mode==='guide'?202:a.mode==='roam'?100:148;
+     const brake=a.path.length===1?Math.min(1,.32+n/48):1;
+     const d=Math.min(n,dt*speed*(.45+.55*a.pace)*brake);
      const x=a.x+dx*d/(n||1),y=a.y+dy*d/(n||1);
      if((Math.hypot(x-X,y-Y)<48&&distance()>Math.hypot(x-X,y-Y))||!valid(x,y))a.path=[];
      else{
-       a.x=x;a.y=y;a.step+=d*.078;if(Math.abs(dx)>1)a.side=Math.sign(dx);
+       a.x=x;a.y=y;
+       if(n>1){
+         const ratio=Math.abs(dy)/(Math.abs(dx)+.001);
+         if(ratio>1.3)a.heading=dy<0?'back':'front';
+         else if(ratio<1.05)a.heading='side';
+         if(a.heading==='side'&&Math.abs(dx)>1)a.side=Math.sign(dx);
+       }
+       a.step+=d*2*Math.PI/(a.heading==='side'?124:96);
        if(n<=d+.001)a.path.shift();
      }
    }
    a.pace+=(Number(a.path.length>0)-a.pace)*Math.min(1,dt*14);
    a.gesture='idle';
    if(a.path.length)return;
-   if(Math.abs(X-a.x)>3)a.side=Math.sign(X-a.x);
+   a.pace=0;
+   if(Math.abs(X-a.x)>25)a.side=Math.sign(X-a.x);
    if(a.mode==='called'){
      a.mode='talk';a.gesture='hello';
      dir=(Math.round(Math.atan2(a.x-X,a.y-Y)*4/Math.PI)+8)%8;
@@ -696,8 +727,8 @@ function mountLiveGreenhouse(c){
    const a=teacher;
    // Same depth curve as the heroine, measured between crown and feet.
    a.h=.97*(166+112*Math.max(0,Math.min(1,(a.y-490)/555)));a.w=a.h*2/3;
-   a.left=a.x-a.w*(a.side<0?.53:.47);a.top=a.y-a.h*354/360;
-   a.im=pose(a.gesture,t/1000,a.step,a.side,a.pace);
+   a.left=a.x-a.w*(a.pace>.22?.5:a.side<0?.53:.47);a.top=a.y-a.h*354/360;
+   a.im=pose(a.gesture,t/1000,a.step,a.side,a.pace,null,a.heading);
  }
  function drawTutor(){
    const a=teacher;
