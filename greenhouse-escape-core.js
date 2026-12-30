@@ -15,7 +15,7 @@ function firstLevel(){
  ground(1450,650);add(1290,365,145,'moving',{amp:48,period:1.55});checkpoints.push({x:1510,y:410});
  plants.push({x:1660,y:350,w:55,h:60,kind:'bud'});plants.push({x:1830,y:360,w:52,h:50,kind:'flower'});trail(1580,370,8);
  add(1950,275,138,'leaf');add(2060,300,90,'mushroom',{bounce:850});vines.push({x:2280,y:105,length:200});
- add(2300,300,120,'leaf');ground(2430,620);trail(2325,264,3);spirits.push({x:2540,y:374,got:false});
+ add(2160,405,115,'moving',{amp:30,period:1.9});add(2300,365,120,'leaf');ground(2430,620);trail(2325,264,3);spirits.push({x:2540,y:374,got:false});
  add(2700,340,140,'leaf');add(2870,270,120,'leaf');spirits.push({x:2925,y:235,secret:true,got:false});
  add(3050,390,110,'mushroom',{bounce:800});ground(3190,800);add(3310,292,160,'wall',{h:72,solid:true});plants.push({x:3670,y:348,w:65,h:62,kind:'flower'});
  checkpoints.push({x:3240,y:410});trail(3210,376,7);ground(4110,550);add(3980,375,130,'leaf');trail(4000,332,6);
