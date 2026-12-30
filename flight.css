@@ -41,3 +41,9 @@
 }
 #flight .hud button{position:relative;font-size:0}
 #flight .hud button::after{content:'';position:absolute;inset:13px 15px;border-inline:4px solid #ffe6a0}
+#flight .routes .race-tab{background:linear-gradient(#753958,#401b40);color:#ffe7a0}
+#flight.racing .rider{background-image:url(./racers.webp);background-size:200% 200%;background-position:left top!important;aspect-ratio:1;max-width:min(36vw,65vh)}
+#flight.racing .eyebrow{font-size:0}
+#flight.racing .eyebrow:before{content:'Перегони на мітлах';font-size:12px}
+#flight .notice{max-width:90%;white-space:normal;width:max-content}
+@media(max-height:500px){#flight .routes{gap:4px}#flight .routes button{font-size:12px;padding:4px 7px}}
