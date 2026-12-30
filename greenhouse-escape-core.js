@@ -2,7 +2,7 @@
 (function(G){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), approach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
-const cfg=Object.freeze({walk:245,run:380,groundAccel:2300,airAccel:1550,brake:2800,gravity:1350,jump:615,coyote:.12,buffer:.15,glide:92,fallCap:590,jumpMin:.16});
+const cfg=Object.freeze({walk:245,run:380,groundAccel:2050,airAccel:1400,brake:2350,gravity:1350,jump:615,coyote:.12,buffer:.15,glide:92,fallCap:590,jumpMin:.16});
 const surface=(o,x)=>o.y+(o.slope||0)*clamp((x-o.x)/o.w,0,1);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function firstLevel(){
@@ -167,7 +167,7 @@ function create(level=firstLevel(),easy=false){
      if(Math.hypot(p.x+p.w/2-rx,p.y+p.h/2-ry)<52){r.angle=r.angle||0;r.omega=clamp(p.vx/r.length,-2,2);p.rope=r;emit('vine');break}
    }
    for(const a of level.sparks)if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<34){a.got=true;s.combo=s.time-s.lastSpark<.75?s.combo+1:1;s.lastSpark=s.time;s.sparks++;emit('spark')}
-   for(const a of level.spirits)if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<48&&p.attack){a.got=true;s.spirits++;if(a.secret)s.secrets++;emit('rescue')}
+   for(const a of level.spirits)if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<48){a.got=true;s.spirits++;if(a.secret)s.secrets++;emit('rescue')}
    for(const a of level.plants){if(a.gone)continue;const reach=p.attackDir==='up'?{x:p.x-18,y:p.y-75,w:p.w+36,h:p.h+75}:p.attackDir==='down'?{x:p.x-18,y:p.y,w:p.w+36,h:p.h+70}:{x:p.face>0?p.x:p.x-65,y:p.y-20,w:p.w+65,h:p.h+40};
      if(p.attack&&overlap(reach,a)){a.gone=true;if(a.kind==='light'){for(const b of level.platforms)if(b.kind==='light'&&b.baseX===a.targetX)b.active=true;emit('light')}if(a.kind==='growth'){const bridge=level.platforms.find(o=>o.kind==='growth'&&o.baseX===a.targetX);if(bridge)bridge.active=true;emit('growth')}if(a.kind==='bud'){s.sparks+=5;p.shield=Math.min(easy?2:1,p.shield+1)}emit('plant')}
      else if(a.kind==='flower'&&Math.sin(s.time*2.7+a.x)>.15&&overlap(p,a))hurt()
