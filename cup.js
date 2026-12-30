@@ -1,21 +1,130 @@
-// The academy sky circuit. Distances are measured along its centre line.
-function createBroomCup([sky,sheet],score,bar,wand,notice,reduced,finish){
- const lap=3600,total=lap*2,pi=Math.PI,clamp=x=>Math.max(-1,Math.min(1,x))
- const rivals=[1,2,3].map((id,i)=>({id,x:[-.68,.65,.1][i],s:[19,13,35][i]}))
- const objects=[]
- const route=['ring','gate','ring','orb','ring','gate','portal','orb','ring','gate','ring','orb','ring','portal','ring','gate','ring']
- for(let j=0;j<2;j++)route.forEach((kind,i)=>{
-   const x=[0,-.64,.62,0,-.65,.62,-.72,.6,0,-.66,.57,-.62,0,.72,-.65,0,.45][i]
-   objects.push({kind,x:j?-x:x,s:lap*j+200+i*200})
-   if(kind==='gate')objects.push({kind:'orb',x:j?x:-x,s:lap*j+200+i*200})
- })
- let s=0,x=0,tilt=0,t=-3,boost=0,slow=0,spell=0,cool=0,flash=0,message='',done=false
- const place=()=>1+rivals.filter(r=>r.s>s).length
- const curve=d=>Math.sin(d*pi/600)*.72+Math.sin(d*pi/300)*.3
- function laneAt(o){
-   return o.kind==='orb'&&o.s>lap?o.x+.25*Math.sin(t*2.7+o.s):o.x
+const SKY_COURSES=[
+ ['Небесні вежі',0,0,'Тримайся золотих кілець'],
+ ['Праліс',5,0,'Чергуй підйоми й пікірування'],
+ ['Бухта піратів',5,1,'Лови прискорення парами'],
+ ['Грибна ніч',7,0,'Збивай міни на поворотах'],
+ ['Крижані піки',6,0,'Стеж за рухомими мінами'],
+ ['Сади заходу',6,1,'Обирай верхню або нижню стежку'],
+ ['Вежі часу',5,3,'Стережися бічного вітру'],
+ ['Аметистові копальні',5,2,'Шукай просвіти між мінами'],
+ ['Вулкан',6,2,'Чергування різких спусків і злетів'],
+ ['Місячний фінал',6,3,'Вітер і подвійні пастки']
+]
+function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
+ const [,sheet,icons,extra,props]=art,[,img,tile]=SKY_COURSES[level],sky=art[img]
+ const lap=3600+level*300,total=lap*2,pi=Math.PI,clamp=x=>Math.max(-1,Math.min(1,x))
+ const colors=['#ffdc51','#ff5058','#649aff','#cb85ff','#ff922f','#41f9de']
+ const rivals=[1,2,3,4,5].map((id,i)=>({id,x:[-.78,.78,0,-.52,.52][i],y:[.3,.3,-.88,-.36,-.36][i],s:[17,17,68,124,124][i]}))
+ const objects=[],bursts=[]
+ const gap=level>=7?135:level>=4?155:190
+ for(let j=0;j<2;j++){
+   for(let i=0,d=200;d<lap-95;i++,d+=gap){
+     const dist=j*lap+d
+     const lane=(j?-1:1)*[0,-.7,.67,-.62,.72,0,.68,-.65][(i+level)%8]
+     const alt=level===0?0:.73*Math.sin(i*[0,1.58,.85,1.25,1.6,1,1.1,1.7,2.4,1.83][level]+j)
+     objects.push({kind:'ring',s:dist,x:lane,y:alt})
+     if((level===2||level===8)&&i%3===0)objects.push({kind:'ring',s:dist+65,x:lane,y:alt})
+     if(level===5)objects.push({kind:'ring',s:dist,x:-lane,y:alt>0?-.8:.8})
+     if(i%3!==0||level>=3)objects.push({kind:'orb',s:dist,x:lane?0:.73,y:level<2?0:-alt})
+     if(level>=7&&i%2)objects.push({kind:'orb',s:dist,x:lane?-lane:-.75,y:alt})
+   }
  }
- function move(dx){if(t>=0){x=clamp(x+dx*3.1);tilt=clamp(tilt+dx*14)}}
+ let y=0
+ let s=0,x=0,tilt=0,t=-3,boost=0,slow=0,spell=0,cool=0,flash=0,message='',done=false
+ // Each racer gets a separate chance at a pickup. Keep a held item until activated.
+ const names=['Мішечок','Щит','Слиз','Комета']
+ const players=[{id:0,get y(){return y},get x(){return x},get s(){return s}},...rivals]
+ for(const p of players)Object.assign(p,{item:0,shield:0,stun:0,slip:0,immune:0,deck:[],useAt:0})
+ const me=players[0],missiles=[],pools=[]
+ for(let distance=300;distance<total-200;distance+=600){
+   for(const lane of [-.68,0,.68])objects.push({kind:'bag',y:distance===300?0:Math.sin(distance/400)*.48,x:lane,s:distance})
+ }
+ function display(){
+   if(!slot)return
+   slot.disabled=!me.item
+   slot.dataset.item=me.item
+   slot.setAttribute('aria-label',me.item?'Використати · '+names[me.item]:'Порожньо · знайди мішечок')
+   slot.firstElementChild.textContent=me.item?names[me.item]:'Порожньо'
+ }
+ display()
+ function collect(p){
+   if(!p.deck.length){
+     p.deck=[1,2,3]
+     for(let i=2;i>0;i--){
+       const j=Math.floor(Math.random()*(i+1))
+       ;[p.deck[i],p.deck[j]]=[p.deck[j],p.deck[i]]
+     }
+   }
+   p.item=p.deck.pop();p.useAt=t+1.4+p.id*.45
+   if(!p.id){display();announce('У мішечку · '+names[p.item])}
+ }
+ function activate(p){
+   if(!p.item||t<0||done||p.s>=total)return
+   if(p.item===1){
+     p.shield=5;p.slip=p.stun=0
+     if(!p.id){slow=0;announce('Щит на 5 секунд')}
+   }else if(p.item===2){
+     pools.push({kind:'slime',y:p.y,s:p.s-8,x:p.x,owner:p,life:8})
+     if(!p.id)announce('Слиз позаду!')
+   }else{
+     const others=players.filter(q=>q!==p&&q.s<total)
+     const ahead=others.filter(q=>q.s>=p.s)
+     const target=(ahead.length?ahead:others).sort((a,b)=>Math.abs(p.s-a.s)-Math.abs(p.s-b.s))[0]
+     if(!target){if(!p.id){boost=2;announce('Комета прискорює фініш!');p.item=0;display()}return}
+     missiles.push({kind:'bolt',owner:p,target,life:1.55,height:p.y,y:p.y,origin:p.s,lane:p.x,s:p.s,x:p.x})
+     if(!p.id)announce('Комета летить!')
+   }
+   p.item=0
+   if(!p.id)display()
+ }
+ function strike(p,slime,attacker){
+   if(p.immune>0||p.s>=total)return
+   if(p.shield>0){if(!p.id)announce('Щит відбив удар!');return}
+   p.immune=3.2
+   if(slime)p.slip=1.45
+   else p.stun=1.15
+   if(!p.id){boost=0;announce(slime?'Слиз! Тримай курс':'Влучання комети!')}
+   else if(!attacker.id)announce(slime?'Суперник послизнувся!':'Комета влучила!')
+ }
+ function items(dt){
+   for(const p of players){
+     for(const k of ['slip','shield','immune','stun'])p[k]=Math.max(0,p[k]-dt)
+     if(p.slip){
+       const slide=Math.sin(p.slip*6)*dt*1.6
+       if(p.id)p.x=clamp(p.x+slide)
+       else{x=clamp(x+slide);tilt=slide*36}
+     }
+     if(p.id&&p.item&&t>p.useAt)activate(p)
+     if(!p.item&&p.s<total){
+       const bag=objects.find(o=>o.kind==='bag'&&o.s!==p.lastBag&&(!p.id||Math.floor(o.s/600)%5===p.id-1)&&o.s>=p.s-5&&o.s<=p.s+(!p.id&&spell?155:6)&&Math.abs(o.y-p.y)<.52&&Math.abs(o.x-p.x)<.35)
+       if(bag){
+         p.lastBag=bag.s;collect(p)
+         if(!p.id)for(const o of objects)if(o.kind==='bag'&&o.s===bag.s)o.used=true
+       }
+     }
+   }
+   for(const a of missiles){
+     a.life-=dt
+     const f=1-Math.max(0,a.life)/1.55
+     a.y=a.height+(a.target.y-a.height)*f;a.s=a.origin+(a.target.s-a.origin)*f;a.x=a.lane+(a.target.x-a.lane)*f
+     if(a.life<=0)strike(a.target,false,a.owner)
+   }
+   for(const o of pools){
+     o.life-=dt
+     const p=players.find(q=>q!==o.owner&&Math.abs(q.s-o.s)<9&&Math.abs(q.y-o.y)<.53&&Math.abs(q.x-o.x)<.41)
+     if(p){strike(p,true,o.owner);o.life=0}
+   }
+   for(const list of [pools,missiles])for(let i=list.length-1;i>=0;i--)if(list[i].life<=0)list.splice(i,1)
+ }
+ const place=()=>1+rivals.filter(r=>r.s>s).length
+ const angle=d=>d*2*pi/lap
+ const wave=a=>Math.sin((2+level%4)*a+level)*.18+Math.cos(3*a)*.12
+ const curve=d=>wave(angle(d))*2.35+Math.sin(angle(d)*6)*.22
+ const height=o=>o.y||0
+ function laneAt(o){
+   return o.kind==='orb'&&(o.s>lap||level>=4)?o.x+.22*Math.sin(t*2.7+o.s):o.x
+ }
+ function move(dx,dy=0){if(t>=0&&!me.stun){y=clamp(y+dy*3.3);x=clamp(x+dx*3.1);tilt=clamp(tilt+dx*14)}}
  function cast(){
    if(done||t<0||cool>0)return
    spell=.62;cool=1.1
@@ -25,54 +134,94 @@ function createBroomCup([sky,sheet],score,bar,wand,notice,reduced,finish){
    if(done)return
    t+=dt
    if(t<0)return
-   move(dt*.67*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))))
+   move(dt*.67*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))),dt*.7*(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))))
+   if(level===6||level===9)x=clamp(x+dt*.32*Math.sin(s*.015))
+   for(let i=bursts.length-1;i>=0;i--)if((bursts[i].age+=dt)>.58)bursts.splice(i,1)
    tilt*=Math.exp(-dt*6)
    boost=Math.max(0,boost-dt);slow=Math.max(0,slow-dt)
    spell=Math.max(0,spell-dt);cool=Math.max(0,cool-dt);flash=Math.max(0,flash-dt)
+   items(dt)
    const prev=s
-   s+=dt*(slow?58:boost?167:107)
+   s+=dt*(me.stun?18:me.slip?48:slow?58:boost?163:107)
    for(const r of rivals){
-     r.s+=dt*([0,131,123,116][r.id]+9*Math.sin(t*.83+r.id*2)+5*Math.sin(t*.44+r.id))
-     r.x+=(Math.sin(r.s*.009+r.id*3)*.74-r.x)*dt*1.6
+     const goal=objects.find(o=>o.kind==='ring'&&o.s>r.s)
+     const focus=.44+level*.045-r.id*.035
+     const chase=goal&&Math.sin(goal.s*13+r.id*47)<focus
+     const targetX=chase?goal.x:Math.sin(r.s*.009+r.id*3)*.74
+     const targetY=chase?goal.y:Math.sin(r.s*.013+r.id)*.7
+     if(!r.stun){
+       r.x+=(targetX-r.x)*dt*2.7
+       r.y+=(targetY-r.y)*dt*2.7
+     }
+     r.burst=Math.max(0,(r.burst||0)-dt)
+     const pace=108+level*2.55-r.id*1.25+6*Math.sin(t*.83+r.id*2)
+     r.s+=dt*(r.stun?18:r.slip?48:pace+(r.burst?32:0))
+     if(goal&&r.s>=goal.s&&Math.abs(r.x-goal.x)<.34&&Math.abs(r.y-goal.y)<.48)r.burst=1.12
    }
    for(const o of objects){
-     if(o.used||o.s<prev||o.s>s+155)continue
-     const near=Math.abs(x-laneAt(o))
+     if(o.kind==='bag'||o.used||o.s<prev||o.s>s+155)continue
+     const near=Math.hypot(x-laneAt(o),(y-height(o))*.67)
      if(o.kind==='orb'&&spell&&near<.53){
        o.used=true;boost=Math.max(boost,1.3);slow=0;announce('Закляття розбито!');continue
      }
      if(s<o.s)continue
      o.used=true
      if(near>.34)continue
+     if(o.kind==='orb'&&me.shield)continue
      if(o.kind==='orb'){slow=1.55;boost=0;announce('Удар! Уповільнення')}
-     else if(o.kind==='portal'){s+=140;announce('Короткий шлях · 140 м')}
-     else{boost=2;slow=0;announce('Попутний вітер!')}
+     else{
+       bursts.push({x:o.x,y:o.y,age:0})
+       boost=Math.min(3,boost+1.6);slow=0;announce('Прискорення!')
+     }
    }
    if(prev<lap&&s>=lap)announce('Друге коло!')
    if(s>=total){done=true;finish(place(),t)}
  }
- function paint(g,W,H){
+ function paint(g,W,H,mapTop=96,mapLeft=12){
    const u=Math.min(W,H),track=Math.min(W*.375,H*.58),horizon=H*.345
-   const bh=Math.max(H,W*sky.height/sky.width)*1.13,bw=bh*sky.width/sky.height
-   g.drawImage(sky,(W-bw)*(.5+.32*curve(s)),(H-bh)*.55,bw,bh)
-   // Perspective projection: the track converges towards the next bend.
-   function project(z,lane=0){
+   const cols=img===5||img===6?2:1,sw=sky.width/cols,sh=sky.height/cols
+   const bh=Math.max(H,W*sh/sw)*1.12,bw=bh*sw/sh
+   const blur=boost&&!reduced?Math.min(1,boost*3):0
+   for(let i=0;i<=(blur?5:0);i++){
+     const z=1+blur*.014*i
+     g.globalAlpha=i?.145:1
+     g.drawImage(sky,tile%2*sw+5,Math.floor(tile/2)*sh+5,sw-10,sh-10,(W-bw*z)*(.5+.32*curve(s)),(H-bh*z)*.55,bw*z,bh*z)
+   }
+   g.globalAlpha=1
+   function project(z,lane=0,alt=1.45){
      const k=120/(120+z)
      const bend=track*(curve(s+z*.65)-curve(s)*.7)*(1-k)*1.22
-     return {x:W*.5+bend+track*k*lane,y:horizon+H*.392*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
+     return {x:W*.5+bend+track*k*lane,y:horizon+H*(.278+alt*.18)*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
+   }
+   function prop(n,size){
+     g.drawImage(props,n%2*500+2,Math.floor(n/2)*500+2,496,496,-size/2,-size/2,size,size)
    }
    function line(a,b,color,width){
      g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokeStyle=color;g.lineWidth=width;g.stroke()
    }
+   function icon(n,width){
+     g.drawImage(icons,(n%2)*500+4,Math.floor(n/2)*500+4,492,492,-width/2,-width/2,width,width)
+   }
    function racer(id,at,lean){
      const size=u*.26*at.k
      g.save();g.translate(at.x,at.y-size*.1+(reduced?0:Math.sin(t*5+id)*size*.02));g.rotate(lean*.24)
-     if(id===0&&boost){
+     const p=players[id]
+     if(p.shield){
+       g.fillStyle='#57eeff35';g.strokeStyle='#93ffff';g.lineWidth=3
+       g.beginPath();g.arc(0,0,size*.56,0,2*pi);g.fill();g.stroke()
+     }
+     if(p.stun&&!reduced)g.rotate(Math.sin(p.stun*22)*.45)
+     if(p.slip)g.rotate(Math.sin(p.slip*10)*.36)
+     if(id===0&&boost||p.burst){
        const glow=g.createLinearGradient(0,0,0,size*1.25)
        glow.addColorStop(0,'#fffa8a');glow.addColorStop(1,'#ffb62000')
        g.fillStyle=glow;g.beginPath();g.moveTo(-size*.13,size*.28);g.lineTo(size*.13,size*.28);g.lineTo(0,size*1.4);g.fill()
      }
-     g.drawImage(sheet,id%2*500,Math.floor(id/2)*500,500,500,-size*.5,-size*.5,size,size)
+     g.drawImage(id<4?sheet:extra,id%2*500,Math.floor(id%4/2)*500,500,500,-size*.5,-size*.5,size,size)
+     if(id){
+       g.fillStyle=colors[id];g.strokeStyle='#152338';g.lineWidth=1.5
+       g.beginPath();g.arc(0,-size*.55,Math.max(3,size*.065),0,7);g.fill();g.stroke()
+     }
      if(!id&&spell){
        g.strokeStyle='#c2ffff';g.shadowColor='#12e6ff';g.shadowBlur=14;g.lineWidth=4
        g.beginPath();g.arc(0,0,size*(.58+.48*(.62-spell)),pi*1.07,pi*1.93);g.stroke()
@@ -97,38 +246,40 @@ function createBroomCup([sky,sheet],score,bar,wand,notice,reduced,finish){
      if(Math.round((s+z)/10)%3===0)for(const l of [-.32,.32])line(project(z,l),project(z-8,l),'#fffaacb0',3*a.k)
    }
    g.globalAlpha=1
-   const scene=[...objects.filter(o=>!o.used&&o.s>=s),...rivals,{id:0,s,x},{kind:'finish',s:s<lap?lap:total,x:0}]
+   const scene=[...objects.filter(o=>!o.used&&o.s>=s),...pools,...missiles,...players,{kind:'finish',s:s<lap?lap:total,x:0}]
+   for(let i=Math.floor((s-40)/110);i*110<s+limit;i++){
+     scene.push({kind:'prop',s:i*110,x:i%2?-1.69:1.75,y:.28+Math.sin(i)*.83,n:[0,1,3,0,3,1][Math.abs(i+level)%6]})
+   }
    scene.sort((a,b)=>b.s-a.s)
    for(const o of scene){
      const z=o.s-s
      if(z>limit||z< -40)continue
-     const at=project(z,laneAt(o)),size=u*at.k
+     const at=project(z,laneAt(o),height(o)),size=u*at.k
      g.save();g.globalAlpha=Math.min(1,(limit-z)/120)
      if(o.id!==undefined)racer(o.id,at,o.id?Math.sin(o.s*.009)*.4:tilt)
      else{
-       g.translate(at.x,at.y-size*.1)
-       if(o.kind==='finish'){
+       g.translate(at.x,at.y-size*.026)
+       if(o.kind==='prop')prop(o.n,size*.6)
+       else if(o.kind==='bag'){
+         g.translate(0,reduced?0:Math.sin(t*4+o.x)*size*.025)
+         g.shadowBlur=14;g.shadowColor='#ffbf4b';icon(0,size*.226)
+       }else if(o.kind==='slime'){
+         g.translate(0,size*.09);g.scale(1,.55);icon(2,size*.31)
+       }else if(o.kind==='bolt'){
+         g.shadowBlur=14;g.shadowColor='#ffa63a';icon(3,size*.2)
+       }else if(o.kind==='finish'){
          const width=track*2.4*at.k
          for(let j=0;j<16;j++)for(let row=0;row<2;row++){
            g.fillStyle=(j+row)%2?'#113c37':'#ffedb5'
            g.fillRect(-width/2+j*width/16,-size*.36+row*width/16,width/16+1,width/16+1)
          }
        }else if(o.kind==='orb'){
-         g.fillStyle='#821439';g.strokeStyle='#ffa09a';g.lineWidth=size*.012
-         g.beginPath()
-         for(let i=0;i<20;i++){const a=i*pi/10+t,r=size*(i%2?.089:.14);g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
-         g.closePath();g.fill();g.stroke()
-         g.fillStyle='#ffdea2';g.beginPath();g.arc(0,0,size*.037,0,7);g.fill()
+         prop(2,size*.29)
        }else{
-         const portal=o.kind==='portal'
-         g.strokeStyle=g.shadowColor=portal?'#37faff':'#ffc438';g.shadowBlur=13;g.lineWidth=size*.023
+         g.strokeStyle=g.shadowColor='#ffc438';g.shadowBlur=13;g.lineWidth=size*.023
          g.beginPath();g.ellipse(0,0,size*.139,size*.17,0,0,7);g.stroke()
          g.lineWidth=size*.006;g.strokeStyle='#fffbcf';g.stroke()
-         if(portal){
-           g.rotate(t*2);g.beginPath()
-           for(let j=0;j<75;j++)g.lineTo(size*j*.0016*Math.cos(j*.17),size*j*.0016*Math.sin(j*.17))
-           g.stroke()
-         }else for(const y of [-.04,.024]){
+         for(const y of [-.04,.024]){
            g.beginPath();g.moveTo(-size*.05,size*y);g.lineTo(0,size*(y-.032));g.lineTo(size*.05,size*y);g.stroke()
          }
        }
@@ -144,11 +295,51 @@ function createBroomCup([sky,sheet],score,bar,wand,notice,reduced,finish){
      }
      g.restore()
    }
-   score.textContent=place()+'/4  ·  Коло '+(s<lap?1:2)+'/2  ·  '+Math.max(0,t).toFixed(1)+' с'
+   for(const b of bursts){
+     const at=project(0,b.x,b.y),f=b.age/.58
+     g.save();g.globalAlpha=1-f
+     for(let i=0;i<36;i++){
+       const a=i*2*pi/36,r=u*(.14+(reduced?0:f*(.15+.12*Math.sin(i*42))))
+       g.fillStyle=['#fffef1','#ffcb39','#74fff5'][i%3]
+       const X=at.x+r*Math.cos(a),Y=at.y+r*1.14*Math.sin(a),l=u*.014*(1-f)
+       g.fillRect(X-l,Y-l*.25,2*l,l*.5);g.fillRect(X-l*.25,Y-l,l*.5,2*l)
+     }
+     g.restore()
+   }
+   // The map and the projected bends share the same periodic course profile.
+   const R=Math.min(64,u*.136),radius=R*.78
+   g.save();g.translate(R+mapLeft,mapTop+R)
+   g.fillStyle='#081928c9';g.strokeStyle='#ffe0a6';g.lineWidth=1
+   g.beginPath();g.arc(0,0,R,0,7);g.fill();g.stroke()
+   function mapPoint(a){
+     const r=radius*(.86+wave(a)*.67)
+     return {x:Math.sin(a)*r,y:-Math.cos(a)*r*.91}
+   }
+   g.beginPath()
+   for(let i=0;i<=120;i++){const p=mapPoint(i*pi/60);g.lineTo(p.x,p.y)}
+   g.closePath();g.lineWidth=7;g.strokeStyle='#bba781';g.stroke()
+   g.lineWidth=4;g.strokeStyle='#344349';g.stroke()
+   const dots=[]
+   for(const p of players){
+     const a=angle(Math.min(total,p.s)),q=mapPoint(a)
+     let X=q.x,Y=q.y
+     for(let j=0;j<60&&dots.some(d=>Math.hypot(X-d.x,Y-d.y)<14);j++){
+       X=q.x+Math.cos(j*2.4)*Math.sqrt(j+1)*6;Y=q.y+Math.sin(j*2.4)*Math.sqrt(j+1)*6
+     }
+     dots.push({x:X,y:Y})
+     g.save();g.translate(X,Y);g.rotate(a);g.fillStyle=colors[p.id];g.strokeStyle='#0a1521';g.lineWidth=1.7
+     g.beginPath()
+     if(p.id)g.arc(0,0,6,0,7)
+     else{g.moveTo(12,0);g.lineTo(-8,-9);g.lineTo(-4,0);g.lineTo(-8,9);g.closePath()}
+     g.fill();g.stroke();g.restore()
+   }
+   g.restore()
+   score.textContent=place()+'/6  ·  Коло '+(s<lap?1:2)+'/2  ·  '+Math.max(0,t).toFixed(1)+' с'
    bar.style.width=s/total*100+'%'
    wand.disabled=cool>0||t<0
-   notice.hidden=t>=.65&&!flash
-   notice.textContent=t<0?Math.ceil(-t):t<.65?'Рушай!':message
+   const incoming=missiles.some(a=>a.target===me)
+   notice.hidden=t>=.65&&!flash&&!incoming&&!me.shield
+   notice.textContent=t<0?Math.ceil(-t):t<.65?'Рушай!':incoming&&!me.shield?'☄ На тебе летить комета!':flash?message:'Щит · '+Math.ceil(me.shield)+' с'
  }
- return {step,paint,cast,move}
+ return {step,paint,cast,move,use:()=>activate(me)}
 }

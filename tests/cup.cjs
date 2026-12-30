@@ -18,6 +18,9 @@ const fs=require('fs'),assert=require('node:assert/strict')
  for(const [width,height] of [[844,390],[390,844]]){
    await page.setViewportSize({width,height})
    await page.locator('.race-tab').tap()
+   if(process.env.PHOTOS)await page.screenshot({path:'menu'+width+'.png'})
+   assert.equal(await page.locator('.circuits button').count(),10)
+   await page.locator('.circuits button').first().tap()
    await tap('Старт перегонів')
    await page.waitForTimeout(300)
    if(process.env.PHOTOS)await page.screenshot({path:'cup'+width+'.png'})
@@ -25,10 +28,15 @@ const fs=require('fs'),assert=require('node:assert/strict')
    await page.evaluate(()=>{for(let i=0;i<320;i++)testFlight.step(.01)})
    await page.touchscreen.tap(200,190);await page.touchscreen.tap(200,190)
    await page.waitForFunction(()=>document.querySelector('.wand').disabled)
+   await page.evaluate(()=>{for(let i=0;i<230;i++)testFlight.step(.01);testFlight.draw()})
+   await page.waitForFunction(()=>!document.querySelector('.loot').disabled)
+   if(process.env.PHOTOS)await page.screenshot({path:'loot'+width+'.png'})
+   await page.locator('.loot').tap()
+   assert(await page.locator('.loot').isDisabled())
    const result=await page.evaluate(()=>{
      const a=testFlight
-     for(let i=0;i<8500&&a.mode==='play';i++){
-       if(i%150===0)a.race.cast()
+     for(let i=0;i<21000&&a.mode==='play';i++){
+       if(i%150===0)a.race.cast();if(i%130===0)a.race.use()
        if(i%250===0)a.race.move(i%500?.25:-.25,0)
        a.step(.01)
        if(i%80===0&&a.mode==='play')a.draw()
@@ -40,6 +48,22 @@ const fs=require('fs'),assert=require('node:assert/strict')
    assert.deepEqual(result[1],result[2])
    await tap('До вибору рівня')
  }
+ await page.locator('.race-tab').tap()
+ for(let n=1;n<10;n++){
+   await page.locator('.circuits button').nth(n).tap()
+   await tap('Старт перегонів')
+   const saved=await page.evaluate(()=>{
+     const a=testFlight
+     for(let i=0;i<20000&&a.mode==='play';i++){
+       if(i%100===0){a.steer(30,i%200?80:-80);a.draw()}
+       a.step(.01)
+     }
+     return player.broomCup.last
+   })
+   assert.equal(saved,n)
+   await tap('Усі траси')
+ }
+ await tap('До вибору рівня')
  await tap('Почати політ');await page.locator('.shield').waitFor()
  assert.deepEqual(errors,[])
  }finally{await browser.close()}

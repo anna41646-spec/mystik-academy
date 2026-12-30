@@ -6,6 +6,7 @@ function mountFlight(host){
  <div class="hud" hidden><span class="score"></span><span class="track"><i></i></span><button aria-label="Пауза">Ⅱ</button></div>
  <div class="notice" role="status" hidden></div>
  <button class="wand" hidden aria-label="Відбити паличкою"></button>
+ <button class="loot" hidden><span></span></button>
  <button class="shield" hidden aria-label="Магічний щит">🛡</button>
  <div class="veil"><div class="flight-card"><div class="folio"></div><div class="rider"></div></div></div>`
  host.replaceChildren(root)
@@ -13,9 +14,9 @@ function mountFlight(host){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const life=new AbortController(),on=(el,event,fn)=>el.addEventListener(event,fn,{signal:life.signal})
  let state='load',ride=player.flight?.ride===1?1:0,raf=0,prev=0,pointer=null
- let lastTap=null,race=null
+ let lastTap=null,race=null,mapTop,mapLeft
  let forest,atlas,riders,run,W,H,scale,top,heroX
- const wand=q('.wand'),notice=q('.notice'),keys=new Set()
+ const loot=q('.loot'),wand=q('.wand'),notice=q('.notice'),keys=new Set()
  const maps=[
    ['Ліс хижих рослин','moss',12,895,136,4,'Облітай квіти й торкайся кліток із котиками.'],
    ['Долина водоспадів','falls',20,852,164,3,'Між рухомими уступами чатують кажани. Відбивай вогняні кулі!'],
@@ -28,7 +29,7 @@ function mountFlight(host){
  watch.observe(document.body,{childList:true,subtree:true})
  function panel(mode,title){
    state=mode;lastTap=null;keys.clear();pointer=null;cancelAnimationFrame(raf)
-   hud.hidden=shield.hidden=wand.hidden=notice.hidden=true;veil.hidden=false;veil.scrollTop=0
+   loot.hidden=hud.hidden=shield.hidden=wand.hidden=notice.hidden=true;veil.hidden=false;veil.scrollTop=0
    folio.innerHTML='<div class="eyebrow">Поле польотів  ✦  0'+(level+1)+'</div><h2 class="flight-title">'+title+'</h2>'
    q('.rider').style.backgroundPosition=ride?'center bottom':'center top'
  }
@@ -41,17 +42,29 @@ function mountFlight(host){
    const row=line('','row');btn('До академії',leave,row)
    FieldMagic.discoveries(folio,true)
  }
- const raceTip='Веди пальцем ліворуч і праворуч. Золоті кільця прискорюють, бірюзові портали скорочують шлях. Двічі торкнися екрана, щоб розбити перепону.'
- let art=null
+ const raceTip='Веди пальцем у будь-який бік, щоб змінити напрям і висоту. Двічі торкнись екрана, щоб розбити міну або дістати мішечок. Кнопка праворуч вмикає щит, запускає комету або залишає слиз позаду.'
+ const files=['skyway','racers','cup-items','students','sky-props','realms-b','realms-a','dusk']
+ let art=null,course=player.broomCup?.last??0
  async function raceMenu(){
+   race=null;cv.hidden=true
    panel('raceMenu','Кубок небесних веж')
-   root.classList.add('racing');root.style.backgroundImage='url(./skyway.webp)'
-   line('2 кола  ·  4 учасники'+(player.broomCup?'  ·  Рекорд '+player.broomCup.time.toFixed(1)+' с':''),'record')
-   line(raceTip)
-   const startButton=btn('Завантаження…',beginRace,folio,'sun');startButton.disabled=true
-   btn('До вибору рівня',menu)
+   root.classList.add('racing')
+   const grid=line('','circuits')
+   SKY_COURSES.forEach(([title,n,tile],i)=>{
+     const b=btn((i+1)+' · '+title,()=>{course=i;raceMenu()},grid)
+     b.setAttribute('aria-pressed',String(i===course))
+     b.style.backgroundImage='linear-gradient(transparent,#05131be8),url(./'+files[n]+'.webp)'
+     b.style.backgroundSize='100% 100%,'+(n===5||n===6?'200% 200%':'cover')
+     b.style.backgroundPosition='center,'+(tile%2?'right':'left')+' '+(tile>1?'bottom':'top')
+   })
+   const rec=player.broomCup?.tracks?.[course]
+   line('2 кола  ·  6 учасників  ·  '+(7200+600*course)+' м'+(rec?'  ·  Рекорд '+rec.time.toFixed(1)+' с':''),'record')
+   line(SKY_COURSES[course][3]+'. Веди пальцем у будь-який бік. Подвійний дотик — паличка.')
+   const row=line('','row')
+   const startButton=btn('Завантаження…',beginRace,row,'sun');startButton.disabled=true
+   btn('До вибору рівня',menu,row)
    try{
-     art??=await Promise.all(['skyway','racers'].map(async name=>{const img=new Image();img.src='./'+name+'.webp';await img.decode();return img}))
+     art??=await Promise.all(files.map(async name=>{const img=new Image();img.src='./'+name+'.webp';await img.decode();return img}))
      startButton.disabled=false;startButton.textContent='Старт перегонів'
    }catch{startButton.textContent='Спробувати ще раз';startButton.onclick=raceMenu;startButton.disabled=false}
  }
@@ -60,14 +73,17 @@ function mountFlight(host){
    race=createBroomCup(art,score,bar,wand,notice,reduced,(place,time)=>{
      panel('raceResult',place===1?'Перемога!':place+' місце')
      const old=player.broomCup
-     const cup={time:Math.min(old?.time??Infinity,time),best:Math.min(old?.best??4,place),wins:(old?.wins||0)+Number(place===1)}
-     const reward=[0,30,18,10,5][place]
+     const previous=old?.tracks?.[course]
+     const record={time:Math.min(previous?.time??Infinity,time),best:Math.min(previous?.best??6,place),wins:(previous?.wins||0)+Number(place===1)}
+     const cup={...old,last:course,tracks:{...old?.tracks,[course]:record},time:Math.min(old?.time??Infinity,time),best:Math.min(old?.best??6,place),wins:(old?.wins||0)+Number(place===1)}
+     const reward=[0,30,18,10,6,4,2][place]
      const candidate={...player,broomCup:cup,coins:player.coins+reward,lastSaved:new Date().toISOString()}
-     line('Час '+time.toFixed(1)+' с  ·  '+place+' / 4')
-     if(persistHero(candidate)){Object.assign(player,candidate);updateHeader();line('Рекорд '+cup.time.toFixed(1)+' с  ·  +'+reward+' аурінів','record')}
+     line(SKY_COURSES[course][0]+' · Час '+time.toFixed(1)+' с  ·  '+place+' / 6')
+     if(persistHero(candidate)){Object.assign(player,candidate);updateHeader();line('Рекорд '+record.time.toFixed(1)+' с  ·  +'+reward+' аурінів','record')}
      else line('Не вдалося зберегти результат')
-     btn('Ще одні перегони',beginRace,folio,'sun');btn('До вибору рівня',menu);exits()
-   })
+     if(course<9)btn('Наступна траса',()=>{course++;raceMenu()},folio,'sun')
+     btn('Усі траси',raceMenu);btn('Ще одні перегони',beginRace);btn('До вибору рівня',menu);exits()
+   },loot,course)
    play()
  }
  function menu(){
@@ -146,7 +162,7 @@ function mountFlight(host){
    run=structuredClone(checkpoint);run.hp=hearts;run.safe=2;run.hurt=0;run.shots=[];run.dx=run.lag=run.blocked=run.edgeTime=0;run.y=270;play()
  }
  function play(){
-   state='play';veil.hidden=true;cv.hidden=hud.hidden=wand.hidden=false;shield.hidden=!!race;prev=0
+   state='play';veil.hidden=true;cv.hidden=hud.hidden=wand.hidden=false;shield.hidden=!!race;loot.hidden=!race;prev=0
    raf=requestAnimationFrame(loop)
  }
  function pause(){
@@ -180,6 +196,7 @@ function mountFlight(host){
    btn('Ще один політ',start);btn('До вибору рівня',menu);exits()
  }
  function guard(){if(!race&&state==='play'&&run.cool<=0){run.guard=3;run.cool=11}}
+ loot.onclick=()=>{if(state==='play')race?.use()}
  q('.hud button').onclick=pause;shield.onclick=guard
  function cast(){
    if(race){if(state==='play')race.cast();return}
@@ -254,7 +271,7 @@ function mountFlight(host){
    if(state!=='play')return
    if(e.code.startsWith('Arrow')){e.preventDefault();keys.add(e.code)}
    if(e.code==='Space'){e.preventDefault();cast()}
-   if(e.code==='KeyS')guard()
+   if(e.code==='KeyS'&&!e.repeat){if(race)race.use();else guard()}
  })
  on(window,'keyup',e=>keys.delete(e.code))
  on(window,'blur',pause);on(document,'visibilitychange',()=>{if(document.hidden)pause()})
@@ -264,6 +281,7 @@ function mountFlight(host){
    cv.width=Math.round(w*d);cv.height=Math.round(h*d)
    scale=Math.min(cv.height/540,cv.width/560);W=cv.width/scale;H=cv.height/scale
    top=(H-540)/2;heroX=Math.min(246,W*.23)
+   mapTop=(parseFloat(getComputedStyle(hud).top)+62)*H/h;mapLeft=(parseFloat(getComputedStyle(hud).left)+4)*W/w
    if(run&&!race){
      const x=run.x+run.dx
      run.dx=clamp(run.dx,78-heroX,W*.8-heroX)
@@ -410,7 +428,7 @@ function mountFlight(host){
  }
  function trialY(a){return a.y+(level===0?22*Math.sin(run.t*3+a.k):level===1?32*Math.sin(run.t*2+a.k):0)}
  function draw(){
-   if(race){race.paint(g,W,H);return}
+   if(race){race.paint(g,W,H,mapTop,mapLeft);return}
    const r=run,offset=heroX-r.x,t=r.t
    const bw=Math.max(H*forest.width/forest.height,W),bh=bw*forest.height/forest.width
    const scroll=r.x*.19

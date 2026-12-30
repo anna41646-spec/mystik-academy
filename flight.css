@@ -47,3 +47,18 @@
 #flight.racing .eyebrow:before{content:'Перегони на мітлах';font-size:12px}
 #flight .notice{max-width:90%;white-space:normal;width:max-content}
 @media(max-height:500px){#flight .routes{gap:4px}#flight .routes button{font-size:12px;padding:4px 7px}}
+#flight .loot{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:2px solid #ffe6a5;padding:0;background:#26153d url(./cup-items.webp) top left/200% 200% no-repeat;touch-action:none}
+#flight .loot:disabled{opacity:.64;filter:grayscale(.7)}
+#flight .loot[data-item="1"]{background-position:right top}
+#flight .loot[data-item="2"]{background-position:left bottom}
+#flight .loot[data-item="3"]{background-position:right bottom}
+#flight .loot span{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);border-radius:8px;padding:3px 7px;background:#1f1535;color:#fff4cd;font:600 12px system-ui}
+#flight.racing .rider{display:none}
+#flight.racing .folio{width:min(760px,100%);padding:16px}
+#flight .circuits{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
+#flight .circuits button{border-radius:11px;min-height:clamp(54px,11vh,96px);color:white;display:flex;align-items:end;justify-content:center;text-shadow:0 2px 3px #000;font:700 13px system-ui;padding:4px;border:1px solid #fff3}
+#flight .circuits button[aria-pressed=true]{border-color:#ffdb58;box-shadow:0 0 0 2px #ffc44b;color:#ffe796}
+#flight.racing .row .sun{width:auto;margin:0}
+#flight.racing .tip{font-size:13px;margin:6px auto}
+@media(max-width:620px){#flight .circuits{grid-template-columns:repeat(2,1fr)}#flight .circuits button{min-height:clamp(48px,8vh,80px)}}
+@media(max-height:500px){#flight.racing .folio{padding:9px 16px}#flight.racing .eyebrow{display:none}#flight.racing .row{margin:0}}
