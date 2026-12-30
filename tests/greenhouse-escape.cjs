@@ -53,3 +53,22 @@ assert.ok(gl.gliding&&gl.vy<=core.cfg.glide,'glide clamps descent');
 glide.tick(dt,{});
 assert.equal(gl.gliding,false,'release stops glide');
 console.log('PASS carry x/y, wall launch, growth bridge, flex leaf and glide release');
+
+
+for(let id=0;id<core.chapters.length;id++){
+ const run=core.create(core.makeLevel(id),true);let until=0,last=0;
+ for(let i=0;i<120*90&&!run.s.finished;i++){
+   const p=run.s.p,t=run.s.time,g=p.ground,gate=run.s.level.gates?.[run.s.phase];
+   const wantGate=gate&&gate.y<340&&p.x>gate.x-170&&p.x<gate.x+55;
+   const gap=g&&g.x+g.w-p.x-p.w<45;
+   if(g&&(gap||wantGate)&&t>until+.1)until=t+.95;
+   const down=id===0?p.x>3220&&p.x<3490:run.s.level.platforms.some(o=>o.solid&&o.y+o.h<378&&o.x-p.x<90&&o.x+o.w>p.x);
+   const right=!(gate&&p.x>gate.x-10&&p.x<gate.x+55&&!gate.done&&gate.y<340);
+   run.tick(dt,{right,run:true,jump:t<until&&!down,down,attack:i%32===0});
+   if(p.x<last-200)until=0;last=p.x;
+ }
+ assert.equal(run.s.finished,true,'chapter '+(id+1)+' route');
+ assert.equal(run.s.deaths,0,'chapter '+(id+1)+' accessible route');
+ assert.equal(run.s.phase,run.s.level.gates?.length||0,'all finale gates');
+ console.log('PASS chapter '+(id+1)+' / '+run.s.time.toFixed(2)+'s');
+}
