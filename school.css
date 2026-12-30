@@ -36,3 +36,18 @@
 @keyframes hs-demo{50%{transform:translate(6px,-3px) rotate(19deg)}}
 @media(orientation:portrait){#herb-school .hs-page.hs-teach{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44%) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#herb-school .hs-show img{animation:none}}
+#herb-school .hs-varieties{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}
+#herb-school .hs-varieties button[data-act]{font-size:14px;padding:5px 8px;flex:auto}
+#herb-school .hs-support{display:none}
+#herb-school article{font-size:clamp(17px,4.2vw,20px)}
+#herb-school .hs-teach article button[data-act]{min-height:48px}
+@media(min-height:715px) and (max-aspect-ratio:3/5){
+ #herb-school .hs-help{display:grid;grid-template-rows:min(19dvh,180px) minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:4px}
+ #herb-school .hs-support{display:flex;position:relative;align-items:center;padding:5px 12px 5px 32%;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#1b2c2266,#122c23ec 41%),url(gh2/room.webp) center/cover;border:3px double #cda363;color:#fff4d8}
+ #herb-school .hs-support .hs-face{left:-6%;width:43%;height:145%;top:3%;object-position:center top}
+ #herb-school .hs-support div{max-height:100%;overflow:auto}
+ #herb-school .hs-support .hs-cap{margin:3px 0;color:#e8c38b}
+ #herb-school .hs-support p{margin:3px 0;color:#fff0d2;font-size:15px}
+ #herb-school .hs-help .cv-info{background:#ffedc8;color:#36291a;border:3px double #a17b48;width:100%;padding:12px;border-radius:8px}
+ #herb-school .cv-info .cv-msg,#herb-school .cv-info .cv-status{color:#295840}
+}

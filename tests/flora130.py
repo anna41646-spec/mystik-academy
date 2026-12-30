@@ -69,6 +69,21 @@ with sync_playwright() as pw:
    for sel in ['.hs-page','.fg-game','.hs-x','.fg-info']:
     a=p.locator(sel).bounding_box()
     assert a['x']>=-1 and a['x']+a['width']<=w+1 and a['y']+a['height']<=h+1 and a['width']>0,(sel,a)
+  cl('.hs-return')
+  cl('.hs-return')
+  for i,q in [(0,'.herb-seedbed canvas'),(1,'.soil-stage'),(5,'.clm-box input')]:
+   p.locator('.hs-grid').last.locator('button').nth(i).click()
+   cl('.hs-primary')
+   p.locator(q).first.wait_for()
+   snap('extra'+str(i))
+   if i==5:
+    for j in range(4):
+     el=p.locator(q).nth(j)
+     el.evaluate('e=>{e.value=[0,50,19,2][Array.from(e.closest(".clm-box").querySelectorAll("input")).indexOf(e)];e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"))}')
+    p.locator('.hs-banner').wait_for()
+   cl('.hs-return')
+   cl('.hs-return')
+  print('PASS additional stations',engine)
   assert not errors,errors
   print('PASS reload and fit',engine)
  finally:

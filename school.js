@@ -60,16 +60,36 @@ function open(action,closed,pose){
   (s.easy?button('Класичні столи з кнопками',()=>legacy('teacher')):'')+
   (base.plots&&Object.values(base.plots).some(x=>x.stage>0&&x.stage<18)?button('Мої попередні посадки',()=>legacy('seed')):'')}
  function legacy(route){navAfter=()=>openGardenStation(route,closed,pose);exit()}
+ const extraNames={0:'Лоток на 20 рослин',1:'Майстерня ґрунтів',5:'Під скляним куполом'}
+ function plantsFor(ret){return '<div class="hs-varieties">'+names.map((t,i)=>button(t,()=>{s.plant=i;if(keep())ret()},s.plant===i?'hs-on':'')).join('')+'</div>'}
+ function extra(i){
+   const p=s.plant,key='work-'+i+'-'+p,mod=({0:Seedbed,1:Soil,5:Climate})[i]
+   const ret=()=>desk(i)
+   view(extraNames[i],ret,()=>'<div class="hs-work"></div>','hs-play',p)
+   playing=true;let done=false
+   cleanup=mod.mount($('.hs-work'),{plant:p,save:structuredClone(s.runs[key]||null),easy:!!s.easy,
+     onSave:data=>{if(playing&&!done&&!dead){s.runs[key]=structuredClone(data);keep()}},
+     onFinish:score=>{
+       if(done||dead||!playing)return
+       done=true;delete s.runs[key]
+       s.scores[key]=Math.max(s.scores[key]||0,score)
+       if(!s.plants.includes(p))s.plants.push(p)
+       s.observations.unshift('День '+(day()+1)+' · '+names[p]+' · '+extraNames[i]+' · '+score+'/100')
+       s.observations.length=Math.min(60,s.observations.length)
+       if(keep())result(score,ret,()=>extra(i),'Я записала результат у щоденник спостережень.')
+     }})
+ }
  function desk(i){
    if(i===6)return home()
-   view('Стіл '+(i+1),home,()=>hero(i+1,'Практична робота',desks[i])+primary('Моя розсада · '+names[s.plant],garden)+difficulty()+
+   view('Стіл '+(i+1),home,()=>hero(i+1,'Практична робота',desks[i])+plantsFor(()=>desk(i))+
+     (extraNames[i]?primary(extraNames[i],()=>extra(i)):'')+button('Моя розсада · '+names[s.plant],()=>grow(s.plant))+difficulty()+
      grid(stations[i].map(g=>mini(g,()=>desk(i))))+
      button('Усі мініігри',()=>arcade())+button('Гербарій',()=>book(null,20))+
      (s.easy?button('Доступний стіл',()=>legacy(routes[i])):''))
  }
  function difficulty(){return '<div class="hs-pick">'+['Навчання','Практика','Майстерність'].map((t,i)=>button(t,()=>{s.level=i+1;if(keep()){$('.hs-pick').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('hs-on',i===j))}},s.level===i+1?'hs-on':'')).join('')+'</div>'}
  function mini(g,ret){return line(Field.title(g),Object.keys(s.runs).some(k=>k.startsWith('free-'+g+'-'))?'Робота триває':s.scores[g]!=null?'Рекорд · '+s.scores[g]+'/100':'Стіл '+(1+stations.findIndex(z=>z.includes(g))),()=>play(g,ret))}
- function arcade(){view('Практикум',home,()=>difficulty()+grid(Array.from({length:15},(_,j)=>mini(j+1,arcade))))}
+ function arcade(){view('Практикум',home,()=>plantsFor(arcade)+difficulty()+grid(Array.from({length:15},(_,j)=>mini(j+1,arcade))))}
  function curriculum(){
    const c=s.course
    view('Навчальна програма',home,()=>'<div class="hs-pick">'+courses.map((t,i)=>button('Курс '+(i+1),()=>{s.course=i;if(keep())curriculum()},c===i?'hs-on':'')).join('')+'</div>'+title(courses[c])+
@@ -88,7 +108,7 @@ function open(action,closed,pose){
    const face=$('canvas.hs-face');if(!face)return
    const ctx=face.getContext('2d');let last=-200
    function tick(t){if(dead||!face.isConnected)return
-     if(!paused&&t-last>66){ctx.clearRect(0,0,240,360);ctx.drawImage(pose(mood,t/1000,0,1,0,face),0,0);last=t}
+     if(!paused&&t-last>66&&face.offsetWidth){ctx.clearRect(0,0,240,360);ctx.drawImage(pose(mood,t/1000,0,1,0,face),0,0);last=t}
      raf=requestAnimationFrame(tick)}
    raf=requestAnimationFrame(tick)
  }
@@ -115,11 +135,15 @@ function open(action,closed,pose){
  }
 
 
+ function work(p,sub){
+   return '<div class="hs-support"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div>'+cap('Порада професорки')+'<b>'+names[p]+'</b><p>'+sub+'</p></div></div><div class="hs-work"></div>'
+ }
  function play(g,ret,type='free',i=s.plant){
    const p=type==='free'?i:lessons[i].plant
    const level=type==='exam'?3:type==='free'?s.level:Math.min(3,1+Math.floor(i/12))
    const key=[type,g,i,level].join('-')
-   view(Field.title(g),ret,()=>'<div class="hs-work"></div>','hs-play',p)
+   view(Field.title(g),ret,()=>work(p,type==='lesson'?lessons[i].demo:'Роздивись зразок у книзі. Поки читаєш, час вправи зупиняється.'),'hs-play hs-help',p)
+   animate('teach')
    playing=true
    let finished=false
    cleanup=Field.mount($('.hs-work'),{id:g,plant:p,level,easy:!!s.easy,save:structuredClone(s.runs[key]||null),
@@ -186,7 +210,8 @@ function open(action,closed,pose){
  function grow(slot){
    const p=slot===5?1:slot,name=slot===5?'Місячна перлина':names[p]
    s.plant=p;if(!s.plants.includes(p))s.plants.push(p)
-   view(name,garden,()=>'<div class="hs-work"></div>','hs-play',p)
+   view(name,garden,()=>work(p,['Широкий горщик · 50 % вологи · півтінь','Глибокий горщик · 40 % вологи · розсіяне світло','Глибокий горщик · 60 % вологи · сонце','Широкий горщик · 30 % вологи · сонце','Широкий горщик · 50 % вологи · розсіяне світло'][p]),'hs-play hs-help',p)
+   animate('help')
    playing=true;let done=false
    function log(t){s.observations.unshift('День '+(day()+1)+' · '+name+' · '+t);s.observations.length=Math.min(60,s.observations.length)}
    cleanup=Cultivate.mount($('.hs-work'),{plant:p,save:structuredClone(s.beds[slot]||null),day:day(),easy:!!s.easy,
