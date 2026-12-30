@@ -25,10 +25,10 @@ function firstLevel(){
  return {width:6220,finish:6090,platforms,sparks,plants,spirits,vines,checkpoints,chaseStart:4850};
 }
 function create(level=firstLevel(),easy=false){
- const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,rope:null,ropeLock:0,hang:null};
+ const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,jumpCut:false,rope:null,ropeLock:0,hang:null};
  const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},easy};
  const emit=(type)=>s.events.push(type);
- function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.slide=p.attack=p.buffer=p.coyote=0;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
+ function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.slide=p.attack=p.buffer=p.coyote=0;p.jumpCut=false;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
  function hurt(){if(p.immune)return;if(p.shield){p.shield--;p.immune=1.15;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
  function tick(dt,input={}){
    if(s.finished)return;s.time+=dt;
@@ -43,7 +43,7 @@ function create(level=firstLevel(),easy=false){
      const r=p.rope;r.angle=clamp(r.angle,-1.15,1.15);
      r.omega+=(-Math.sin(r.angle)*3.9+dir*3.1-r.omega*.26)*dt;r.angle+=r.omega*dt;
      p.x=r.x+Math.sin(r.angle)*r.length-p.w/2;p.y=r.y+Math.cos(r.angle)*r.length-p.h/2;
-     if(press('jump')||press('attack')){p.vx=Math.cos(r.angle)*r.omega*r.length+dir*120;p.vy=-300-Math.sin(r.angle)*r.omega*r.length;p.rope=null;p.ropeLock=.5;p.buffer=0;emit('jump')}
+     if(press('jump')||press('attack')){p.vx=Math.cos(r.angle)*r.omega*r.length+dir*120;p.vy=-300-Math.sin(r.angle)*r.omega*r.length;p.rope=null;p.ropeLock=.5;p.buffer=0;p.jumpCut=false;emit('jump')}
      s.previous={...input};return;
    }
    if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;emit('climb')}s.previous={...input};return}
@@ -53,13 +53,13 @@ function create(level=firstLevel(),easy=false){
    const target=dir*(input.run?cfg.run:cfg.walk);
    if(!p.slide)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
    else p.vx=approach(p.vx,p.face*325,450*dt);
-   if(p.buffer&&(p.coyote||p.wall)){const wall=p.wall;p.vy=-cfg.jump;p.vx=wall?-wall*310:p.vx;p.buffer=p.coyote=0;p.ground=null;p.wall=0;p.glide=0;emit('jump')}
-   if(!input.jump&&p.vy<-185)p.vy=-185;
+   if(p.buffer&&(p.coyote||p.wall)){const wall=p.wall;p.vy=-cfg.jump;p.vx=wall?-wall*310:p.vx;p.buffer=p.coyote=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;emit('jump')}
+   if(p.jumpCut&&!input.jump&&p.vy<-185){p.vy=-185;p.jumpCut=false};
    p.vy+=cfg.gravity*dt;
    if(input.jump&&p.vy>0&&!p.ground&&p.glide<1.6){p.vy=Math.min(p.vy,cfg.glide);p.glide+=dt}
    if(p.wall&&dir===p.wall&&p.vy>105)p.vy=105;
    p.wall=0;
-   const prevX=p.x;p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
+   p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
    for(const o of level.platforms)if(o.solid&&overlap(p,o)){
      const side=p.vx>0?1:-1;p.x=side>0?o.x-p.w:o.x+o.w;p.wall=side;p.vx=0;
      if(p.vy>0&&input.up&&Math.abs(p.y-o.y)<30&&!p.ropeLock)p.hang={o,side};
@@ -68,7 +68,7 @@ function create(level=firstLevel(),easy=false){
    for(const o of level.platforms){
      if(p.x+p.w<=o.x||p.x>=o.x+o.w)continue;
      if(p.vy>=0&&oldBottom<=o.y+2&&p.y+p.h>=o.y){
-       p.y=o.y-p.h;if(o.kind==='mushroom'){p.vy=-o.bounce;p.glide=0;o.bounceAt=s.time;emit('bounce')}else{if(p.vy>300)emit('land');p.vy=0;p.ground=o;p.glide=0;p.coyote=cfg.coyote}break;
+       p.y=o.y-p.h;if(o.kind==='mushroom'){p.vy=-o.bounce;p.jumpCut=false;p.glide=0;o.bounceAt=s.time;emit('bounce')}else{if(p.vy>300)emit('land');p.vy=0;p.ground=o;p.jumpCut=false;p.glide=0;p.coyote=cfg.coyote}break;
      }else if(o.solid&&p.vy<0&&oldTop>=o.y+o.h-2&&p.y<=o.y+o.h){p.y=o.y+o.h;p.vy=0}
    }
    if(!p.ground&&!p.ropeLock&&input.up)for(const r of level.vines){
@@ -82,7 +82,7 @@ function create(level=firstLevel(),easy=false){
      else if(a.kind==='flower'&&Math.sin(s.time*2.7+a.x)>.15&&overlap(p,a))hurt()
    }
    for(const cp of level.checkpoints)if(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground){s.checkpoint=cp;emit('checkpoint')}
-   if(p.x>=level.chaseStart&&s.chase===null)s.chase=p.x-420;
+   if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-420;emit('chase')}
    if(s.chase!==null){s.chase+=dt*180;if(p.x<s.chase+35)respawn()}
    if(p.y>650)respawn();
    if(p.x>=level.finish&&p.ground){s.finished=true;emit('finish')}
