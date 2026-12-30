@@ -85,7 +85,7 @@ function makeLevel(id=0){
    if(id===5&&i>0){add(x+w*.4,292,120,'wall',{h:72,solid:true});add(x+w*.68,315,100,'fold',{period:3.1});}
    if(id===6&&i>0){hazards.push({x:x+w*.58,y:340,w:60,h:65,period:3.5+i*.15,phase:i*.7,kind:'spores'});}
    if(id===7){flower(high-125,'light',350,{targetX:high+8});}
-   if(id===8&&i>0){flower(x+w*.7,'flower');add(x+w*.4,292,90,'wall',{h:72,solid:true});}
+   if(id===8&&i>0){checkpoints.push({x:x+35,y:410});flower(x+w*.7,'flower');add(x+w*.4,292,90,'wall',{h:72,solid:true});}
    if(id===9&&i<5){
      const kind=['root','climb','flower','fold','heart'][i];
      const gx=x+w-100;
@@ -132,12 +132,12 @@ function create(level=firstLevel(),easy=false){
      s.previous={...input};return;
    }
    if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;emit('climb')}s.previous={...input};return}
-   if(input.down&&p.ground&&Math.abs(p.vx)>180&&p.slide<=0){p.slide=.48;emit('slide')}
+   if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}
    const newH=p.slide?32:60;
    if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
    const target=dir*(input.run?cfg.run:cfg.walk);
    if(!p.slide&&!p.wallLock)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
-   else if(p.slide)p.vx=approach(p.vx,p.face*325,450*dt);
+   else if(p.slide)p.vx=approach(p.vx,dir?dir*325:0,1100*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.14;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;emit('jump')}
    if(p.jumpCut&&!input.jump&&p.vy<-185){p.vy=-185;p.jumpCut=false};
    p.vy+=cfg.gravity*dt;
