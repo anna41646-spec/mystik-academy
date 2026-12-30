@@ -25,18 +25,92 @@ function firstLevel(){
  ground(5510,710);add(5385,380,125,'leaf');plants.push({x:5710,y:350,w:55,h:60,kind:'bud'});trail(5550,372,12);
  return {width:6220,finish:6090,platforms,sparks,plants,spirits,vines,checkpoints,chaseStart:4850};
 }
+const chapters=[
+ ['Пробудження оранжереї','gh2/room.webp','Біг, стрибки та перші заклинання','#c7b66b'],
+ ['Королівство гігантських грибів','grove.webp','Пружні гриби й високі стрибки','#d9a276'],
+ ['Сад хижих квітів','forest.webp','Вчасна магія та підкати','#d88d9b'],
+ ['Лабіринт живих ліан','forest.webp','Ліани, стіни й таємні стежки','#98bd7d'],
+ ['Затоплена оранжерея','falls.webp','Латаття та рухомі платформи','#86d0d5'],
+ ['Підземне коріння','moss.webp','Корені, тунелі й вертикальні стрибки','#c6a579'],
+ ['Долина отруйних спор','grove.webp','Спори та захисні квіти','#baa2d9'],
+ ['Нічний сад','dusk.webp','Світлові бутони й таємні платформи','#9ec9eb'],
+ ['Велике переслідування','forest.webp','Швидка втеча від живого коріння','#e5b675'],
+ ['Серце оранжереї','gh2/room.webp','П’ять випробувань для відновлення рівноваги','#f6d996'],
+ ['Танець зачарованої оранжереї','grove.webp','Бонусне ритмічне випробування','#e7c2ef']
+];
+const layouts=[
+ null,
+ [[0,460],[630,410],[1190,460],[1800,390],[2350,470],[2990,410],[3550,490],[4210,520]],
+ [[0,670],[790,550],[1470,760],[2360,540],[3020,790],[3950,650]],
+ [[0,510],[650,450],[1240,520],[1900,440],[2480,620],[3240,450],[3830,730]],
+ [[0,450],[590,390],[1120,440],[1710,380],[2240,490],[2870,420],[3430,500],[4070,630]],
+ [[0,780],[920,460],[1510,710],[2360,560],[3060,800],[4000,680]],
+ [[0,510],[650,480],[1270,510],[1920,420],[2480,610],[3230,460],[3830,820]],
+ [[0,610],[750,470],[1360,570],[2070,450],[2660,610],[3410,530],[4080,650]],
+ [[0,500],[640,560],[1340,480],[1960,570],[2670,440],[3250,550],[3940,700]],
+ [[0,820],[960,700],[1800,710],[2650,700],[3490,710],[4340,800]],
+ [[0,520],[660,500],[1300,520],[1960,510],[2610,520],[3270,520],[3930,620]]
+];
+function makeLevel(id=0){
+ if(id===0)return Object.assign(firstLevel(),{id,title:chapters[0][0],theme:chapters[0][3],bg:chapters[0][1]});
+ const meta=chapters[id];if(!meta)throw Error('Unknown chapter');
+ const platforms=[],sparks=[],plants=[],spirits=[],vines=[],checkpoints=[],hazards=[],gates=[];
+ const add=(x,y,w,kind='leaf',o={})=>{const p={x,y,w,h:kind==='ground'?155:kind==='wall'?120:24,kind,baseX:x,baseY:y,...o};platforms.push(p);return p};
+ const trail=(x,y,n,dx=30,dy=0)=>{for(let i=0;i<n;i++)sparks.push({x:x+i*dx,y:y+i*dy,got:false})};
+ const flower=(x,kind='flower',y=350,o={})=>plants.push({x,y,w:54,h:410-y,kind,...o});
+ const spans=layouts[id];
+ for(let i=0;i<spans.length;i++){
+   const [x,w]=spans[i],end=x+w;
+   add(x,410,w,'ground');
+   trail(x+55,375,Math.min(9,Math.floor((w-85)/31)));
+   if(i>0&&i%2===0)checkpoints.push({x:x+35,y:410});
+   if(i>0&&i%2===1)flower(x+70,'bud');
+   const high=x+Math.min(w-100,Math.floor(w*.6));
+   add(high-100,340,104,'leaf',{flex:8});
+   add(high+8,267,112,id===7?'light':'leaf',{flex:7,active:id!==7});
+   if(i%2===1||i===spans.length-1)spirits.push({x:high+55,y:232,secret:true,got:false});
+   if(i%2===0)spirits.push({x:x+Math.min(180,w-50),y:374,got:false});
+   trail(high-72,305,3);trail(high+24,231,3);
+   if(i<spans.length-1){
+     const nx=spans[i+1][0],gap=nx-end;
+     if(id===1||id===6||id===10){add(end-22,390,110,'mushroom',{bounce:760+(i%3)*55});add(end+gap*.5,315,110,'mushroom',{bounce:740});}
+     else if(id===4){add(end-15,395,gap+30,'moving',{amp:13,ampY:18,period:1.9+i*.1,water:true});}
+     else if(id===3){vines.push({x:end+gap/2,y:95,length:220});add(end-8,380,gap+16,'moving',{amp:17,period:1.8});}
+     else if(id===7){add(end-12,382,gap+24,'light',{active:false,guide:true});flower(end-95,'light',350,{targetX:end-12});}
+     else if(id===9){add(end-10,380,gap+20,'leaf',{flex:5});}
+     else {add(end-6,380,gap+12,i%2?'moving':'leaf',{amp:16,period:2.1,flex:i%2?0:5});}
+   }
+   if(id===2&&i>0){flower(x+w*.38,'flower');if(w>600)add(x+w*.62,292,110,'wall',{h:72,solid:true});}
+   if(id===3&&i>0){add(x+w*.48,268,22,'wall',{h:90,solid:true});add(x+w*.48+75,215,100,'leaf');vines.push({x:x+w*.7,y:65,length:190});}
+   if(id===5&&i>0){add(x+w*.4,292,120,'wall',{h:72,solid:true});add(x+w*.68,315,100,'fold',{period:3.1});}
+   if(id===6&&i>0){hazards.push({x:x+w*.58,y:340,w:60,h:65,period:3.5+i*.15,phase:i*.7,kind:'spores'});}
+   if(id===7){flower(high-125,'light',350,{targetX:high+8});}
+   if(id===8&&i>0){flower(x+w*.7,'flower');add(x+w*.4,292,90,'wall',{h:72,solid:true});}
+   if(id===9&&i<5){
+     const kind=['root','climb','flower','fold','heart'][i];
+     const gx=x+w-100;
+     gates.push({x:gx,y:365,phase:i,kind,done:false,w:54,h:60});
+     if(i===1){add(gx-100,335,100,'leaf',{flex:6});add(gx-5,264,95,'moving',{amp:22,ampY:12,period:1.9});gates[i].y=294;}
+     if(i===2){flower(gx-110,'flower');}
+     if(i===3){add(gx-100,331,100,'fold',{period:2.4});gates[i].y=305;}
+     if(i===0)hazards.push({x:gx-120,y:355,w:45,h:55,period:2.8,phase:0,kind:'root'});
+   }
+ }
+ const width=spans.at(-1)[0]+spans.at(-1)[1];
+ return {id,title:meta[0],bg:meta[1],theme:meta[3],width,finish:width-100,platforms,sparks,plants,spirits:spirits.slice(0,10),vines,checkpoints,hazards,gates,chaseStart:id===8?750:Infinity,chaseSpeed:id===8?215:180,water:id===4,rhythm:id===10};
+}
 function create(level=firstLevel(),easy=false){
  const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,rope:null,ropeLock:0,hang:null};
- const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},easy};
+ const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,easy};
  const emit=(type)=>s.events.push(type);
  function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
  function hurt(){if(p.immune)return;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
- const available=o=>o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:true;
+ const available=o=>o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
-   if(s.finished)return;s.time+=dt;
+   if(s.finished)return;s.time+=dt;s.beat=(s.time%0.5)/0.5;
    const press=k=>input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
    for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land'])p[k]=Math.max(0,p[k]-dt);
-   if(press('jump'))p.buffer=cfg.buffer;
+   if(press('jump')){p.buffer=cfg.buffer;if(level.rhythm&&Math.min(s.beat,1-s.beat)<.2){s.rhythmHits++;emit('rhythm')}}
    if(press('attack')&&!p.attack){p.attack=.23;p.attackDir=input.up?'up':input.down&&!p.ground?'down':'forward';emit('attack');if(p.attackDir==='down')p.vy=720}
    for(const o of level.platforms){
  const ox=o.x,oy=o.y;
@@ -95,17 +169,19 @@ function create(level=firstLevel(),easy=false){
    for(const a of level.sparks)if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<34){a.got=true;s.combo=s.time-s.lastSpark<.75?s.combo+1:1;s.lastSpark=s.time;s.sparks++;emit('spark')}
    for(const a of level.spirits)if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<48&&p.attack){a.got=true;s.spirits++;if(a.secret)s.secrets++;emit('rescue')}
    for(const a of level.plants){if(a.gone)continue;const reach=p.attackDir==='up'?{x:p.x-18,y:p.y-75,w:p.w+36,h:p.h+75}:p.attackDir==='down'?{x:p.x-18,y:p.y,w:p.w+36,h:p.h+70}:{x:p.face>0?p.x:p.x-65,y:p.y-20,w:p.w+65,h:p.h+40};
-     if(p.attack&&overlap(reach,a)){a.gone=true;if(a.kind==='growth'){const bridge=level.platforms.find(o=>o.kind==='growth'&&o.baseX===a.targetX);if(bridge)bridge.active=true;emit('growth')}if(a.kind==='bud'){s.sparks+=5;p.shield=Math.min(easy?2:1,p.shield+1)}emit('plant')}
+     if(p.attack&&overlap(reach,a)){a.gone=true;if(a.kind==='light'){for(const b of level.platforms)if(b.kind==='light'&&b.baseX===a.targetX)b.active=true;emit('light')}if(a.kind==='growth'){const bridge=level.platforms.find(o=>o.kind==='growth'&&o.baseX===a.targetX);if(bridge)bridge.active=true;emit('growth')}if(a.kind==='bud'){s.sparks+=5;p.shield=Math.min(easy?2:1,p.shield+1)}emit('plant')}
      else if(a.kind==='flower'&&Math.sin(s.time*2.7+a.x)>.15&&overlap(p,a))hurt()
    }
+   for(const h of level.hazards||[]){const phase=((s.time+h.phase)%h.period)/h.period;h.warning=phase>.42&&phase<.58;h.active=phase>=.58&&phase<.88;if(h.active&&overlap(p,h))hurt()}
+   for(const gate of level.gates||[]){if(gate.done||gate.phase!==s.phase)continue;if(p.attack&&Math.hypot(p.x+p.w/2-gate.x,p.y+p.h/2-gate.y)<85){gate.done=true;s.phase++;emit('phase')}else if(p.x>gate.x+55){p.x=gate.x+55;p.vx=0}}
    for(const cp of level.checkpoints)if(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground){s.checkpoint=cp;emit('checkpoint')}
    if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-420;emit('chase')}
-   if(s.chase!==null){s.chase+=dt*180;if(p.x<s.chase+35)respawn()}
+   if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(p.x<s.chase+35)respawn()}
    if(p.y>650)respawn();
-   if(p.x>=level.finish&&p.ground){s.finished=true;emit('finish')}
+   if(p.x>=level.finish&&p.ground&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
    s.previous={...input};
  }
  return {s,tick,respawn};
 }
-G.GreenhouseEscapeCore={cfg,firstLevel,create};
+G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,create};
 })(globalThis);
