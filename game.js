@@ -701,6 +701,7 @@ function renderLocation(id,choosePotion=false) {
       "Таємнича долина магічних драконів."
   };
 
+  FieldMagic.discoveries(content,true)
   if(id === "teaching") addButton(content,"Кабінет зіллєваріння",()=>renderLocation("potions"));
   addText(
     content,
@@ -994,6 +995,7 @@ function renderInventory() {
   if(player.location==='elements')addButton(content,'← Кабінет магії стихій',()=>renderLocation('elements'));
   if(player.location==='greenhouse')addButton(content,'← Оранжерея',()=>renderLocation('greenhouse'));
 
+  FieldMagic.discoveries(content)
   if(player.potionUses){
     const log=document.createElement('details')
     addText(log,'Журнал практики зіллєваріння','summary')
@@ -1034,7 +1036,10 @@ function renderInventory() {
       const bottle=potionPortrait(brewed)
       bottle.style.cssText='width:84px;height:84px;vertical-align:middle'
       inventoryLabel.prepend(bottle)
-      if(brewed.id.startsWith('ima_')&&(entry.quality??60)>=40)potionPractice(content,brewed,entry)
+      if(brewed.id.startsWith('ima_')&&(entry.quality??60)>=40){
+        FieldMagic.inventory(content,brewed,entry)
+        potionPractice(content,brewed,entry)
+      }
     }
     if(item.category==="potion"  && item.description) addText(content,item.description);
     if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
@@ -1047,8 +1052,10 @@ function renderInventory() {
         if(!player.inventory.includes(entry)||entry.quantity<=0)return;
         const before=player[stat];
         if(power)player[stat]=Math.min(100,player[stat]+power);
-        entry.quantity--;if(!entry.quantity)player.inventory.splice(player.inventory.indexOf(entry),1);
-        saveGame();updateHeader();renderInventory();
+        const inventory=player.inventory,last=player.lastSaved;
+        player.inventory=inventory.flatMap(x=>x!==entry?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]);
+        if(!saveGame()){player.inventory=inventory;player[stat]=before;player.lastSaved=last;return}
+        updateHeader();renderInventory();
         if(power)alert('Відновлено '+statName+': '+(player[stat]-before)+'%');
       });
       if(power&&player[stat]>=100){b.disabled=true;addText(content,'Запас '+statName+' вже повний.');}

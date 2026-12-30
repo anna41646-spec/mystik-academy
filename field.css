@@ -1,0 +1,20 @@
+dialog.field-window{width:min(92vw,420px);box-sizing:border-box;max-height:90dvh;overflow:auto;overscroll-behavior:contain;color:#f4dfb8;background:radial-gradient(ellipse at top,#32534b,#122a27 60%,#0b1c1c);padding:16px;border:1px solid #d5b279;box-shadow:inset 0 0 0 5px #122623,inset 0 0 0 6px #ad895780,0 16px 70px #0009;border-radius:22px;text-align:center;font:17px/1.35 Georgia,serif;margin:auto}
+.field-window::backdrop{background:#0b100fcc;backdrop-filter:blur(4px)}
+.field-window .field-head{display:flex;align-items:center;justify-content:space-between;color:#efcd8b}
+.field-window h2{color:#ffe7b5;font:24px/1.15 Georgia;margin:10px auto 16px}
+.field-window p{margin:14px auto;color:#f5e6ca}
+.field-window button{display:block;width:100%;margin:8px 0!important;min-height:44px;background:#22423b;color:#ffefcd;border:1px solid #b79662;border-radius:14px;font:16px Georgia;white-space:normal;padding:10px;touch-action:manipulation}
+.field-head button{width:auto;margin:0!important}
+.field-window button.field-stage{padding:0;overflow:hidden;background:#0e2020;opacity:1;filter:none}
+.field-stage svg{display:block;width:100%;height:auto;max-height:36dvh}
+.field-window button.field-bottle,.field-window button.field-loot{display:flex;align-items:center;justify-content:center;gap:8px;touch-action:none;user-select:none;-webkit-touch-callout:none;min-height:92px;padding:4px;background:linear-gradient(115deg,#51422c,#273d32)}
+.field-bottle img,.field-loot img{height:82px;width:82px;object-fit:contain;pointer-events:none}
+.field-window img.field-drag{position:fixed;transform:translate(-50%,-75%) rotate(-24deg);filter:drop-shadow(0 0 9px #ffe7b5);z-index:5}
+@media(prefers-reduced-motion:no-preference){
+.field-spin{animation:field-turn 5s linear infinite}
+@keyframes field-turn{to{transform:rotate(-360deg)}}
+.field-stage.flow svg path:nth-last-of-type(2){stroke-dasharray:4 6;animation:field-flow 1s linear infinite}
+@keyframes field-flow{to{stroke-dashoffset:-40}}
+}
+.field-window .field-stage:disabled{opacity:1;cursor:default}
+.field-window img:not([src]){visibility:hidden}

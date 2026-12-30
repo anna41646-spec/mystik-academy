@@ -120,6 +120,7 @@ window.openGardenStation=function(requested,onClose,pose){
      if(stage===1){p.batch='gh-'+plants[which].id+'-'+((g.serial||0)+1);g.serial=(g.serial||0)+1;p.seed='tray'}
      if(stage===5)p.seed='sown'
      if(stage===8||stage===11){p.lastWall=store.now();p.elapsed=0;p.duration=lessons[which][stage===8?5:6]*1000}
+     if(stage===8&&g.sunSeed){p.elapsed=p.duration;delete g.sunSeed}
      if(stage===14)p.cutAt=store.now()
      if(stage===15)p.basket=true
      if(stage===18){
