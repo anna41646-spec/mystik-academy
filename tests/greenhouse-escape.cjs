@@ -73,3 +73,10 @@ for(let id=0;id<core.chapters.length;id++){
  assert.equal(run.s.phase,run.s.level.gates?.length||0,'all finale gates');
  console.log('PASS chapter '+(id+1)+' / '+run.s.time.toFixed(2)+'s');
 }
+
+const rescue=core.create(),cage=rescue.s.level.spirits.find(a=>!a.secret);
+Object.assign(rescue.s.p,{x:cage.x-15,y:cage.y-30,vx:0,vy:0});
+rescue.tick(dt,{});
+assert.ok(cage.got&&rescue.s.spirits===1&&!rescue.s.p.attack,'contact rescues without magic');
+rescue.tick(dt,{});
+assert.equal(rescue.s.spirits,1,'cage counted once');
