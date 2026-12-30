@@ -652,6 +652,13 @@ function renderLocation(id,choosePotion=false) {
 
   const content = clearContent(location.name);
 
+  if(id === "flying_field") {
+    $("game-screen").classList.add("library-full");
+    mountFlight(content);
+    saveGame();
+    return;
+  }
+
   if(id === "elements") {
     $("game-screen").classList.add("library-full");
     mountLiveElements(content);
