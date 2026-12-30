@@ -55,10 +55,12 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
  const names=['Мішечок','Щит','Магічна калюжа','Самонавідна стріла','Вогняна сфера','Магічна бомба','Крижана пастка','Турбозілля','Годинник','Сфера лідера','Сила хранителя','Вихор','Ілюзорний мішечок','Блискавка','Портальний ривок']
  const glyph=['','🛡','◉','➶','☄','✹','❄','⚗','◷','◎','◆','↻','◈','ϟ','◌']
  const ranks=()=>players.slice().sort((a,b)=>(a.finished??Infinity)-(b.finished??Infinity)||b.s-a.s||a.id-b.id)
- let driftHeld=false,charge=0,stage=0,velocity=0,steerX=0,steerY=0,turnIntent=0,braking=false,launch=0,lastDrift=false
- const medalTime=[]
+ let driftHeld=false,charge=0,stage=0,velocity=0,turnIntent=0,braking=false,launch=0,lastDrift=false
+ let audio=null,lastSound=-10
+ function sound(freq=440,end=660){try{const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC||!audio||audio.state!=='running'||t-lastSound<.07)return;lastSound=t;const o=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(end,now+.12);gain.gain.setValueAtTime(.055,now);gain.gain.exponentialRampToValueAtTime(.001,now+.17);o.connect(gain);gain.connect(audio.destination);o.start();o.stop(now+.18)}catch{}}
+ function unlockSound(){try{const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
  const players=[{id:0,set y(v){y=v},set x(v){x=v},set s(v){s=v},get y(){return y},get x(){return x},get s(){return s}},...rivals]
- for(const p of players)Object.assign(p,{item:0,shield:0,stun:0,slip:0,immune:0,deck:[],useAt:0,crystals:0,turbo:0,speed:0,hitCool:0,finished:null,bestLap:Infinity,lapStart:0})
+ for(const p of players)Object.assign(p,{item:0,shield:0,stun:0,slip:0,immune:0,deck:[],useAt:0,crystals:0,turbo:0,speed:0,hitCool:0,finished:null,bestLap:Infinity,lapStart:0,clock:0,freeze:0,vortex:0,dash:0})
  const me=players[0],missiles=[],pools=[]
  for(let distance=300;distance<total-200;distance+=600){
    for(const lane of [-.68,0,.68])objects.push({kind:'bag',y:distance===300?0:Math.sin(distance/400)*.48,x:lane,s:distance})
@@ -95,13 +97,13 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      pools.push({kind:'slime',item,y:p.y,s:p.s-18,x:p.x,owner:p,life:8*power})
    }else if(item===7||item===14){
      // Portal is a collision-aware high-speed dash, not a skipped checkpoint.
-     p.turbo=Math.max(p.turbo,(item===14?2.2:4)*power)
+     if(item===14)p.dash=.55*power;else p.turbo=Math.max(p.turbo,4*power)
    }else if(item===8){
-     for(const q of players)if(q!==p)strike(q,true,p)
+     for(const q of players)if(q!==p&&q.finished===null&&!q.shield)q.clock=2.8*power
    }else if([3,4,9,11,13].includes(item)){
-     missiles.push({kind:'bolt',item,owner:p,target:item===4?null:target,life:item===9?5:2.4,y:p.y,s:p.s+12,x:p.x,power})
+     if(item===13&&target&&target.s-p.s<250&&!target.shield){strike(target,false,p);target.stun=.65*power}else missiles.push({kind:'bolt',item,owner:p,target:item===4?null:target,life:item===9?5:2.4,y:p.y,s:p.s+12,x:p.x,power})
    }
-   if(!p.id)announce(names[item]+'!')
+   if(!p.id){announce(names[item]+'!');sound(320,800)}
    p.item=0
    if(!p.id)display()
  }
@@ -117,7 +119,8 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
  }
  function items(dt){
    for(const p of players){
-     for(const k of ['slip','shield','immune','stun','turbo','hitCool'])p[k]=Math.max(0,p[k]-dt)
+     for(const k of ['slip','shield','immune','stun','turbo','hitCool','clock','freeze','vortex','dash'])p[k]=Math.max(0,p[k]-dt)
+     if(p.vortex)p.x=clamp(p.x+Math.sin(p.vortex*10)*dt*.95)
      if(p.slip){
        const slide=Math.sin(p.slip*6)*dt*1.6
        if(p.id)p.x=clamp(p.x+slide)
@@ -138,12 +141,12 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
        a.s+=Math.sign(a.target.s-a.s)*Math.min(Math.abs(a.target.s-a.s),235*dt)
      }else a.s+=235*dt
      const hit=players.find(q=>q!==a.owner&&q.finished===null&&Math.abs(q.s-a.s)<15&&Math.abs(q.x-a.x)<.29&&Math.abs(q.y-a.y)<.36)
-     if(hit){strike(hit,a.item===11,a.owner);a.life=0}
+     if(hit){const protectedHit=hit.shield||hit.immune;strike(hit,a.item===11,a.owner);if(!protectedHit&&a.item===11)hit.vortex=1.6*a.power;a.life=0}
    }
    for(const o of pools){
      o.life-=dt
      const hit=players.find(q=>q!==o.owner&&q.finished===null&&Math.abs(q.s-o.s)<12&&Math.abs(q.y-o.y)<.43&&Math.abs(q.x-o.x)<.37)
-     if(hit){strike(hit,o.item!==5&&o.item!==6,o.owner);o.life=0}
+     if(hit){const protectedHit=hit.shield||hit.immune;strike(hit,o.item!==5&&o.item!==6,o.owner);if(!protectedHit&&o.item===6)hit.freeze=1.4;if(o.item===5)for(const q of players)if(q!==hit&&q!==o.owner&&Math.abs(q.s-o.s)<35&&Math.hypot(q.x-o.x,q.y-o.y)<.65)strike(q,false,o.owner);o.life=0}
    }
    for(const list of [pools,missiles])for(let i=list.length-1;i>=0;i--)if(list[i].life<=0)list.splice(i,1)
  }
@@ -190,7 +193,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    }
  }
  function move(dx,dy=0){
-   if(t<0||me.stun||(!dx&&!dy))return
+   if(t<0||me.stun||me.freeze||(!dx&&!dy))return
    turnIntent=Math.max(turnIntent,Math.abs(dx)*25)
    const steps=Math.ceil(Math.max(Math.abs(dx*3.1),Math.abs(dy*3.3))/.06)
    for(let n=0;n<steps;n++){
@@ -199,12 +202,13 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    tilt=clamp(tilt+dx*14)
  }
  function cast(){
+   unlockSound();
    if(done||t<0||(!driftHeld&&cool>0))return
    if(driftHeld&&charge>=.62&&stage<3){stage++;boost=Math.min(7,boost+[0,1.15,1.65,2.4][stage]);charge=0;announce(stage===3?'Ідеальний дрифт!':'Магічний ривок '+stage+'/3');return}
    if(driftHeld){charge=0;stage=0;announce('Заряд втрачено');return}
    spell=.62;cool=1.1
  }
- function announce(text){message=text;flash=1.15}
+ function announce(text){message=text;flash=1.15;sound(/Удар|влуч|Уповільнення/i.test(text)?180:440,/Удар|влуч|Уповільнення/i.test(text)?85:740)}
  function step(dt,keys){
    if(done)return
    t+=dt
@@ -226,7 +230,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    spell=Math.max(0,spell-dt);cool=Math.max(0,cool-dt);flash=Math.max(0,flash-dt)
    items(dt)
    const prev=s
-   const targetSpeed=me.stun?18:me.slip?48:slow?58:braking?53:((boost||me.turbo)?163:107)+(keys.has('KeyA')?12:0)+me.crystals*1.1
+   const targetSpeed=me.freeze?15:me.stun?18:me.slip?48:me.clock?64:slow?58:braking?53:me.dash?225:((boost||me.turbo)?163:107)+(keys.has('KeyA')?12:0)+me.crystals*1.1
    velocity+=(targetSpeed-velocity)*(1-Math.exp(-dt*(targetSpeed<velocity?4.5:2.6)))
    s+=dt*velocity
    for(const r of rivals){
@@ -240,13 +244,13 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      const targetX=obstacle?(obstacle.x>0?-.75:.75):r.avoid?r.avoid*.94:pickup?pickup.x:chase?goal.x:Math.sin(r.s*.009+r.id*3)*.74
      const targetY=pickup?pickup.y:chase?goal.y:Math.sin(r.s*.013+r.id)*.7
      if(t>r.avoidUntil)r.avoid=0
-     if(!r.stun){
+     if(!r.stun&&!r.freeze){
        r.x+=(targetX-r.x)*dt*2.7
        r.y+=(targetY-r.y)*dt*2.7
      }
      r.burst=Math.max(0,(r.burst||0)-dt)
      const pace=108+level*2.55-r.id*1.25+6*Math.sin(t*.83+r.id*2)
-     const desired=r.stun?18:r.slip?48:pace+(r.burst||r.turbo?32:0)+r.crystals
+     const desired=r.freeze?15:r.stun?18:r.slip?48:r.clock?64:r.dash?225:pace+(r.burst||r.turbo?32:0)+r.crystals
      r.speed+=(desired-r.speed)*(1-Math.exp(-dt*3));r.s+=dt*r.speed
      for(const o of objects)if(o.kind==='orb'&&prior<o.s&&r.s>=o.s&&Math.hypot(r.x-laneAt(o),(r.y-o.y)*.67)<.34)strike(r,false,me)
      if(prior<lap&&r.s>=lap){r.bestLap=t;r.lapStart=t}
@@ -366,9 +370,9 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
          g.translate(0,reduced?0:Math.sin(t*4+o.x)*size*.025)
          g.shadowBlur=14;g.shadowColor='#ffbf4b';icon(0,size*.19)
        }else if(o.kind==='slime'){
-         g.translate(0,size*.09);g.scale(1,.55);icon(2,size*.31)
+         g.translate(0,size*.09);if(o.item===12)icon(0,size*.19);else{g.scale(1,.65);icon(o.item||2,size*.31)}
        }else if(o.kind==='bolt'){
-         g.shadowBlur=14;g.shadowColor='#ffa63a';icon(3,size*.2)
+         g.shadowBlur=14;g.shadowColor='#ffa63a';icon(o.item||3,size*.2)
        }else if(o.kind==='finish'){
          const width=track*2.4*at.k
          for(let j=0;j<16;j++)for(let row=0;row<2;row++){
@@ -480,5 +484,5 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    notice.hidden=t>=.65&&!flash&&!incoming&&!me.shield
    notice.textContent=t<0?Math.ceil(-t):t<.65?'Рушай!':incoming&&!me.shield?'☄ На тебе летить комета!':flash?message:'Щит · '+Math.ceil(me.shield)+' с'
  }
- return {step,paint,cast,move,use:()=>activate(me),snapshot:()=>({t,place:place(),charge,stage,velocity,players:players.map(p=>({id:p.id,s:p.s,x:p.x,y:p.y,crystals:p.crystals,item:p.item,finished:p.finished})),done})}
+ return {step,paint,cast,move,use:()=>{unlockSound();activate(me)},unlockSound,snapshot:()=>({t,place:place(),charge,stage,velocity,players:players.map(p=>({id:p.id,s:p.s,x:p.x,y:p.y,crystals:p.crystals,item:p.item,finished:p.finished})),done})}
 }
