@@ -169,9 +169,14 @@
 @media (orientation:portrait){#garden-stations.gc-open .gs-mid{grid-template-rows:min(95vw,53%) minmax(0,1fr)}#garden-stations.gc-open .gs-panel{padding:10px 14px}}
 @media(prefers-reduced-motion:no-preference){
  #garden-stations .gc-mentor{animation:gc-breathe 4s ease-in-out infinite;transform-origin:bottom}
- #garden-stations .gc-hint{animation:gc-breathe 1s ease-in-out infinite}
+ #garden-stations .gc-hint{animation:gc-glow 1s ease-in-out infinite}
  @keyframes gc-breathe{50%{scale:1.02}}
 }
 #garden-stations .gc-effect{position:absolute;pointer-events:none;width:17%;aspect-ratio:1;translate:-50% -50%;font:42px Georgia;text-align:center;color:#ffdd79;filter:drop-shadow(0 3px 4px #130a0580)}
 #garden-stations .gc-effect svg{width:100%;height:100%}
 
+#garden-stations .gc-coach{display:flow-root}
+#garden-stations .gc-coach canvas{float:left;width:clamp(62px,21%,104px);height:auto;margin:3px 9px 5px 0;background:radial-gradient(ellipse,#476452,#17312b);border:2px solid #ad8751;border-radius:50% 50% 8px 8px;pointer-events:none}
+#garden-stations .gc-coach .gs-note[data-reaction="warn"]{color:#8e301b}
+#garden-stations .gc-coach .gs-note[data-reaction="help"]{color:#61411a}
+@keyframes gc-glow{50%{box-shadow:0 0 22px 5px #ffe08a, inset 0 0 12px #ffe08a80}}

@@ -155,6 +155,9 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
  const action=(kind,n,source)=>{
    const before=d.phase,errors=d.errors,msg=move(d,i,kind,n,lesson,source)
    if(!msg)return
+   // The final cut resets the error counter for the next exercise.
+   const correct=d.errors===errors
+   const reaction=!correct?'warn':kind==='water'&&d.water!==lesson[3]?'teach':'praise'
    if(mutate((_,g)=>{
      g.botany??={};const record=g.botany[plant.id]??={}
      if(before===0&&d.phase===1){
@@ -164,8 +167,8 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
      }else record.run=d
      if(d.phase===7){record.planted=true;record.best=Math.max(record.best||0,score(d))}
    })){
-     render();feedback(msg)
-     if(errors===d.errors)effects(kind,n)
+     render();feedback(msg,reaction)
+     if(correct)effects(kind,n)
    }
  }
  const btn=(t,fn,primary=false)=>button(t,fn,primary?'primary':'')
@@ -198,7 +201,7 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
    acts+=btn('Покажи один зріз',()=>{
      const j=targets.findIndex(t=>damaged[i].includes(t.n))
      document.querySelector('#garden-stations [data-spot="'+j+'"]')?.classList.add('gc-hint')
-     feedback('Ось суха ділянка. Порівняй її з сусідньою.')
+     feedback('Ось суха ділянка. Порівняй її з сусідньою.','help')
    })
  }else if(phase===1){
    heading='Висадка · вибір горщика'
@@ -236,17 +239,22 @@ function view({i,lesson,plant,garden,go,button,mutate,render,tab,feedback}){
  if(phase===1){
    stage='<div class="gc-pots">'+['Широкий','Глибокий'].map((p,j)=>button('<img alt="" src="./gh2/pot.webp"><span>'+p+'</span>',()=>action('pot',p),'gc-pot gc-p'+j)).join('')+'</div>'
  }else stage='<div class="gc-field">'+svg(phase?nursery(i,d,lesson):herb(i,d))+spots+'</div>'
- if(phase>1&&phase<7)acts+=btn('Конспект',()=>feedback(card+'. '+topic[5]))
+ if(phase>1&&phase<7)acts+=btn('Конспект',()=>feedback(card+'. '+topic[5],'help'))
  acts+=btn('До уроку',()=>go('class'))
  bind=box=>{
    const field=box.querySelector('.gc-field')
    if(!field)return
    let armed=null,drag=null
+   function pointToHole(){
+     const j=targets.findIndex(t=>t.kind==='place'&&!d.placed.includes(t.n))
+     field.querySelector('[data-spot="'+j+'"]')?.classList.add('gc-hint')
+   }
    function use(t,b){
      if(t.kind==='seed'){
        armed=t.n
        field.querySelectorAll('.gc-seed').forEach(el=>el.classList.toggle('gc-hint',el===b))
-       feedback('Тепер вибери вільну лунку.');return
+       pointToHole()
+       feedback('Я позначила вільну лунку. Торкнися її або вибери іншу вільну.','teach');return
      }
      if(t.kind==='place'&&armed===null){feedback('Спочатку вибери саджанець зверху.');return}
      action(t.kind,t.n,armed)

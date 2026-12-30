@@ -93,7 +93,15 @@ window.openGardenStation=function(requested,onClose,pose){
  }
  const plot=()=>garden.plots?.[plants[which].id]||empty()
  const total=o=>Object.keys(o||{}).length
- const feedback=text=>{mood='warn';message=text;const el=$('.gs-note');if(el){el.textContent=text;el.scrollIntoView({block:'nearest'})}}
+ let cue={}
+ const feedback=(text,reaction='warn')=>{
+   mood=reaction;cue={};message=text
+   const el=$('.gs-note')
+   if(!el)return
+   el.dataset.reaction=reaction
+   el.textContent=text
+   el.scrollIntoView({block:'nearest'})
+ }
  function mutate(fn,reward){
    const next=structuredClone(garden),id=plants[which].id
    next.plots??={};next.plots[id]??=empty()
@@ -440,6 +448,14 @@ window.openGardenStation=function(requested,onClose,pose){
    box.innerHTML='<div class="gs-frame'+(talking?' gs-talk':'')+(guided?' gs-guided':'')+(tab==='seed'?' gs-seed':'')+'"><header>'+button('Уроки',()=>talk('welcome'),'gs-mentor')+'<nav>'+Object.entries(tabs).map(([k,t])=>button(t,()=>go(k),k===tab?'chosen':'')).join('')+'</nav>'+button('×',close,'gs-close','aria-label="Закрити стіл"')+'</header>'+
      '<div class="gs-mid"><div class="gs-board">'+stage+'</div><div class="gs-panel">'+(talking?'<div class="gs-kicker">Професорка травознавства · '+(which+1)+' / 5</div>':lesson)+'<h2>'+a.name+'</h2><h3>'+heading+'</h3><p>'+text+'</p><div class="gs-note" role="status">'+message+'</div><div class="gs-acts">'+acts+'</div></div></div>'+
      '<footer>'+plants.map(chip).join('')+'</footer></div>'
+   if(tab==='nursery'&&activity&&typeof pose==='function'){
+     const group=document.createElement('div')
+     group.className='gc-coach'
+     const note=$('.gs-note'),instructions=$('.gs-panel p')
+     instructions.before(group)
+     group.innerHTML='<canvas class="gc-mentor-motion" width="240" height="360" aria-label="Професорка травознавства"></canvas>'
+     group.append(instructions,note)
+   }
    if(activity&&typeof pose==='function'){
      const picture=$('.gc-mentor')
      if(picture){
@@ -453,15 +469,13 @@ window.openGardenStation=function(requested,onClose,pose){
    if(face&&typeof pose==='function'){
      const ctx=face.getContext('2d')
      mood=activity?'teach':tab==='quiz'?'think':scene==='help'?'help':scene==='explain'?'praise':scene==='ask'?'think':scene==='welcome'?'hello':'teach'
-     let last=-100,paintedMood='',cue=face,returnAt=0
+     cue=face
+     let last=-100
      const draw=t=>{
        if(disposed||!face.isConnected)return
        portrait=requestAnimationFrame(draw)
        if(document.hidden||t-last<65)return
        last=t
-       if(mood==='warn'&&paintedMood!=='warn')returnAt=t+1950
-       if(mood==='warn'&&returnAt&&t>=returnAt)mood='idle'
-       if(mood!==paintedMood){paintedMood=mood;cue={}}
        const frame=pose(mood,t/1000,0,1,0,cue)
        ctx.clearRect(0,0,240,360);ctx.drawImage(frame,0,0,240,360)
      }
