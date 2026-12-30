@@ -62,3 +62,17 @@
 #flight.racing .tip{font-size:13px;margin:6px auto}
 @media(max-width:620px){#flight .circuits{grid-template-columns:repeat(2,1fr)}#flight .circuits button{min-height:clamp(48px,8vh,80px)}}
 @media(max-height:500px){#flight.racing .folio{padding:9px 16px}#flight.racing .eyebrow{display:none}#flight.racing .row{margin:0}}
+
+/* Experimental broom cup: controls use independent pointer capture. */
+#flight .cup-controls{position:absolute;inset:auto 0 calc(105px + env(safe-area-inset-bottom)) 0;display:flex;justify-content:space-between;align-items:end;gap:8px;padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}
+#flight .cup-controls button{pointer-events:auto;touch-action:none;min-width:44px;min-height:44px;padding:5px 8px;background:linear-gradient(#2c5d53ed,#102d28e8);font:700 13px system-ui}
+#flight .cup-controls button[data-held="true"]{background:#e8c776;color:#122c25}
+#flight .cup-steer{display:grid;grid-template-columns:repeat(2,44px);gap:4px}
+#flight .cup-actions{display:grid;grid-template-columns:repeat(2,minmax(55px,auto));gap:5px}
+#flight .cup-actions [data-key="KeyD"]{grid-column:span 2}
+#flight .cup-results{display:grid;gap:4px;text-align:left;font:13px system-ui;margin:9px auto;max-width:320px}
+#flight .cup-results div{padding:5px 10px;background:#082a27bb;border-radius:8px}
+#flight .loot[data-glyph]:not([data-item="0"]):not([data-item="1"]):not([data-item="2"]):not([data-item="3"]){background:#193e42}
+#flight .loot[data-glyph]:not([data-item="0"]):not([data-item="1"]):not([data-item="2"]):not([data-item="3"])::before{content:attr(data-glyph);font-size:30px}
+#flight .loot span{max-width:110px;white-space:normal}
+@media(max-height:500px){#flight .cup-controls{bottom:calc(87px + env(safe-area-inset-bottom))}}
