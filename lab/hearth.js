@@ -336,7 +336,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    }
    if(!stock(part)&&run.paid!==part.id){menu('bag');return}
    const {kind,tint}=substance(part)
-   anim={p,age:0,vessel:art('flask-conical'),kind:drops?'drop':spoons?'powder':kind,tint,img:specimen(part),duration:drops?.69:spoons?.67:.51}
+   anim={p,age:0,kind:drops?'drop':spoons?'powder':kind,tint,img:specimen(part),duration:drops?.69:spoons?.67:.51}
    if(drops){tool.style.setProperty('--fill',(m.full-1)/7);tool.classList.add('press');audio.rush(1450,.1,.047)}
    if(spoons)tool.style.visibility='hidden'
  }
@@ -391,9 +391,9 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
      }
      fx.translate(0,-146);fx.rotate(-Math.min(1,u*2.7)*2.15)
      if(spoons&&pot.ladle)fx.drawImage(pot.ladle,-38,-288,76,310)
-     else if(liquid&&a.vessel.naturalWidth){
-       fx.drawImage(a.vessel,-56,-9,112,164)
-       fx.globalAlpha=.72*(1-u);dot(0,104,34,32,tint)
+     else if(liquid&&img.naturalWidth){
+       const w=164*img.naturalWidth/img.naturalHeight
+       fx.drawImage(img,-w/2,-9,w,164)
      }else if(img.naturalWidth)fx.drawImage(img,-67,0,134,173)
    }else if(img.naturalWidth){
      fx.translate(Math.sin(u*Math.PI)*18,-165*(1-u*u));fx.rotate(u*.63)

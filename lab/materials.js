@@ -33,56 +33,103 @@ function drawPile(g,material,fine,x,y,w,h){
 }
 const materials = new Map(Object.values(Course.ingredients).map(a=>[a.id,a]))
 const brewingOps=['add','heat','stir']
-function substance(p) {
- const a=materials.get(p.id), last=p.methods?.at(-1)
- let kind=({cut:'cut',press:'liquid',grind:'powder',sift:'powder',filter:'liquid',distil:'liquid',drop:'essence'})[last]||a.kind
- const n=Number(p.id.split('_')[1])||0
- const tint=({8:'#9aaa52',85:'#82bc82',11:'#b35271',23:'#f48941',25:'#98ccef',13:'#c35067',35:'#b08ad6',10:'#a88ee7',45:'#b2d8e4',73:'#ea7043',71:'#c77156'})[n]||grindingArt[p.id]?.[1]||(/Вог|Руб|троян|ягода/i.test(p.name)?'#db6961':/місяч|лаванд|сутін/i.test(p.name)?'#b391ec':/золот|сон|мед|світл/i.test(p.name)?'#efbf53':/криж|мор|вода|роса/i.test(p.name)?'#70cfec':['#84cfad','#f4be72','#82d6dd','#c483cb','#a1cc66'][n%5])
- return {kind,tint,a,n}
-}
-const thumbs=new Map()
-function specimen(p) {
- const {kind,tint,a,n}=substance(p), key=p.id+kind
- if(thumbs.has(key))return thumbs.get(key).cloneNode()
- const i=new Image();i.alt=p.name;i.draggable=false
- if(a.asset.endsWith('.webp') && !['powder','cut','liquid'].includes(kind))i.src=new URL('../'+a.asset,specimenRoot).href
- else if(kind==='liquid'&&a.id==='training_dew')i.src=new URL('../'+a.asset,specimenRoot).href
- else if(['liquid','essence'].includes(kind)){
-   i.src=art(['flask-round','flask-conical','flask-tall'][n%3]).src
-   i.style.filter='hue-rotate('+n*47+'deg)'
- }else if(cuttingArt[p.id]||grindingArt[p.id]){
-   const cut=cuttingArt[p.id], mat=grindingArt[p.id],fine=kind==='powder'
-   const img=art(cut&&!fine?'cutting':'grinding')
-   const render=()=>{
-     const c=document.createElement('canvas');c.width=c.height=160
-     const g=c.getContext('2d')
-     if(cut&&!fine){
-       const box=cut[Number(kind==='cut')],w=140,h=Math.min(138,140*box[3]/box[2])
-       g.translate(80,80);g.rotate(-.43)
-       if(kind==='cut'){for(let j=-1;j<=1;j++)g.drawImage(img,...box,-42+j*30,-36+j*12,74,72)}
-       else g.drawImage(img,...box,-w/2,-h/2,w,h)
-     }else drawPile(g,mat,fine,80,85,155,90)
-     i.src=c.toDataURL();thumbs.set(key,i)
-   }
-   if(img.naturalWidth)render();else img.addEventListener('load',render,{once:true})
-   return i
- }else{
-   // Individual botanical and mineral miniatures for ingredients without sprites.
-   let paths=''
-   const shape=(d,rot=0,paint='url(#m)')=>'<path transform="rotate('+rot+' 60 60)" fill="'+paint+'" stroke="#51351b" stroke-width=".8" d="'+d+'"/>'
-   if(kind==='flower'){
-     const count=5+n%4
-     for(let j=0;j<count;j++)paths+=shape('M60 67Q22 13 60 7Q94 11 60 67M60 58L60 23',360*j/count)
-     paths+='<circle cx="60" cy="60" r="13" fill="#efb455"/>'
-   }else if(n===11||kind==='seed'){
-     for(let j=0;j<7;j++)paths+=shape('M43 40a16 18 0 1 1 0 .1',j*51)
-   }else if(n===71)paths+=shape('M59 108Q-12 55 38 14L83 14Q128 55 59 108M24 50Q59 99 96 50M29 36Q59 82 91 36')
-   else if(n===72){for(let j=0;j<8;j++)paths+=shape('M37 5C120 36 4 70 70 114C16 65 130 40 37 5',j*5,'#ffecbb')}
-   else if(n===45||n===73)paths+=shape('M18 109Q15 34 104 8L88 49L70 56L85 55Q71 88 23 98L12 115Z M18 109L86 29')
-   else for(let j=-1;j<=1;j++)paths+=shape('M60 104Q6 58 60 11Q109 55 60 104M60 104L60 24',j*49)
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 120 120"><defs><radialGradient id="m" cx=".35" cy=".27" r=".8"><stop stop-color="#fff5ce"/><stop offset=".44" stop-color="'+tint+'"/><stop offset="1" stop-color="#512f35"/></radialGradient></defs>'+paths+'</svg>'
-   i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+const bottleNames={Куля:'round',Ромб:'diamond',Крапля:'tear'}
+// Inner half-width at each 6 px slice, measured from the three glass sprites.
+// Use the integral of the cross-section for equal volume per second.
+const bottles={}
+for(const [name,radii] of Object.entries({
+ round:[19,19,19,19,24,35,43,48,53,57,59,62,63,64,64,64,64,62,60,58,55,50,45,38,28,0],
+ diamond:[17,17,17,18,24,30,37,43,48,54,59,60,57,53,48,44,39,35,30,26,21,17,13,9,5,0],
+ tear:[11,11,12,13,14,17,20,23,26,30,34,37,40,42,44,45,46,46,46,45,44,41,38,33,26,0]
+})){
+ const shape=new Path2D(),volume=[0]
+ radii.forEach((v,k)=>{
+   shape.lineTo(200+v,64+k*6)
+   if(k){const a=radii[k-1];volume.push(volume[k-1]+a*a+a*v+v*v)}
+ })
+ for(let k=radii.length-1;k>=0;k--)shape.lineTo(200-radii[k],64+k*6)
+ shape.closePath()
+ function surface(ml){
+   const air=volume.at(-1)*(1-ml/65)
+   let k=1
+   while(k<volume.length-1&&volume[k]<air)k++
+   const f=(air-volume[k-1])/(volume[k]-volume[k-1])
+   return [64+(k-1+f)*6,radii[k-1]*(1-f)+radii[k]*f]
  }
- thumbs.set(key,i)
- return i
+ bottles[name]={surface,shape}
+}
+const ingredientAtlas=new Image()
+ingredientAtlas.src=new URL('art/atlas.webp',specimenRoot).href
+const atlasIds=[8,10,11,13,23,25,30,35,45,71,72,73,85,6,7,17,48,49,68,69,70,75,76,77,78]
+const atlasColors=['#d3a933','#9569c3','#a53457','#bc2540','#fa6628','#b6dafe','#d6d5bd','#b858bd','#83bae9','#bf6237','#f4e3bf','#ef5827','#7dad45','#90bffa','#3dc6c4','#eea225','#d8dfeb','#208e98','#9b6bd3','#f1b33a','#ed7990','#ef4d17','#2982cf','#80a735','#94cfe6']
+function substance(p){
+ const a=materials.get(p.id),n=Number(p.id.split('_')[1])||0,index=atlasIds.indexOf(n)
+ const stage=p.methods?.filter(x=>!['whole','weigh','measure','drop'].includes(x)).at(-1)
+ const kind=({cut:'cut',press:'liquid',grind:'powder',sift:'powder',filter:'liquid',distil:'essence'})[stage]||a.kind
+ const tint=atlasColors[index]||grindingArt[p.id]?.[1]||({9:'#85bc51',12:'#abce92',19:'#9bbc74',21:'#88a259',24:'#67c9bd',29:'#8bdccf',training_flower:'#bd85e1',training_essence:'#ffd867'}[n||p.id])||'#94d6ef'
+ return {kind,tint,a,n,index,stage}
+}
+// Cache only finished crops. Each consumer gets its own element, including during cold loads.
+const thumbs=new Map()
+function miniatureImage(key,title,sources,paint){
+ const img=new Image()
+ img.draggable=false;img.alt=title
+ const render=()=>{
+   if(!thumbs.has(key)){
+     const c=document.createElement('canvas');c.width=c.height=216
+     paint(c.getContext('2d'));thumbs.set(key,c.toDataURL())
+   }
+   img.src=thumbs.get(key)
+ }
+ if(sources.every(i=>i.naturalWidth))render()
+ else Promise.all(sources.map(i=>i.decode())).then(render).catch(()=>{img.alt=title+' · малюнок недоступний'})
+ return img
+}
+function potionPortrait(r){
+ const name=bottleNames[r.flask]||'round',glass=art(name),cork=art('cork'),label=art('label')
+ return miniatureImage([name,r.color,r.id].join('/'),r.name,[glass,cork,label],g=>{
+   g.translate(-92,-13)
+   const w=glass.naturalWidth*.6
+   g.drawImage(glass,200-w/2,40,w,180)
+   g.save();g.clip(bottles[name].shape)
+   const [y,rad]=bottles[name].surface(50)
+   const shade=g.createRadialGradient(184,123,2,200,144,82)
+   ;['#fffad7',r.color,r.color,'#25161f'].forEach((col,i)=>shade.addColorStop([0,.27,.68,1][i],col))
+   g.fillStyle=shade;g.fillRect(130,y,140,164)
+   g.fillStyle='#fffbdd99';g.beginPath();g.ellipse(200,y,rad,5,0,0,7);g.fill()
+   g.globalAlpha=.27;g.drawImage(glass,200-w/2,40,w,180);g.restore()
+   const cw=name==='tear'?21:32
+   g.drawImage(cork,200-cw/2,23,cw,31)
+   if(r.id){
+     g.drawImage(label,158,124,84,48)
+     g.fillStyle='#482c17';g.textAlign='center';g.font='bold 20px Georgia'
+     g.fillText(String(Course.recipes.findIndex(x=>x.id===r.id)+1).padStart(2,'0'),200,155)
+   }
+ })
+}
+function specimen(p){
+ const {kind,tint,a,index,stage}=substance(p)
+ if(['filter','distil','press'].includes(stage))return potionPortrait({name:a.name,flask:{filter:'Ромб',distil:'Крапля',press:'Куля'}[stage],color:tint})
+ if(!stage&&a.asset.endsWith('.webp')){
+   const img=new Image();img.draggable=false;img.alt=a.name;img.src=new URL('../'+a.asset,specimenRoot).href;return img
+ }
+ const cut=cuttingArt[p.id],mat=grindingArt[p.id],fine=kind==='powder'
+ const img=index>=0?ingredientAtlas:art(cut&&!fine?'cutting':'grinding')
+ return miniatureImage(p.id+'/'+stage,a.name,[img],g=>{
+   if(index>=0){
+     const x=index%5,y=Math.floor(index/5)
+     g.drawImage(img,160*x,160*y,160,160,0,0,216,216)
+   }else if(cut&&!fine){
+     const box=cut[Number(kind==='cut')]
+     g.translate(108,108);g.rotate(-.43)
+     if(kind==='cut')for(let j=-1;j<=1;j++)g.drawImage(img,...box,-48+j*44,-48+j*17,96,96)
+     else{const h=200*box[3]/box[2];g.drawImage(img,...box,-100,-h/2,200,h)}
+   }else{
+     drawPile(g,mat,fine,108,113,202,stage==='sift'?82:106)
+     if(stage==='sift'){
+       g.fillStyle=tint
+       for(let j=0;j<68;j++)g.fillRect(107+Math.sin(j*17)*94,146+Math.cos(j*11)*14,2,2)
+     }
+   }
+ })
 }

@@ -1,29 +1,4 @@
 /* Each visit owns one pointer, one animation loop and one detachable control panel. */
-const bottleNames={Куля:'round',Ромб:'diamond',Крапля:'tear'}
-// Inner half-width at each 6 px slice, measured from the three glass sprites.
-// Use the integral of the cross-section for equal volume per second.
-const bottles={}
-for(const [name,radii] of Object.entries({
- round:[19,19,19,19,24,35,43,48,53,57,59,62,63,64,64,64,64,62,60,58,55,50,45,38,28,0],
- diamond:[17,17,17,18,24,30,37,43,48,54,59,60,57,53,48,44,39,35,30,26,21,17,13,9,5,0],
- tear:[11,11,12,13,14,17,20,23,26,30,34,37,40,42,44,45,46,46,46,45,44,41,38,33,26,0]
-})){
- const shape=new Path2D(),volume=[0]
- radii.forEach((v,k)=>{
-   shape.lineTo(200+v,64+k*6)
-   if(k){const a=radii[k-1];volume.push(volume[k-1]+a*a+a*v+v*v)}
- })
- for(let k=radii.length-1;k>=0;k--)shape.lineTo(200-radii[k],64+k*6)
- shape.closePath()
- function surface(ml){
-   const air=volume.at(-1)*(1-ml/65)
-   let k=1
-   while(k<volume.length-1&&volume[k]<air)k++
-   const f=(air-volume[k-1])/(volume[k]-volume[k-1])
-   return [64+(k-1+f)*6,radii[k-1]*(1-f)+radii[k]*f]
- }
- bottles[name]={surface,shape}
-}
 function drawCutting(g,img,atlas,id,count,total,age,knife){
  const [whole,piece]=cuttingArt[id]
  const crop=(x,y,w,h,X,Y,W=w,H=h)=>g.drawImage(img,x*1.92,y*1.92,w*1.92,h*1.92,X,Y,W,H)
@@ -68,6 +43,15 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  const $=id=>document.getElementById(id),canvas=$('surface'),g=canvas.getContext('2d')
  canvas.width=1000;canvas.height=800;g.scale(2.5,2.5);g.translate(0,42)
  const {op,target:T}=s, part=r.parts[s.j], controls=$('controls')
+ const prior=r.steps.slice(0,run.index).filter(x=>x.j===s.j).map(x=>x.op)
+ const sample=part?specimen({...part,methods:prior}):null
+ const ink=part?substance(part).tint:r.color
+ function showSample(x,y,w,h){
+   if(!sample?.naturalWidth||w<=0||h<=0)return
+   const scale=Math.min(w/sample.naturalWidth,h/sample.naturalHeight)
+   const W=sample.naturalWidth*scale,H=sample.naturalHeight*scale
+   g.drawImage(sample,x-W/2,y-H/2,W,H)
+ }
  const clamp=(n,m=1)=>Math.max(0,Math.min(m,n)),fine=(k,n,label)=>Academy.penalize(run,k,n,label,label==='Інша форма флакона'?r.flask:T,label==='Інша форма флакона'?flask:Math.round(value))
  let value=0,reading='',held=null,raf,alive=true,goal=20,temp=20,hot=0,tilt=0,velocity=0,weights=[],drag=0,ghost,dx=0,angle=0,knife=0,cutAge=0,full=0,drop=0,flash=0,stage=0,flask='',pouring=false,load=0,sealAge=0,labelStart=0,swing=0,wrong=0,spinTime=0
  const preparing=Academy.prep.includes(op)
@@ -146,12 +130,12 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
      }else{
        if(displayMass>.02){
          const size=Math.min(74,29*Math.cbrt(displayMass))
-         pic('powder',0,99-size*.23,size,size*.49)
+         showSample(0,96-size*.32,size,size*.78)
        }
        if(value-displayMass>.05){
          for(let j=0;j<20;j++){
            const p=(j*.618+displayMass*.53)%1
-           oval(12+Math.sin(j*51)*5,24+p*p*61,.8,.9,'#d7dc92')
+           oval(12+Math.sin(j*51)*5,24+p*p*61,.8,.9,ink)
          }
        }
      }
@@ -295,7 +279,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  function oval(x,y,w,h,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
  function text(t,x,y,size=14){g.textAlign='center';g.fillStyle='#ffe6b4';g.font=size+'px Georgia';g.fillText(t,x,y)}
- function stream(x,y,h){rect(x-2,y,4,h,r.color);rect(x-1,y,1,h,'#ffffffaa')}
+ function stream(x,y,h){rect(x-2,y,4,h,ink);rect(x-1,y,1,h,'#ffffffaa')}
  function drawBottle(dt,t){
  const name=bottleNames[flask],{shape,surface}=bottles[name]
  const flow=pouring&&stage===1&&value<65
@@ -311,7 +295,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(value){
  g.save();g.clip(shape)
  const body=g.createLinearGradient(0,level,0,218)
- body.addColorStop(0.0,r.color);body.addColorStop(.7,r.color);body.addColorStop(1,'#482b1b')
+ body.addColorStop(0.0,ink);body.addColorStop(.7,ink);body.addColorStop(1,'#482b1b')
  g.globalAlpha=.87;rect(118,level,164,220-level,body)
  const light=g.createLinearGradient(200-width,0,200+width,0)
  light.addColorStop(0,'#1b100d99');light.addColorStop(.18,'#fff8df55')
@@ -324,7 +308,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  g.restore();g.globalCompositeOperation='source-over';g.globalAlpha=1
  const lift=Math.min(width*.12,5)*Math.sin(t*.012)*load
  g.save();g.translate(200,level);g.rotate(lift/Math.max(1,width))
- oval(0,0,width,width*.106,r.color);oval(0,0,width,width*.106,'#fffadc55')
+ oval(0,0,width,width*.106,ink);oval(0,0,width,width*.106,'#fffadc55')
  g.strokeStyle='#fff9d6c9';g.lineWidth=.85;g.beginPath()
  g.ellipse(0,0,width*.97,width*.106,0,.2,2.7);g.stroke()
  g.restore()
@@ -339,7 +323,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(load>.035){
  g.save();g.globalAlpha=load
  const beam=g.createLinearGradient(197,0,203,0)
- beam.addColorStop(0,'#fff6cb');beam.addColorStop(.25,r.color);beam.addColorStop(.66,r.color);beam.addColorStop(.8,'#ffffe8');beam.addColorStop(1,r.color)
+ beam.addColorStop(0,'#fff6cb');beam.addColorStop(.25,ink);beam.addColorStop(.66,ink);beam.addColorStop(.8,'#ffffe8');beam.addColorStop(1,ink)
  g.beginPath();g.moveTo(197,0);g.lineTo(203,0);g.lineTo(202,level);g.lineTo(198,level);g.closePath();g.fillStyle=beam;g.fill()
  oval(200,level,Math.min(width,10),2,'#fffbdaca')
  g.restore()
@@ -376,7 +360,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  }
  function pool(y,w){
  oval(200,y+5,w+9,w*.52,'#543a28');oval(200,y,w+7,w*.52,'#c49960')
- const grad=g.createRadialGradient(185,y-12,3,200,y,w);grad.addColorStop(0,op==="drop"&&value===0?"#879ea2":r.color);grad.addColorStop(1,'#152c31')
+ const grad=g.createRadialGradient(185,y-12,3,200,y,w);grad.addColorStop(0,op==="drop"&&value===0?"#879ea2":ink);grad.addColorStop(1,'#152c31')
  oval(200,y,w,w*.49,grad)
  for(let j=0;j<12;j++){let a=angle*.38+j*2.4;oval(200+Math.cos(a)*w*.73,y+Math.sin(a)*w*.32,2,1.3,'#fff6')}
  }
@@ -387,9 +371,9 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
    const a=w*.39,y=b-h*(.095+.76*f),bottom=b-h*.095
    g.save()
    const shade=g.createLinearGradient(x-a,0,x+a,0)
-   shade.addColorStop(0,'#273b46');shade.addColorStop(.24,r.color);shade.addColorStop(.77,r.color);shade.addColorStop(1,'#24343e')
+   shade.addColorStop(0,'#273b46');shade.addColorStop(.24,ink);shade.addColorStop(.77,ink);shade.addColorStop(1,'#24343e')
    g.globalAlpha=.78;oval(x,bottom,a,h*.056,shade);rect(x-a,y,a*2,bottom-y,shade)
-   oval(x,y,a,h*.05,r.color);oval(x,y,a,h*.05,'#fff4')
+   oval(x,y,a,h*.05,ink);oval(x,y,a,h*.05,'#fff4')
    rect(x-a*.74,y,a*.1,bottom-y,'#ffffff82')
    g.globalAlpha=.22;pic('cup',x,b-h/2,w,h);g.restore()
  }
@@ -412,24 +396,25 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  g.save();g.beginPath();g.moveTo(90,-42);g.lineTo(310,-42);g.lineTo(310,75)
  g.ellipse(200,75,110,43,0,0,Math.PI);g.closePath();g.clip()
  if(u)drawPile(g,material,true,200,97,176*Math.sqrt(u),65*Math.sqrt(u))
- g.globalAlpha=1-u;drawPile(g,material,false,200,87,164-55*u,73-38*u);g.globalAlpha=1
+ g.globalAlpha=1-u;showSample(200,83,151-40*u,95-32*u);g.globalAlpha=1
  const px=200+56*Math.cos(angle),py=99+17*Math.sin(angle)+12*Math.sin(flash/.24*Math.PI)
  g.translate(px,py);g.rotate(.34+.22*Math.cos(angle));pic('pestle',0,-43,49,139);g.restore()
  }else if(op==='drop'){
- pic('flask-tall',78,77,65,123);pic('dropper',200,44,47,drop&&drop<.4?138:146);rect(195,95-full*8,10,full*8,r.color);rect(196,95-full*8,2,full*8,'#fff9')
+ showSample(78,77,110,123);pic('dropper',200,44,47,drop&&drop<.4?138:146);rect(195,95-full*8,10,full*8,ink);rect(196,95-full*8,2,full*8,'#fff9')
  pool(184,87)
- if(drop){drop+=dt*1.52;oval(200,117+67*drop*drop,4,6,r.color);if(drop>=1){drop=0;value++;flash=.42;hint('');remember();checkpoint();sound.play(540)}}
+ if(drop){drop+=dt*1.52;oval(200,117+67*drop*drop,4,6,ink);if(drop>=1){drop=0;value++;flash=.42;hint('');remember();checkpoint();sound.play(540)}}
  if(flash){g.strokeStyle='#ffffff99';g.beginPath();g.ellipse(200,184,(.43-flash)*118,7,0,0,7);g.stroke()}
  }else if(op==='measure'){
  if(pouring)value=clamp(value+dt*13,75)
- glass(200,251,198,254,value/75)
+ showSample(62,95,84,108);glass(200,251,198,254,value/75)
  for(let n=0;n<=75;n+=5){rect(246,227-n*2.574,29,1,'#fff4d7');if(n%10===0)text(n,302,232-n*2.574,16)}
  if(pouring&&value<75)stream(186,-42,269-value*2.574)
  }else if(op==='press'){
  const push=flash?Math.sin(flash/.55*Math.PI):held?clamp((held.y-held.start.y)/80):0
  g.save();g.beginPath();g.rect(0,58,400,225);g.clip();pic('press',200,102,211,255);g.restore()
  g.save();g.beginPath();g.rect(0,-42,400,100+push*10);g.clip();pic('press',200,102+push*10,211,255);g.restore()
- if(flash)stream(200,202,41);oval(200,244,56*u,9,r.color);oval(191,241,26*u,2,'#fff7')
+ oval(200,98,46,9,'#432319');showSample(200,92+push*4,89,44*(1-.65*u)-push*6)
+ if(flash)stream(200,202,41);oval(200,244,56*u,9,ink);oval(191,241,26*u,2,'#fff7')
  }else if(op==='sift'){
  g.save();g.translate(200+dx,58);g.rotate(dx*.002)
  pic('sieve',0,0,283,162);drawPile(g,material,true,0,-13,145*Math.sqrt(1-u),52*(1-u));g.restore()
@@ -437,20 +422,21 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(flash)for(let j=0;j<40;j++){const v=(j*13+t/6)%95;oval(139+j*3+dx*(1-v/95),112+v,1.4,1.7,material[1])}
  }else if(op==='distil'||op==='filter'){
  if(pouring)value=Math.min(T,value+dt)
+ showSample(40,61,69,87)
  if(op==='distil'){
    pic('still',200,115,264,296)
    g.save();g.beginPath();g.ellipse(277,196,37,29,0,0,7);g.clip()
-   g.globalAlpha=.67;rect(238,225-53*u,80,54*u,r.color);oval(277,225-53*u,36,5,'#fff6');g.restore()
+   g.globalAlpha=.67;rect(238,225-53*u,80,54*u,ink);oval(277,225-53*u,36,5,'#fff6');g.restore()
    if(pouring){
      for(let j=0;j<6;j++)oval(148+Math.sin(j+t*.004)*18,144-(j*13+t*.04)%72,7,5,'#fff3')
-     oval(148,214,44,6,'#efaa52');oval(277,161+(t%560/560)**2*(63-53*u),3,5,r.color)
+     oval(148,214,44,6,'#efaa52');oval(277,161+(t%560/560)**2*(63-53*u),3,5,ink)
    }
  }else{
-   pic('filter',200,100,202,276);pic('pieces',200,16,96,39)
+   pic('filter',200,100,202,276);oval(200,13,51*(1-u),10*(1-u),ink)
    glass(200,259,92,98,u)
    if(pouring){
      const y=159+(t%370/370)**2*(90-74*u)
-     oval(200,y,3.8,5.6,r.color);oval(199,y-2,1.2,2,'#fffa')
+     oval(200,y,3.8,5.6,ink);oval(199,y-2,1.2,2,'#fffa')
    }
  }
  }else if(op==='pour'){

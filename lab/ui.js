@@ -20,9 +20,9 @@ function save(){
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 const recipe=id=>recipes.find(r=>r.id===id)
-const html=s=>root.insertAdjacentHTML('beforeend',s)
+const html=s=>{root.insertAdjacentHTML('beforeend',s);if(s.includes('data-recipe='))fillPortraits(root)}
 const btn=(label,fn,cls='',parent=root,disabled=false)=>{
- const b=document.createElement('button');b.innerHTML=label;b.className=cls;b.disabled=disabled;b.onclick=fn;parent.append(b);return b
+ const b=document.createElement('button');b.innerHTML=label;fillPortraits(b);b.className=cls;b.disabled=disabled;b.onclick=fn;parent.append(b);return b
 }
 function page(label,back=home){
  stop();stop=()=>{}
@@ -34,7 +34,13 @@ function page(label,back=home){
  if(!safe)save()
 }
 function stack(){html('<div class="grid"></div>');return root.lastElementChild}
-function icon(r){return '<span class="vial" style="--liquid:'+r.color+'"><img alt="" src="'+art(bottleNames[r.flask]).src+'"></span>'}
+function icon(r){return '<span class="elixir" data-recipe="'+r.id+'" data-form="'+r.flask+'"></span>'}
+function fillPortraits(node){
+ for(const slot of node.querySelectorAll('.elixir:empty')){
+   const r=recipe(slot.dataset.recipe)
+   slot.append(potionPortrait({...r,flask:slot.dataset.form}))
+ }
+}
 function tile(r,grid){btn(icon(r)+'<span>'+r.name+'<small>'+(r.exam?'Практичний іспит':r.effect)+(db.best[r.id]?' · '+db.best[r.id]+'%':'')+'</small></span>',()=>detail(r),'tile',grid)}
 function wallet(){if(link)return link.balance();try{if(parent!==window&&parent.unlimitedAurins?.())return '∞'}catch{}return db.coins}
 function home(){
@@ -150,8 +156,27 @@ function library(){
 }
 function registry(){
  page('Довідник');html('<h1>Компоненти · 43</h1>')
+ const search=document.createElement('input')
+ search.type='search';search.placeholder='Назва або категорія';search.className='findMaterial'
+ root.append(search)
+ const empty=document.createElement('p');empty.hidden=true;empty.textContent='Нічого не знайдено';root.append(empty)
+ search.oninput=()=>{
+   let found=0
+   for(const d of root.querySelectorAll('details')){
+     d.hidden=!d.querySelector('summary').textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+     if(!d.hidden)found++
+   }
+   empty.hidden=!!found
+ }
  for(const a of Object.values(ingredients)){html('<details><summary>'+a.name+' · '+a.category+'</summary><p>'+a.property+'. '+a.source+' · '+a.price+' аур. '+(a.sold?'':'(оцінка)')+'</p>'+a.methods.map(m=>tools[m]||'Цілий компонент').join(' · ')+'<p>'+a.uses.map(id=>recipe(id).name).join(', ')+'</p></details>')
- const img=specimen({...a,methods:['whole']});img.style.cssText+=';width:48px;height:44px;object-fit:contain;vertical-align:middle';root.lastElementChild.querySelector('summary').prepend(img)}
+ const img=specimen({...a,methods:['whole']});img.style.cssText+=';width:48px;height:44px;object-fit:contain;vertical-align:middle';const d=root.lastElementChild;d.querySelector('summary').prepend(img)
+ const stages=document.createElement('div');stages.className='samples'
+ for(const [method,title] of Object.entries({cut:'Шматочки',grind:'Порошок',sift:'Просіяно',press:'Сік',filter:'Фільтрат',distil:'Дистилят'})){
+   if(!a.methods.includes(method))continue
+   const el=document.createElement('span');el.append(specimen({...a,methods:[method]}),title);stages.append(el)
+ }
+ if(stages.childElementCount)d.querySelector('summary').after(stages)
+ }
 }
 function journal(){
  page('Журнал');html('<h1>Залікова книжка</h1>')

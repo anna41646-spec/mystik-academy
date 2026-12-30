@@ -787,7 +787,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09128";
+  frame.src="./lab/index.html?v=09132";
   document.body.append(frame);
   return frame;
 }
@@ -943,6 +943,50 @@ function renderQuests() {
 }
 
 function potionGrade(q){return q>=95?['Бездоганне',30]:q>=80?['Відмінне',25]:q>=60?['Хороше',20]:q>=40?['Слабке',10]:['Зіпсоване',0];}
+// Practice targets correspond to stable ima_NN identifiers. The lab bag is a lifetime tally.
+const practiceTargets='|Садова доріжка|Стежка до оранжереї|Галасливі квіти|Поля підручника|Темна стежка|Змерзлий метелик|Сніжинка|Музичні кристали|Сад у сутінках||Крижана брама|Скриня зі скарбом|Вицвіла карта|Підлога читальні|Щойно посіяне насіння|Дерев’яний міст|Хиткі платформи|Крила млина|Поверхня озера|Край хмари|Стрілка компаса|Закриті мушлі|Лист біля ущелини|Збляклий гербарій|Зріз стовбура|Уламки лінзи|Нічні бутони|Клумба без бджіл|Свіжий напис на склі|Саджанці в мороз|Книга під дощем|Затонулі сходи|Місце приземлення|Пересохлий мох|Чотири фонтани|Нічна лінза|Свічки|Мініатюрний сад|Призма|Старий садовий щоденник|Підводний дзвін|Дзеркало в тумані|Пісочний годинник|Бруньки в інеї|Струни арфи|Шепіт дерев|Тераріум|Гірська підзорна труба|Відбиток копита|Маяк на вежі|Луна в гаю|Порт під час бурі|Поклик саду|Сухе листя|Польотна карта|Кришталевий орган|Квітка між сторінками|Три вежі|Дерево академії'.split('|')
+function potionPractice(content,r,entry){
+  const target=practiceTargets[Number(r.id.slice(4))-1]
+  const panel=document.createElement('section')
+  panel.style.cssText='padding:14px;border:1px solid #ab8852;border-radius:14px;background:#162c29;color:#f6e3bc;text-align:center'
+  const open=addButton(content,'Практика застосування',()=>{
+    if(panel.isConnected){panel.remove();return}
+    open.after(panel)
+    panel.replaceChildren()
+    const img=potionPortrait(r);img.style.cssText='width:120px;height:120px;display:block;margin:auto'
+    panel.append(img)
+    addText(panel,r.name+' · '+r.flask,'h3')
+    addText(panel,'На що подіє це зілля?')
+    const note=addText(panel,'Спроба без витрати зілля.')
+    const options=practiceTargets.filter(t=>t&&t!==target)
+    const random=()=>options.splice(Math.floor(Math.random()*options.length),1)[0]
+    const choices=[random(),random()]
+    choices.splice(Math.floor(Math.random()*3),0,target)
+    const apply=addButton(panel,'Застосувати · 1 флакон',()=>{
+      if(apply.disabled||!panel.isConnected||!player.inventory.includes(entry)||entry.quantity<1)return
+      apply.disabled=true
+      const old=player.potionUses,inventory=player.inventory,saved=player.lastSaved
+      player.potionUses={...old,[r.id]:(old?.[r.id]||0)+1}
+      player.inventory=inventory.flatMap(x=>x!==entry?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[])
+      if(!saveGame()){
+        player.potionUses=old;player.inventory=inventory;player.lastSaved=saved
+        note.textContent='Не вдалося зберегти. Флакон залишився в сумці.';apply.disabled=false;return
+      }
+      renderInventory()
+      alert('Практику зараховано! '+target+' · '+r.effect+'.')
+    },true)
+    for(const choice of choices){
+      const b=addButton(panel,choice,()=>{
+        b.disabled=true
+        if(choice!==target){note.textContent='Спробуй ще раз. '+r.effect+'.';return}
+        note.textContent='Правильно! '+r.effect+'.'
+        apply.disabled=false
+        for(const other of panel.querySelectorAll('button'))if(other!==apply)other.disabled=true
+      })
+    }
+    panel.append(apply)
+  })
+}
 function renderInventory() {
 
   const content = clearContent("Інвентар");
@@ -950,6 +994,12 @@ function renderInventory() {
   if(player.location==='elements')addButton(content,'← Кабінет магії стихій',()=>renderLocation('elements'));
   if(player.location==='greenhouse')addButton(content,'← Оранжерея',()=>renderLocation('greenhouse'));
 
+  if(player.potionUses){
+    const log=document.createElement('details')
+    addText(log,'Журнал практики зіллєваріння','summary')
+    for(const recipe of Course.recipes)if(player.potionUses[recipe.id])addText(log,recipe.name+' × '+player.potionUses[recipe.id]+' · '+recipe.effect)
+    content.append(log)
+  }
   if (!player.inventory.length) {
 
     addText(content, "Інвентар порожній.");
@@ -979,7 +1029,14 @@ function renderInventory() {
         addButton(content,'До професора зіллєваріння',()=>renderLocation('potions'))
       }
     }
-    if(item.category==="potion" && item.description) addText(content,item.description);
+    const brewed=Course.recipes.find(r=>r.id===entry.id)
+    if(brewed){
+      const bottle=potionPortrait(brewed)
+      bottle.style.cssText='width:84px;height:84px;vertical-align:middle'
+      inventoryLabel.prepend(bottle)
+      if(brewed.id.startsWith('ima_')&&(entry.quality??60)>=40)potionPractice(content,brewed,entry)
+    }
+    if(item.category==="potion"  && item.description) addText(content,item.description);
     if(entry.id==='restoration_training_potion'||entry.id==='magic_energy_potion'){
       const stat=entry.id==='magic_energy_potion'?'magic':'health',statName=stat==='magic'?'магії':'здоров’я';
       const [grade,power]=potionGrade(Number.isFinite(entry.quality)?entry.quality:60);

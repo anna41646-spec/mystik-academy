@@ -241,3 +241,12 @@ main.reading{max-width:1060px;padding-block:5px 10px}
  .spread .dose{min-height:41px;padding-block:2px}
  .spread .brewNow{margin-top:7px}
 }
+
+.elixir{display:inline-block;width:68px;height:68px;flex-shrink:0;vertical-align:middle}
+.elixir img,.samples img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 3px #130e0866)}
+#lab>div[style*="text-align:center"]>.elixir{width:128px;height:128px}
+.findMaterial{width:100%;box-sizing:border-box;font:16px Georgia;padding:12px 16px;border:1px solid #b39868;background:#132722;color:#ffefc9;border-radius:12px;margin:6px 0 12px}
+.findMaterial::placeholder{color:#d9c29d}
+.samples{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+.samples span{text-align:center;width:86px;font-size:14px}
+.samples img{height:74px}
