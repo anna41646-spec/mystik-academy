@@ -64,7 +64,7 @@ function home(){
  html('<p>Практичні заняття · '+set.filter(r=>!r.exam&&db.best[r.id]).length+' / 5</p>')
  const grid=stack();set.slice(0,5).forEach(r=>tile(r,grid))
  html('<h2>'+([5,10].includes(current)?'Урочистий іспит ради':'Іспити')+'</h2>')
- btn(db.passed[current]?'Теорія · складено ✓':'Теорія · після п’яти зіль',()=>quiz(current),'',root,!A.eligible(db,current))
+ btn(db.theory?.[current]?'Продовжити теорію · '+db.theory[current].answers.length+' / '+db.theory[current].questions.length:db.passed[current]?'Теорія · складено ✓':A.eligible(db,current)?'Скласти теорію':'Теорія · після п’яти зіль',()=>quiz(current),'',root,!A.eligible(db,current))
  tile(set[5],stack())
  html('<p class="meta">Усі формули вигадані для гри. Перший набір для кожного рецепта, рідкісні складники та тренування оплачує академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
 }
@@ -222,6 +222,8 @@ function registry(){
 }
 function journal(){
  page('Журнал');html('<h1>Залікова книжка</h1>')
+ const completed=recipes.filter(r=>!r.exam&&db.best[r.id]>=60).length
+ html('<p>Практичні заняття · '+completed+' / 50<br>Теорія · '+Object.values(db.passed).filter(Boolean).length+' / 10<br>Сертифікати · '+Object.keys(db.certificates).length+' / 10</p>')
  for(const [l,c] of Object.entries(db.certificates))html('<div class="paper"><small style="color:#77522a">СЕРТИФІКАТ · '+l+'</small><h2>'+c.title+'</h2>'+new Date(c.date).toLocaleDateString('uk-UA')+' · '+c.score+'%</div>')
  html('<h2>Усього розлито на заняттях</h2>')
  for(const [k,n] of Object.entries(db.bag)){const [id,q]=k.split('@');html('<div class="row">'+icon(recipe(id))+recipe(id).name+' · '+q+'% × '+n+'</div>')}
@@ -265,11 +267,18 @@ function professorDesk(action){
  if(action==='resume'){
    if(db.verenPage&&recipe(db.verenPage.id))return seminar(recipe(db.verenPage.id),false,true)
    if(db.run)return station()
+   const pending=Object.keys(db.theory||{}).map(Number).find(l=>A.eligible(db,l))
+   if(pending){current=pending;return quiz(pending)}
    const parked=Object.values(db.paused||{})[0]
    if(parked)return activate(parked)
    home();html('<p>Немає перерваного заняття. Обери нове зілля.</p>');return
  }
- if(action==='next')return seminar(next)
+ if(action==='next'){
+   if(!A.eligible(db,level))return seminar(next)
+   if(!db.passed[level])return quiz(level)
+   if(!db.certificates[level])return detail(set[5])
+   return journal()
+ }
  if(action==='repeat')return seminar(recipe(db.lastDemonstration)||recipe(db.run?.id)||next)
  if(action==='practice')return seminar(next,true)
  if(action==='review'){
@@ -321,7 +330,7 @@ function activate(next){
 function begin(r,practice,skip=false){
  if(!skip&&!db.demonstrated?.[r.id]&&!db.best[r.id])return seminar(r,practice)
  const run=A.start(r,practice)
- run.independent=!practice
+ run.independent=!practice&&!A.guided(r)
  if(db.verenPage?.id===r.id)delete db.verenPage
  if(!practice&&link?.stock){
    db.issued??={}
@@ -359,7 +368,7 @@ function showStation(r,run,s){
  html('<progress max="'+r.steps.length+'" value="'+run.index+'"></progress><h2>'+tools[s.op]+' · '+(s.j!=null&&s.op!=='add'?r.parts[s.j].name:r.name)+'</h2><div class="bench"><canvas id="surface"></canvas><div><div id="readout"></div><div id="instructions"></div><div id="controls"></div><div id="note"></div></div></div>')
  const info=document.getElementById('instructions')
  const show=()=>{info.textContent=guide(r,s)+(s.op==='add'&&!(s.count>1)&&(!r.exam||run.practice||r.level<=2)?' '+r.parts[s.j].name:'')}
- if(run.independent)info.textContent='Самостійна робота · '+tools[s.op]
+ if(run.independent&&!A.guided(r))info.textContent='Самостійна робота · '+tools[s.op]
  else if(r.exam&&!run.practice&&r.level>=5&&['add','stir','heat','pour'].includes(s.op))info.textContent='Дій за рецептом іспиту.'
  else show()
  html('<p class="meta">Додано · '+(run.spent.map(id=>r.parts.find(p=>p.id===id).name).join(' → ')||'—')+'</p>')
@@ -413,9 +422,9 @@ function result(r,run){
    oral.replaceChildren(title,answers);oral.open=true;oral.scrollIntoView({block:'center'})
  })
  if(link&&!link.pourId)try{parent.dispatchEvent(new parent.CustomEvent('ignarion-potion-result',{detail:{...db.lastFeedback,mistakes:(run.mistakes||[]).slice(0,2)}}))}catch{}
- if(run.spoiled){
-   html('<h1>Зілля зіпсовано</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
-   root.lastElementChild.querySelector('p').textContent=run.spoiled
+ if(run.spoiled||run.remaining===0){
+   html('<h1>'+(run.spoiled?'Зілля зіпсовано':'Час вичерпано')+'</h1><div class="paper"><h2>'+r.name+'</h2><p></p><p>Флакон не отримано. Попередні результати збережено.</p></div>')
+   root.lastElementChild.querySelector('p').textContent=run.spoiled||'Не вдалося завершити розлив до кінця іспиту.'
    btn('Спробувати ще раз',()=>detail(recipe(r.id)),'primary')
    btn('До практикуму',home)
    return
@@ -425,6 +434,7 @@ function result(r,run){
  if(first)html('<p>+'+r.xp+' XP · +'+r.coins+' аур. · +'+r.points+' б. факультету</p>')
  if(first&&r.exam){html('<div class="paper"><h2>'+db.certificates[r.level].title+'</h2>' +([5,10].includes(r.level)?'Рада академії вручає почесний сертифікат під дзвін кришталевих дзвонів.':'Сертифікат додано в журнал.')+'</div>');current=Math.min(10,r.level+1)}
  const next=recipes[recipes.indexOf(recipe(r.id))+1]
+ if(passed&&!run.practice&&A.eligible(db,r.level)&&!db.passed[r.level])btn('Скласти теорію',()=>quiz(r.level),'primary')
  if(passed&&next&&A.open(db,next))btn('Наступний урок',()=>detail(next),'primary')
  btn('Повторити рецепт',()=>detail(recipe(r.id)))
  btn('Книга рецептів',library)
@@ -432,20 +442,59 @@ function result(r,run){
  btn('До практикуму',home,'primary')
 }
 function quiz(l){
- const questions=A.quiz(l);let i=0,correct=0,notes=[],remaining=l>=7?90-(l-7)*10:null
+ const test=A.theory(db,l),questions=test.questions
+ let last=performance.now(),saved=last
  function ask(){
- page('Теорія · '+l)
- if(i===questions.length||remaining===0){
- const score=Math.round(100*correct/questions.length),pass=score>=70
- if(pass&&!db.passed[l]){db.passed[l]=true;db.points+=l;db.xp+=5*l}
- A.record(db,'Теорія · '+l,score,pass);save()
- html('<h1>'+score+'% · '+(pass?'Складено':'Повтори матеріал')+'</h1><p>Альдар Верен · '+(pass?'Теорію зараховано. Перенеси знання до казана.':'Звір записи нижче з книгою, потім спробуй іще раз.')+'</p>'+notes.join(''))
- if(pass)btn('До практичного іспиту',()=>detail(recipes.find(r=>r.level===l&&r.exam)),'primary')
- btn('До курсу',home);return
- }
- const q=questions[i];html('<p>'+(i+1)+' / '+questions.length+'</p><h2>'+q.q+'</h2>')
- for(const c of q.choices)btn(c,()=>{if(c===q.answer)correct++;else notes.push('<p>'+q.q+' · '+q.note+'</p>');i++;ask()})
- if(remaining!==null){const timer=setInterval(()=>{document.getElementById('clock').textContent=--remaining+' с';if(!remaining)ask()},1000);stop=()=>clearInterval(timer)}
+   page('Теорія · '+l)
+   if(test.answers.length===questions.length||test.remaining===0){
+     const {score,pass,first,missed}=A.assess(db,l,test)
+     save()
+     html('<h1>'+score+'% · '+(pass?'Складено':'Повтори матеріал')+'</h1>')
+     if(test.remaining===0)html('<p>Час вичерпано. Пропущено запитань · '+(questions.length-test.answers.length)+'</p>')
+     if(first)html('<p>+'+(5*l)+' XP · +'+l+' б. факультету</p>')
+     html('<p>Альдар Верен · '+(pass?'Теорію зараховано. Перенеси знання до казана.':'Звір записи нижче з книгою, потім спробуй іще раз.')+'</p>')
+     for(const q of missed)root.append(Object.assign(document.createElement('p'),{textContent:q.q+' · '+q.note}))
+     if(pass)btn('До практичного іспиту',()=>detail(recipes.find(r=>r.level===l&&r.exam)),'primary')
+     btn('До курсу',home);return
+   }
+   const i=test.answers.length,q=questions[i]
+   html('<p>'+(i+1)+' / '+questions.length+' · прохідний бал 70%</p><h2></h2>')
+   root.lastElementChild.textContent=q.q
+   last=performance.now()
+   let active=true,timer
+   function tick(){
+     if(!active||test.remaining==null)return
+     const now=performance.now()
+     test.remaining=Math.max(0,test.remaining-(now-last));last=now
+     document.getElementById('clock').textContent=Math.ceil(test.remaining/1000)+' с'
+   }
+   function pause(){tick();clearInterval(timer);timer=null;save()}
+   function resume(){
+     if(!active||timer||document.hidden||test.remaining==null)return
+     last=performance.now();tick()
+     timer=setInterval(()=>{
+       tick()
+       if(!test.remaining)return ask()
+       if(last-saved>=1000){saved=last;save()}
+     },150)
+   }
+   const visibility=()=>document.hidden?pause():resume()
+   for(const c of q.choices)btn('',()=>{
+     if(!active||document.hidden)return
+     tick()
+     if(test.remaining!==0)test.answers.push(c)
+     ask()
+   }).textContent=c
+   stop=()=>{
+     if(timer)tick()
+     active=false;clearInterval(timer)
+     document.removeEventListener('visibilitychange',visibility)
+     window.removeEventListener('pagehide',pause);window.removeEventListener('pageshow',resume)
+     save()
+   }
+   document.addEventListener('visibilitychange',visibility)
+   window.addEventListener('pagehide',pause);window.addEventListener('pageshow',resume)
+   save();resume()
  }
  ask()
 }

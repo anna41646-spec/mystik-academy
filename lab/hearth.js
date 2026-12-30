@@ -65,7 +65,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
  '<div id="statusLine"><span id="clock"></span><span id="count"></span><button id="bag">Сумка</button></div><progress id="progress" max="1"></progress></div><dialog></dialog>'
  stage.querySelector('h2').textContent=r.name
  const modal=stage.querySelector('dialog'),slider=stage.querySelector('input'),fx=$('fall').getContext('2d')
- const guided=single||run.practice||(!run.independent&&Course.recipes.slice(0,3).some(x=>x.id===r.id))
+ const guided=single||Academy.guided(r)
  $('target').parentElement.hidden=!guided
  stage.querySelector('#rail i').hidden=!guided
  const mount=link?parent.mountIgnarionCauldron:window.mountIgnarionCauldron
@@ -123,7 +123,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    pause();modal.innerHTML='<h2>'+r.name+'</h2>'
    if(which==='book'){
      r.steps.forEach((v,i)=>{
-       const item=document.createElement('p');item.textContent=(i+1)+'. '+(v.op==='add'?r.parts[v.j].name+' · '+(v.count||1)+' '+(v.unit||'порція'):guide(r,v))
+       const item=document.createElement('p');item.textContent=(i+1)+'. '+(v.op==='add'?Academy.measure(r.parts[v.j]):(v.j!=null?r.parts[v.j].name+' · ':'')+guide(r,v))
        if(i===run.index)item.style.color='#efc77e'
        modal.append(item)
      })
@@ -187,7 +187,7 @@ function hearth(r,run,first,finish,expire,save,guide,leave,abandon,single=false)
    }
    part=s.op==='add'?r.parts[s.j]:null
    qty=s.count||1;drops=s.unit==='кр.';spoons=s.unit==='ложки'
-   locked=!!run.independent||r.exam&&!run.practice&&r.level>=5
+   locked=!guided&&!run.practice
    ;[lo,hi]=s.range||[Math.round(level),Math.round(level)]
    if(s.op!=='heat')goal=level=Math.round(level)
    slider.disabled=s.op!=='heat';slider.value=goal

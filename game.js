@@ -800,7 +800,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09142";
+  frame.src="./lab/index.html?v=09143";
   document.body.append(frame);
   return frame;
 }

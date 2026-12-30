@@ -26,10 +26,30 @@ function grade(run){
  const rows=entries.map(([k,v])=>({name:labels[k],max:100*weights[k]/sum,earned:100*weights[k]*(1-v)/sum}))
  return {rows,score:Math.min(100,Math.round(rows.reduce((s,r)=>s+r.earned,0)))}
 }
+function guided(r){return recipes.slice(0,3).some(t=>t.id===r.id)}
 function open(db,r){
  return (r.level===1||!!db.certificates[r.level-1])&&(!r.exam||!!db.passed[r.level])
 }
-function eligible(db,l){return recipes.filter(r=>r.level===l&&!r.exam).every(r=>db.best[r.id]>=60)}
+function eligible(db,l){
+ const set=recipes.filter(r=>r.level===l&&!r.exam)
+ return set.length===5&&set.every(r=>open(db,r)&&db.best[r.id]>=60)
+}
+function theory(db,l){
+ if(!eligible(db,l))throw Error('Спочатку склади п’ять робіт')
+ db.theory??={}
+ return db.theory[l]??={questions:quiz(l),answers:[],remaining:l>=7?(90-(l-7)*10)*1000:null}
+}
+function assess(db,l,test){
+ if(db.theory?.[l]!==test||!eligible(db,l)||
+    (test.answers.length!==test.questions.length&&test.remaining!==0))throw Error('Незавершена теорія')
+ const missed=test.questions.filter((q,i)=>test.answers[i]!==q.answer)
+ const score=Math.round(100*(test.questions.length-missed.length)/test.questions.length)
+ const pass=score>=70,first=pass&&!db.passed[l]
+ if(first){db.passed[l]=true;db.points+=l;db.xp+=5*l}
+ delete db.theory[l]
+ record(db,'Теорія · '+l,score,pass)
+ return {score,pass,first,missed}
+}
 function complete(db,r,run){
  if(db.run!==run||r.id!==run.id||run.index!==r.steps.length)throw Error('Незавершений запис')
  const result=grade(run),passed=!run.spoiled&&result.score>=(r.exam?70+r.level:60)&&run.remaining!==0
@@ -43,7 +63,11 @@ function complete(db,r,run){
  if(passed)db.best[r.id]=Math.max(result.score,db.best[r.id]||0)
  if(first){
  for(const k of ['xp','coins','points'])db[k]+=r[k]
- if(r.exam)db.certificates[r.level]={title:titles[r.level-1],date:Date.now(),score:result.score}
+ }
+ if(passed&&r.exam){
+   const cert=db.certificates[r.level]
+   if(!cert)db.certificates[r.level]={title:titles[r.level-1],date:Date.now(),score:result.score}
+   else cert.score=Math.max(cert.score,result.score)
  }
  record(db,r.name,result.score,passed)
  }
@@ -130,5 +154,5 @@ function lesson(r){
  'Почни з «'+f[0]+'». '+['Занотуй, як змінився колір після першого додавання.','Порівняй відтінок біля країв і в центрі.','Поспостерігай, як згасає хвиля від ложки.','Перед розливом відшукай відблиск на склі.','Закрий запис і назви останню складову з пам’яті.','На іспиті самостійно перевір порядок дій.'][recipes.indexOf(r)%6],
  'Ознака готовності — '+r.reaction+'. '+r.effect+'.']
 }
-return {fresh,start,observe,penalize,grade,open,eligible,complete,record,quiz,direction,measure,lesson,dose,prep}
+return {guided,theory,assess,fresh,start,observe,penalize,grade,open,eligible,complete,record,quiz,direction,measure,lesson,dose,prep}
 })()

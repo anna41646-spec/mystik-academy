@@ -58,7 +58,13 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  let prepared=false
  let last=performance.now(),suspended=false
  const sound=hearthSound()
+ const resumeAt=run.workbench
+ if(resumeAt?.index===run.index&&resumeAt.op===op){
+   value=resumeAt.value;weights=resumeAt.weights.slice();swing=resumeAt.swing
+ }
+ let sinceSave=0,dirty=false
  const remember=()=>{
+   if(preparing||op==='weigh')run.workbench={index:run.index,op,value,weights:weights.slice(),swing}
    if(op==='pour')run.bottle={stage,flask,value}
    if(op==='drop')run.dosing={value,full:full+Number(!!drop)}
    if(op==='measure')run.volume=value
@@ -66,14 +72,16 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  if(op==='pour'&&run.bottle)({stage,flask,value}=run.bottle)
  if(op==='drop'&&run.dosing)({value,full}=run.dosing)
  if(op==='measure')value=run.volume||0
- const stop=()=>{sound.close();window.removeEventListener('blur',pause);window.removeEventListener('focus',resume);alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
- const done=()=>{if(!alive)return;stop();finish()}
+ const storeProgress=()=>{remember();checkpoint();dirty=false;sinceSave=0}
+ const stop=()=>{if(alive&&dirty)storeProgress();window.removeEventListener('pagehide',pause);window.removeEventListener('pageshow',resume);sound.close();window.removeEventListener('blur',pause);window.removeEventListener('focus',resume);alive=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
+ const done=()=>{if(!alive)return;dirty=false;stop();delete run.workbench;finish()}
  const meter=document.createElement('progress')
  meter.max=1;meter.setAttribute('aria-label','Виконання дії')
  $('readout').after(meter)
  const pause=()=>{suspended=true;sound.mute(true);held=null;pouring=false;drag=0;remember();checkpoint()}
  const resume=()=>{suspended=false;sound.mute(false);last=performance.now()}
  const visibility=()=>document.hidden?pause():resume()
+ window.addEventListener('pagehide',pause);window.addEventListener('pageshow',resume)
  window.addEventListener('blur',pause)
  window.addEventListener('focus',resume)
  document.addEventListener('visibilitychange',visibility)
@@ -452,7 +460,7 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  // Let the last slice settle or the last grains fall before offering the next step.
  if(preparing&&value>=T&&!prepared){
    if((op==='cut'&&cutAge<.68)||flash>0)return
-   prepared=true
+   prepared=true;storeProgress()
    pouring=false
    meter.value=1
    controls.replaceChildren()
@@ -463,8 +471,15 @@ function workshop(r,s,run,finish,expire,checkpoint=()=>{}){
  function frame(now){
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.06,elapsed);last=now
  if(!document.hidden&&!suspended){
- if(!prepared&&run.remaining!=null&&(op==="pour"||!run.brewLimit&&run.sequence!==3)){run.remaining=Math.max(0,run.remaining-elapsed);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){Academy.observe(run,'time','Час вичерпано',run.brewLimit,0);stop();expire();return}}
+ if(!prepared&&run.remaining!=null&&(op==="pour"||!run.brewLimit&&run.sequence!==3)){run.remaining=Math.max(0,run.remaining-elapsed);$('clock').textContent=Math.ceil(run.remaining)+' с';if(!run.remaining){dirty=false;Academy.observe(run,'time','Час вичерпано',run.brewLimit,0);stop();expire();return}}
  render(dt,now,elapsed)
+ if(alive&&!prepared){
+   sinceSave+=elapsed
+   const old=run.workbench
+   dirty=run.remaining!=null||((preparing||op==='weigh')&&(value!==(old?.value??0)||weights.length!==(old?.weights.length??0)||weights.some((w,i)=>w!==old?.weights[i])))||
+     (op==='measure'&&value!==(run.volume??0))||(op==='pour'&&value!==(run.bottle?.value??0))
+   if(dirty&&sinceSave>=1)storeProgress()
+ }
  }
  if(alive&&!prepared)raf=requestAnimationFrame(frame)
  }
