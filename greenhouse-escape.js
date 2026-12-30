@@ -64,7 +64,7 @@ function mount(host,exit){
  ];
  function drawBackdrop(t,bg){
    const grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,t.sky);grad.addColorStop(1,t.deep);g.fillStyle=grad;g.fillRect(0,0,W,H);
-   if(bg){g.save();g.globalAlpha=.17;g.filter='blur(2px) saturate(.48) contrast(.77)';const bw=Math.max(W*.9,H*bg.width/bg.height),off=((cam*.11%bw)+bw)%bw;for(let i=-1;i<=Math.ceil(W/bw);i++)g.drawImage(bg,i*bw-off,0,bw,H);g.restore()}
+   if(bg){if(!art.softCache)art.softCache=new WeakMap();let soft=art.softCache.get(bg);if(!soft){soft=document.createElement('canvas');soft.width=600;soft.height=Math.max(1,Math.round(600*bg.height/bg.width));const q=soft.getContext('2d');q.filter='blur(2px) saturate(.48) contrast(.77)';q.drawImage(bg,0,0,soft.width,soft.height);art.softCache.set(bg,soft)}g.save();g.globalAlpha=.17;const bw=Math.max(W*.9,H*soft.width/soft.height),off=((cam*.11%bw)+bw)%bw;for(let i=-1;i<=Math.ceil(W/bw);i++)g.drawImage(soft,i*bw-off,0,bw,H);g.restore()}
    const k=t.kind,step=k==='macro'?310:k==='tower'?320:k==='heart'?560:k==='mushroom'?280:360;
    const shift=cam*.2,begin=Math.floor(shift/step)-1,end=Math.ceil((shift+W)/step)+1;
    g.save();g.globalAlpha=.52;g.fillStyle=t.mid;g.strokeStyle=t.mid;g.lineCap='round';g.lineJoin='round';
