@@ -72,7 +72,6 @@ function enrichLevel(L){
    add(3996,465,108,'fragile',{breakAfter:.55});add(3910,590,350,'ground',{h:120});add(4180,520,105,'leaf');
    item(3950,552,'plant',{id:'moonseed'});item(4070,552,'crystal',{id:'caveCrystal'});
    zone(4145,405,145,185,'wind',{lift:1700});
-   zone(3850,340,65,70,'planter',{seed:'bridgeSeed',targetX:4030});
    // Clearly marked optional time-saving high bridge.
    add(3820,226,125,'leaf');add(3955,210,190,'growth',{growth:0,active:false,seedBridge:true});
    zone(3790,180,60,55,'planter',{seed:'bridgeSeed',targetX:3955});
@@ -146,7 +145,7 @@ function create(level=firstLevel(),easy=false){
  const available=o=>o.broken?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
    if(s.finished)return;s.time+=dt;s.beat=(s.time%0.5)/0.5;
-   const press=k=>input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
+   const press=k=>(k==='jump'&&input.jumpPress)||input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
    for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land','dash','dashCooldown'])p[k]=Math.max(0,p[k]-dt);
    if(press('jump')){p.buffer=cfg.buffer;if(level.rhythm&&Math.min(s.beat,1-s.beat)<.2){s.rhythmHits++;emit('rhythm')}}
    if(press('attack')&&!p.attack){p.attack=.23;p.attackDir=input.up?'up':input.down&&!p.ground?'down':'forward';emit('attack');if(p.attackDir==='down')p.vy=720}
@@ -179,7 +178,7 @@ function create(level=firstLevel(),easy=false){
    if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
    else if(p.slide)p.vx=approach(p.vx,dir?dir*325:0,1100*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.14;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;emit('jump')}
-   else if(press('jump')&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
+   else if(p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
    if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-235){p.vy=-235;p.jumpCut=false}}
    if(!p.dash)p.vy=Math.min(cfg.fallCap,p.vy+cfg.gravity*dt);
    for(const z of level.interactives||[])if(z.kind==='wind'&&overlap(p,z)&&input.up){p.vy=Math.max(-410,p.vy-z.lift*dt*1.6);p.pound=false}
@@ -217,7 +216,7 @@ function create(level=firstLevel(),easy=false){
    for(const h of level.hazards||[]){const phase=((s.time+h.phase)%h.period)/h.period;h.warning=phase>.42&&phase<.58;h.active=phase>=.58&&phase<.88;if(h.active&&overlap(p,h))hurt()}
    for(const gate of level.gates||[]){if(gate.done||gate.phase!==s.phase)continue;if(p.attack&&Math.hypot(p.x+p.w/2-gate.x,p.y+p.h/2-gate.y)<85){gate.done=true;s.phase++;emit('phase')}else if(p.x>gate.x+55){p.x=gate.x+55;p.vx=0}}
    for(const a of level.collectibles||[])if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<40){a.got=true;if(a.kind==='plant'){if(!s.herbarium.includes(a.id))s.herbarium.push(a.id)}else if(a.kind==='seed')s.inventory.push(a.id);else s.crystals++;emit('rare')}
-   for(const z of level.interactives||[])if(z.kind==='planter'&&!z.done&&s.inventory.includes(z.seed)&&p.attack&&Math.hypot(p.x+p.w/2-(z.x+z.w/2),p.y+p.h/2-(z.y+z.h/2))<95){const o=level.platforms.find(o=>o.kind==='growth'&&o.baseX===z.targetX);if(o){o.active=true;z.done=true;emit('growth')}}
+   for(const z of level.interactives||[])if(z.kind==='planter'&&!z.done&&s.inventory.includes(z.seed)&&p.attack&&Math.hypot(p.x+p.w/2-(z.x+z.w/2),p.y+p.h/2-(z.y+z.h/2))<95){const o=level.platforms.find(o=>o.kind==='growth'&&o.baseX===z.targetX);if(o){o.active=true;z.done=true;s.inventory.splice(s.inventory.indexOf(z.seed),1);emit('growth')}}
    for(const [i,z] of (level.sections||[]).entries())if(p.x>=z.x&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
    for(const cp of level.checkpoints)if(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground){s.checkpoint=cp;emit('checkpoint')}
    if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-420;emit('chase')}
