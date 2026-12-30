@@ -343,5 +343,9 @@ function discoveries(content,local=false){
  }
  content.append(log)
 }
-return {inventory,discoveries}
+function sources(id){
+ return [...sites].filter(([,s])=>Course.ingredients[s.loot].id===id)
+   .map(([recipe,s])=>({recipe,place:locationOf(s.place).name,taken:!!player.fieldMagic?.[recipe]?.taken}))
+}
+return {inventory,discoveries,sources}
 })()

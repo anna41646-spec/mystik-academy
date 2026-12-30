@@ -749,7 +749,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
     pinRecipe:(id,toggle)=>AcademyBooks.pin('recipe',id,toggle),
     bookHistory:()=>hero.books?.last?.recipe,
     bookmark:id=>AcademyBooks.mark('recipe',id),
-    inspect:(id,jump)=>AcademyBooks.open({ingredient:id,jump,leave:()=>close()}),
+    inspect:(id,jump,article=false)=>AcademyBooks.open({ingredient:id,jump,article,leave:()=>close()}),
     balance:()=>aurinBalance(),
     stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
     purchase(id){
@@ -800,7 +800,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09137";
+  frame.src="./lab/index.html?v=09142";
   document.body.append(frame);
   return frame;
 }
@@ -1040,6 +1040,7 @@ function renderInventory() {
       const img=specimen({...materials.get(entry.id),methods:["whole"]})
       img.style.cssText+=";width:59px;height:53px;object-fit:contain;vertical-align:middle;margin-right:10px"
       inventoryLabel.prepend(img)
+      addButton(content,'Енциклопедія · '+item.name,()=>AcademyBooks.open({ingredient:entry.id,article:true}))
       if(Object.values(player.gardenClaims||{}).includes(entry.id)){
         const matches=Course.recipes.filter(r=>!r.exam&&r.parts.some(p=>p.id===entry.id))
         addText(content,'Оранжерея · підходить для '+matches.map(r=>'«'+r.name+'»').join(', '))

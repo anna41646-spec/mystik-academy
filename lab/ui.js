@@ -69,7 +69,7 @@ function home(){
  html('<p class="meta">Усі формули вигадані для гри. Перший набір для кожного рецепта, рідкісні складники та тренування оплачує академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
 }
 const ownCrops=new Set()
-function library(){
+function library(startId){
  page('Книга рецептів',link?.recipeBook?null:home)
  root.classList.add('reading')
  // iOS may expose zero safe-area insets inside a fullscreen iframe.
@@ -190,7 +190,8 @@ function library(){
    if(last)btn('Продовжити · '+last.name,()=>jump(last.id),'resume-book',mount)
    btn('<small>Академія Ігнаріон</small>'+mini(4)+'<strong>Книга рецептів</strong><em>Записки Елари Вейл</em><span>Відкрити книгу ›</span>',()=>render('index'),'binding',mount)
  }
- if(link?.bookPage==='notes'){cover();Masterclass.notebook(db,guide,null,()=>link.close())}
+ if(typeof startId==='string'&&recipe(startId))jump(startId)
+ else if(link?.bookPage==='notes'){cover();Masterclass.notebook(db,guide,null,()=>link.close())}
  else if(recipe(link?.bookPage))jump(link.bookPage)
  else cover()
 }
@@ -203,19 +204,20 @@ function registry(){
  search.oninput=()=>{
    let found=0
    for(const d of root.querySelectorAll('details')){
-     d.hidden=!d.querySelector('summary').textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+     d.hidden=!(d.querySelector('summary').textContent+(d.dataset.alias||'')).toLowerCase().includes(search.value.trim().toLowerCase())
      if(!d.hidden)found++
    }
    empty.hidden=!!found
  }
  for(const a of Object.values(ingredients)){html('<details><summary>'+a.name+' · '+a.category+'</summary><p>'+a.property+'. '+a.source+' · '+a.price+' аур. '+(a.sold?'':'(оцінка)')+'</p>'+a.methods.map(m=>tools[m]||'Цілий компонент').join(' · ')+'<p>'+a.uses.map(id=>recipe(id).name).join(', ')+'</p></details>')
- const img=specimen({...a,methods:['whole']});img.style.cssText+=';width:48px;height:44px;object-fit:contain;vertical-align:middle';const d=root.lastElementChild;d.querySelector('summary').prepend(img)
+ const img=specimen({...a,methods:['whole']});img.style.cssText+=';width:48px;height:44px;object-fit:contain;vertical-align:middle';const d=root.lastElementChild;d.querySelector('summary').prepend(img);if(a.id==='alchemy_010')d.dataset.alias=' лаванда'
  const stages=document.createElement('div');stages.className='samples'
  for(const [method,title] of Object.entries({cut:'Шматочки',grind:'Порошок',sift:'Просіяно',press:'Сік',filter:'Фільтрат',distil:'Дистилят'})){
    if(!a.methods.includes(method))continue
    const el=document.createElement('span');el.append(specimen({...a,methods:[method]}),title);stages.append(el)
  }
  if(stages.childElementCount)d.querySelector('summary').after(stages)
+ if(link?.inspect)btn('Енциклопедія та рецепти',()=>link.inspect(a.id,id=>library(id),true),'',d)
  }
 }
 function journal(){

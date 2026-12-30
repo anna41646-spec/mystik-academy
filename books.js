@@ -55,14 +55,15 @@ window.AcademyBooks=(()=>{
    addButton(d,'‹ Повернутися',()=>d.close())
    d.append(frame)
  }
- function open({ingredient,jump,leave,station=false}={}){
+ function open({ingredient,jump,leave,station=false,article=false,second=false,flora=false,desk,places,walkTo}={}){
+   if(article&&ingredient==='alchemy_010')return volume(6)
    const d=dialog('Книги Академії')
    if(!ingredient&&player.location==='library')mark('library',1)
    d.innerHTML='<header><button type="button">‹ Назад</button><strong>Книги Академії</strong><button type="button">Закрити ✕</button></header><section></section>'
    const [back,close]=d.querySelectorAll('button'),body=d.querySelector('section')
    const history=[]
    close.onclick=()=>d.close()
-   back.onclick=()=>{const last=history.pop();if(last){last();back.hidden=!history.length}else d.close()}
+   back.onclick=()=>{const last=history.pop();if(last){last();body.refreshDesk?.();back.hidden=!history.length}else d.close()}
    const text=(s,tag='p')=>addText(body,s,tag)
    const action=(title,fn)=>addButton(body,title,fn)
    function screen(fn){
@@ -84,10 +85,50 @@ window.AcademyBooks=(()=>{
    const volumes=[{title:'Основи магії',key:'basics',chapters:basics},
      ...ElementalCourse.books.map((b,i)=>({...b,key:'element'+i})),
      {title:'Травознавство · польовий довідник',key:'flora',chapters:plants.map(p=>[p.a.name,[p.story,p.title+' · '+p.pot+' горщик. Освітлення — '+p.light.toLowerCase()+'. Вологість — '+p.water+' %.','Проростання — '+p.start+' с. Ріст — '+p.grow+' с.',p.part+' · '+p.sign+'. '+p.prep].join('|')])}]
+   const entries=Object.values(Course.ingredients).filter(a=>a.id!=='alchemy_010')
+   const atlas={key:'atlas',title:'Том II · Компоненти курсу',chapters:entries.map(a=>[a.name,a.article])}
+   volumes.push(atlas)
+   function note(key,i){
+     const id=key+'-'+i,box=document.createElement('details')
+     addText(box,'Моя нотатка'+(player.books?.notes?.[id]?' · ✓':''),'summary')
+     const input=document.createElement('textarea')
+     input.maxLength=800;input.placeholder='Запиши спостереження…';input.setAttribute('aria-label','Моя нотатка')
+     input.value=player.books?.notes?.[id]||''
+     const status=addText(box,'','small')
+     input.oninput=()=>{
+       const books=player.books||{},notes={...books.notes}
+       if(input.value.trim())notes[id]=input.value;else delete notes[id]
+       const ok=store({...books,notes})
+       status.textContent=ok?'Збережено':'Не вдалося зберегти'
+       if(ok)box.firstChild.textContent='Моя нотатка'+(notes[id]?' · ✓':'')
+     }
+     box.append(input);body.append(box)
+   }
+   function sources(a){
+     const plant=plants.findIndex(p=>p.a.id===a.id)
+     text('Де знайти','h3')
+     if(a.sold)text('Крамниця · '+a.price+' аур.')
+     if(plant>=0)action('Оранжерея · як вирощувати',()=>read(volumes.find(b=>b.key==='flora'),plant))
+     for(const s of FieldMagic.sources(a.id)){
+       const r=Course.recipes.find(t=>t.id===s.recipe)
+       action(s.place+' · застосуй «'+r.name+'»'+(s.taken?' · зібрано':''),()=>showRecipe(r.id))
+     }
+     if(!a.sold&&plant<0)text('Для заняття можна обрати навчальну порцію.')
+   }
+   function preparation(a){
+     text('У рецептах','h3')
+     for(const r of Course.recipes){
+       const part=r.parts.find(p=>p.id===a.id)
+       if(!part)continue
+       const method=r.steps.filter(s=>s.j!=null&&r.parts[s.j]===part&&s.op!=='add')
+         .map(s=>Course.tools[s.op]).join(' → ')||'без обробки'
+       action(r.name+' · '+part.amount+' '+(part.unit||'шт.')+' · '+method,()=>showRecipe(r.id))
+     }
+   }
    const last=b=>b.key.startsWith('element')?ElementalState.normalize(player.elemental).marks[+b.key.slice(7)]:player.books?.last?.[b.key]||0
    function chapters(b){screen(()=>{
      text(b.title,'h2')
-     if(last(b))action('Продовжити · '+b.chapters[last(b)][0],()=>read(b,last(b)))
+     if(b.chapters[last(b)]&&player.books?.last?.[b.key]!=null)action('Продовжити · '+b.chapters[last(b)][0],()=>read(b,last(b)))
      search(b.chapters.map(([title,desc],i)=>[(i+1)+' · '+title,()=>read(b,i),desc]),'Пошук у книзі')
    })}
    function read(b,i){
@@ -98,17 +139,32 @@ window.AcademyBooks=(()=>{
          if(!mark(b.key,i))text('Не вдалося зберегти сторінку.')
          const [title,desc]=b.chapters[i]
          text(title,'h2')
+         if(b===atlas){
+           const a=entries[i],figure=text('','figure')
+           figure.className='botanical'
+           figure.append(specimen({...a,methods:['whole']}))
+           addText(figure,a.category+' · '+a.property,'figcaption')
+         }
          if(b.key==='flora')body.append(specimen({...plants[i].a,methods:['whole']}))
          for(const line of desc.split('|'))text(line)
          if(b.key==='flora')action('Компонент і рецепти',()=>card(plants[i].a))
+         if(b===atlas)action('Компонент і рецепти',()=>card(entries[i]))
          const key=b.key
          const bookmark=action(pin(key,i),()=>{bookmark.textContent=pin(key,i,true)})
          const zoom=action('Більший текст',()=>{
            zoom.textContent=body.classList.toggle('enlarged')?'Звичайний текст':'Більший текст'
          })
          if(body.classList.contains('enlarged'))zoom.textContent='Звичайний текст'
+         note(key,i)
+         if(desk){
+           const reserve=action('Залишити на столі · '+desk.name,()=>{
+             const books=player.books||{}
+             reserve.textContent=store({...books,desks:{...books.desks,[desk.id]:[key,i]}})?'Видання на столі ✓':'Повторити'
+           })
+         }
          if(i>0)action('‹ Попередня',()=>{i--;paint()})
          if(i+1<b.chapters.length)action('Наступна ›',()=>{i++;paint()})
+         if(b===atlas){sources(entries[i]);preparation(entries[i])}
        }
        paint()
      })
@@ -116,7 +172,20 @@ window.AcademyBooks=(()=>{
    function showRecipe(id){
      if(station){
        const r=Course.recipes.find(t=>t.id===id)
-       screen(()=>{text(r.name,'h2');text(r.effect);for(const p of r.parts)action(p.name+' · '+p.amount+' '+p.unit,()=>card(materials.get(p.id)))})
+       screen(()=>{
+         text(r.name,'h2');text(r.effect)
+         for(const p of r.parts)action(p.name+' · '+p.amount+' '+(p.unit||'шт.'),()=>card(materials.get(p.id)))
+         const list=text('','ol')
+         for(const s of r.steps){
+           const p=r.parts[s.j]
+           const line=s.op==='heat'?'Температура до '+s.range[0]+' °C'+(s.duration?' · '+s.duration+' с':''):
+             s.op==='stir'?s.turns+' об. '+(s.dir===1?'за':'проти')+' годинникової стрілки':
+             s.op==='pour'?'Флакон «'+r.flask+'» · '+s.target+' мл':
+             s.op==='add'?'Додай «'+p.name+'» · '+p.amount+' '+(p.unit||'шт.'):
+             Course.tools[s.op]+' · '+p.name
+           addText(list,line,'li')
+         }
+       })
        return
      }
      d.close()
@@ -126,13 +195,14 @@ window.AcademyBooks=(()=>{
      const plant=plants.findIndex(p=>p.a.id===a.id)
      text(a.category,'small');text(a.name,'h2')
      body.append(specimen({...a,methods:['whole']}))
-     text(a.property+'. '+a.source+'.')
+     text(a.property+'.')
      const stock=text('')
      const refresh=()=>stock.textContent='У сумці · '+player.inventory.filter(i=>i.id===a.id).reduce((s,i)=>s+i.quantity,0)+'   ·   Ауріни '+aurinBalance()
      refresh()
      if(a.id==='alchemy_010')action('Том I · Лаванда · с. 11–12',()=>volume(6))
+     else action('Том II · '+a.name,()=>read(atlas,entries.indexOf(a)))
      if(plant>=0){
-       action('Як вирощувати',()=>read(volumes.at(-1),plant))
+       action('Як вирощувати',()=>read(volumes.find(b=>b.key==='flora'),plant))
        if(!station){
          const loc=GAME_DATA.locations.find(l=>l.id==='greenhouse')
          const locked=player.level<loc.level
@@ -167,18 +237,48 @@ window.AcademyBooks=(()=>{
      if(n>=1&&n<=13)action('Продовжити · '+(topics[n-2]||'Зміст'),()=>volume(n))
      search(topics.map((v,i)=>[v+' · с. '+(3+2*i)+'–'+(4+2*i),()=>volume(i+2)]),'Пошук у томі I')
    })}
+   if(second){chapters(atlas);return}
+   if(flora){chapters(volumes.find(b=>b.key==='flora'));return}
+   if(article&&ingredient){read(atlas,entries.indexOf(materials.get(ingredient)));return}
    if(ingredient){card(materials.get(ingredient));return}
    screen(()=>{
-     text('Читальна зала','h2')
+     text(desk?.name||'Читальна зала','h2')
+     if(places){
+       action('Столи й полиці',()=>screen(()=>{
+         text('Де читати','h2')
+         for(const o of places){
+           if(o===places[3])text('Полиці','h3')
+           action(o.name,()=>{d.close();walkTo(o)})
+         }
+       }))
+     }
+     if(desk){
+       const refreshDesk=()=>{
+         const [key,i]=player.books?.desks?.[desk.id]||[],b=volumes.find(v=>v.key===key)
+         resume.hidden=putBack.hidden=!b?.chapters[i]
+         if(!resume.hidden){
+           resume.textContent='На столі · '+b.chapters[i][0]
+           resume.onclick=()=>read(b,i)
+         }
+       }
+       const resume=action('',()=>{}),putBack=action('Повернути на полицю',()=>{
+         const books=player.books||{},desks={...books.desks}
+         delete desks[desk.id]
+         if(store({...books,desks}))refreshDesk()
+       })
+       body.refreshDesk=refreshDesk
+       refreshDesk()
+     }
      if(player.books?.last?.recipe){
        const r=Course.recipes.find(t=>t.id===player.books.last.recipe)
        if(r)action('Продовжити · '+r.name,()=>showRecipe(r.id))
      }
      action('Енциклопедія магічних інгредієнтів · Том I',contents)
+     action('Енциклопедія магічних інгредієнтів · Том II',()=>chapters(atlas))
      action('Книга рецептів · Елара Вейл',()=>showRecipe(null))
-     action('Довідник компонентів · '+materials.size,()=>screen(()=>search([...materials.values()].map(a=>[a.name,()=>card(a),a.category]),'Назва або категорія')))
+     action('Довідник компонентів · '+materials.size,()=>screen(()=>search([...materials.values()].map(a=>[a.name,()=>card(a),a.category+(a.id==='alchemy_010'?' лаванда':'')]),'Назва або категорія')))
      action('Знайти рецепт',()=>screen(()=>search(Course.recipes.map(r=>[r.name,()=>showRecipe(r.id),r.parts.map(a=>a.name).join(' ')]),'Назва або складник')))
-     for(const b of [volumes[0],volumes.at(-1),...volumes.slice(1,-1)])action(b.title,()=>chapters(b))
+     for(const b of [volumes[0],volumes.at(-2),...volumes.slice(1,-2)])action(b.title,()=>chapters(b))
      text('Мої записи','h3')
      action('Зошит зіллєваріння',()=>showRecipe('notes'))
      action('Гербарій',()=>screen(()=>{
@@ -189,6 +289,14 @@ window.AcademyBooks=(()=>{
          if(note)text(note.sign+' · '+note.property)
        }
        text('Щоб додати запис, досліди врожай за столом гербарію в оранжереї.')
+     }))
+     action('Нотатки на полях',()=>screen(()=>{
+       const notes=Object.entries(player.books?.notes||{})
+       if(!notes.length)text('Відкрий статтю другого тому або розділ підручника й обери «Моя нотатка».')
+       for(const [id,value] of notes){
+         const [key,n]=id.split('-'),b=volumes.find(v=>v.key===key)
+         if(b?.chapters[n]){action(b.title+' · '+b.chapters[n][0],()=>read(b,+n));text(value)}
+       }
      }))
      action('Закладки',()=>screen(()=>{
        const pins=Object.values(player.books?.pins||{})

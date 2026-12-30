@@ -47,7 +47,18 @@ function mountLiveLibrary(content){
  ['Магічне природознавство',.72,.38,.63,.79,[[.49,.47,'Магічне дерево'],[.18,.23,'Драконяче яйце'],[.72,.23,'Перо фенікса']]],
  ['Заборонені знання',.47,.40,.56,.67,[[.50,.51,'Замкнений гримуар'],[.14,.28,'Дзеркало'],[.74,.37,'Ключі']]]
  ].map(([name,u,v,a,b,items],i)=>({id:'shelf'+i,name,u,v,a,b,items,src:`./shelf-${i+1}.webp`,region:[[.065,.03,.19,.56],[.19,.02,.28,.57],[.29,.17,.39,.56],[.80,.02,.95,.48],[.68,.17,.79,.54],[.40,.27,.53,.56]][i]}));
- objects.push(...shelves);
+ const desks=[
+   {name:'Задній стіл',u:.245,v:.55,a:.245,b:.699},
+   {name:'Лівий стіл',u:.20,v:.78,a:.329,b:.86},
+   {name:'Правий стіл',u:.71,v:.78,a:.59,b:.86}
+ ].map((o,i)=>({...o,id:'desk'+i,desk:true}))
+ objects.push(...shelves,...desks)
+ function catalogue(desk){
+   AcademyBooks.open({desk,places:[...desks,...shelves],walkTo:o=>{
+     follow=true;host.querySelector('[data-camera]').textContent='Камера: слідування'
+     approach(o)
+   }})
+ }
  let pending=null,modal=null,selected=null,centered=false;
  const outlines=[[[47,222],[47,73],[51,55],[64,37],[85,26],[105,37],[116,55],[120,73],[120,246],[101,246],[85,218]],[[149,185],[146,62],[152,40],[165,23],[183,13],[202,23],[215,42],[219,64],[219,154],[200,148],[179,163],[166,160]],[[246,160],[244,46],[251,24],[265,12],[279,6],[299,16],[311,34],[316,60],[319,177],[300,179],[290,145],[271,142],[261,158]],[[596,138],[596,75],[601,56],[613,43],[631,34],[650,43],[665,60],[674,87],[674,149]],[[717,211],[717,95],[723,77],[744,61],[762,65],[781,76],[795,98],[798,121],[798,221],[780,212],[765,227],[743,213]],[[0,84],[7,96],[7,248],[0,248]]].map(poly=>poly.map(([x,y])=>[x/836,y/470.5]));
  function inside(u,v,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[c,d]=poly[j];if((b>v)!==(d>v)&&u<(c-a)*(v-b)/(d-b)+a)hit=!hit;}return hit;}
@@ -97,7 +108,11 @@ function mountLiveLibrary(content){
  function close(){ro.disconnect();img.onload=null;img.removeAttribute('src');overlay.remove();modal=null;}
  function button(label,fn){const b=document.createElement('button');b.textContent=label;b.style.cssText='min-height:44px;min-width:44px;padding:6px;color:#f2e3c4;background:#30271d;border:1px solid #a68b58;border-radius:8px';b.onclick=fn;bar.append(b);return b}
  button('−',()=>{scale=Math.max(1,scale-.5);resize()});button('+',()=>{scale=Math.min(4,scale+.5);resize()});button('✕',close); const bottomClose=document.createElement('button');bottomClose.textContent='← До бібліотеки';bottomClose.style.cssText='min-height:48px;flex-shrink:0;margin:4px auto;padding:8px 24px;color:#f2e3c4;background:#30271d;border:1px solid #a68b58;border-radius:8px';bottomClose.onclick=close;
- if(o.id==='shelf2')button('Том I',readEncyclopedia)
+ if(o.id==='shelf2'){
+   button('Том I',readEncyclopedia)
+   button('Том II',()=>AcademyBooks.open({second:true}))
+ }
+ if(o.id==='shelf4')button('Травознавство',()=>AcademyBooks.open({flora:true}))
  button('Книги',()=>AcademyBooks.open())
   function readEncyclopedia(){
  if(overlay.querySelector('iframe[data-encyclopedia]'))return;
@@ -110,12 +125,12 @@ function mountLiveLibrary(content){
  window.addEventListener('message',receive);back.onclick=end;reader.append(back,frame);overlay.append(reader);
  }
 
- for(const [u,v,name] of o.items){const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=`position:absolute;left:${u*100}%;top:${v*100}%;transform:translate(-50%,-50%);width:15%;height:19%;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px`;if(o.id==='shelf0'&&name==='Основи магії'){b.style.width='11%';b.style.height='22%';b.style.minWidth='0';b.style.minHeight='0';}if(o.id==='shelf2'&&name==='Книга рецептів'){b.style.width='15%';b.style.height='18%';b.style.minWidth='0';b.style.minHeight='0';}b.onclick=()=>{if(moved)return;if(o.id==='shelf0'&&name==='Основи магії'){openBasics(overlay);return;}if(o.id==='shelf2'&&name==='Книга рецептів'){AcademyBooks.recipe();return;}info.textContent=name+(name==='Замкнений гримуар'?' — потрібен ключ.':' — предмет для дослідження.');b.style.boxShadow='inset 0 0 12px #e8c77d88';setTimeout(()=>b.style.boxShadow='none',700)};stage.append(b)}
+ for(const [u,v,name] of o.items){const b=document.createElement('button');b.setAttribute('aria-label',name);b.style.cssText=`position:absolute;left:${u*100}%;top:${v*100}%;transform:translate(-50%,-50%);width:15%;height:19%;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px`;if(o.id==='shelf0'&&name==='Основи магії'){b.style.width='11%';b.style.height='22%';b.style.minWidth='0';b.style.minHeight='0';}if(o.id==='shelf2'&&name==='Книга рецептів'){b.style.width='15%';b.style.height='18%';b.style.minWidth='0';b.style.minHeight='0';}b.onclick=()=>{if(moved)return;if(name==='Перо фенікса'){AcademyBooks.open({ingredient:'alchemy_073',article:true});return}if(o.id==='shelf0'&&name==='Основи магії'){openBasics(overlay);return;}if(o.id==='shelf2'&&name==='Книга рецептів'){AcademyBooks.recipe();return;}info.textContent=name+(name==='Замкнений гримуар'?' — потрібен ключ.':' — предмет для дослідження.');b.style.boxShadow='inset 0 0 12px #e8c77d88';setTimeout(()=>b.style.boxShadow='none',700)};stage.append(b)}
  const pts=new Map();let moved=false;viewport.onpointerdown=e=>{if(!pts.size)moved=false;pts.set(e.pointerId,[e.clientX,e.clientY]);};viewport.onpointermove=e=>{if(!pts.has(e.pointerId))return;const old=pts.get(e.pointerId),other=[...pts.entries()].find(([id])=>id!==e.pointerId)?.[1];const p=[e.clientX,e.clientY];pts.set(e.pointerId,p);if(other){scale=Math.max(1,Math.min(4,scale*Math.hypot(p[0]-other[0],p[1]-other[1])/Math.max(1,Math.hypot(old[0]-other[0],old[1]-other[1]))));moved=true;}else if(Math.hypot(p[0]-old[0],p[1]-old[1])>2||moved){dx+=p[0]-old[0];dy+=p[1]-old[1];moved=true;}resize()};viewport.onpointerup=viewport.onpointercancel=e=>pts.delete(e.pointerId);
  viewport.addEventListener('click',e=>{if(e.target===viewport&&!moved)close()});overlay.append(bar,viewport,info,bottomClose);document.body.append(overlay);if(overlay.animate)overlay.animate([{opacity:0},{opacity:1}],{duration:220});img.onload=()=>{resize();info.textContent='Торкнися предмета, щоб дослідити його'};img.onerror=()=>{info.textContent='Не вдалося завантажити зображення.'};img.src=o.src;
  }
 
- function inspect(o){pending=null;tx=x;ty=y;if(modal)return;if(o.src){openShelf(o);return;}player.discoveredSecrets=player.discoveredSecrets||[];const fresh=!player.discoveredSecrets.includes(o.id);if(fresh){player.discoveredSecrets.push(o.id);addXP(o.xp);saveGame();}modal=document.createElement('div');modal.style.cssText='position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:#10131bc9;padding:16px';const panel=document.createElement('article');panel.style.cssText='max-width:460px;max-height:85%;overflow:auto;background:#29241e;color:#f2e3c4;border:1px solid #b69a62;border-radius:12px;padding:22px;box-shadow:0 12px 50px #0008';const title=document.createElement('h2');title.textContent=o.name;const body=document.createElement('p');body.textContent=o.body;const reward=document.createElement('p');reward.textContent=fresh?`Відкриття: +${o.xp} XP`:'Вже досліджено';const close=document.createElement('button');close.textContent='Закрити';close.onclick=()=>{modal.remove();modal=null;};panel.append(title,body,reward,close);modal.append(panel);host.append(modal);close.focus();}
+ function inspect(o){pending=null;tx=x;ty=y;if(modal)return;if(o.desk){catalogue(o);return}if(o.src){openShelf(o);return;}player.discoveredSecrets=player.discoveredSecrets||[];const fresh=!player.discoveredSecrets.includes(o.id);if(fresh){player.discoveredSecrets.push(o.id);addXP(o.xp);saveGame();}modal=document.createElement('div');modal.style.cssText='position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:#10131bc9;padding:16px';const panel=document.createElement('article');panel.style.cssText='max-width:460px;max-height:85%;overflow:auto;background:#29241e;color:#f2e3c4;border:1px solid #b69a62;border-radius:12px;padding:22px;box-shadow:0 12px 50px #0008';const title=document.createElement('h2');title.textContent=o.name;const body=document.createElement('p');body.textContent=o.body;const reward=document.createElement('p');reward.textContent=fresh?`Відкриття: +${o.xp} XP`:'Вже досліджено';const close=document.createElement('button');close.textContent='Закрити';close.onclick=()=>{modal.remove();modal=null;};panel.append(title,body,reward,close);modal.append(panel);host.append(modal);close.focus();}
  function approach(o){
    if(modal)return;
    clearChoice();route=[];tx=x;ty=y;pending=o;
@@ -186,6 +201,6 @@ walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));d
  c.onpointerup=e=>end(e,true);c.onpointercancel=c.onlostpointercapture=e=>end(e,false);
  const pad=host.querySelector('.live-joystick'),stick=host.querySelector('.live-stick');function moveJoy(e){route=[];clearChoice();pending=null;let r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.35),b=(e.clientY-r.top-r.height/2)/(r.height*.35),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform=`translate(${joy[0]*29}px,${joy[1]*29}px)`;tx=x;ty=y}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];tx=x;ty=y;stick.style.transform=''};
- const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;lookX=0;lookY=0;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderMainBuilding);bind('[data-campus]',renderCampus);bind('[data-catalog]',()=>AcademyBooks.open());bind('[data-book]',()=>approach(objects[0]));bind('[data-secret]',()=>approach(objects[1]));bind('[data-profile]',()=>renderProfile(()=>renderLocation('library')));bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
+ const bind=(sel,fn)=>host.querySelector(sel).onclick=fn;bind('[data-camera]',e=>{follow=!follow;lookX=0;lookY=0;e.target.textContent='Камера: '+(follow?'слідування':'вільна');dirty=true});bind('[data-plus]',()=>zoom(z+.25));bind('[data-minus]',()=>zoom(z-.25));bind('[data-back]',renderMainBuilding);bind('[data-campus]',renderCampus);bind('[data-catalog]',()=>catalogue());bind('[data-book]',()=>approach(objects[0]));bind('[data-secret]',()=>approach(objects[1]));bind('[data-profile]',()=>renderProfile(()=>renderLocation('library')));bind('[data-lessons]',renderLessons);bind('[data-inventory]',renderInventory);bind('[data-quests]',renderQuests);
  raf=requestAnimationFrame(paint);
 }

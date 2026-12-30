@@ -15,3 +15,9 @@ dialog.academy-shelf[open]{display:flex;flex-direction:column}
 
 .academy-shelf .enlarged p{font-size:22px;line-height:1.55}
 .academy-shelf input::placeholder{color:#715034}
+.academy-shelf .botanical{margin:12px auto;text-align:center;border-block:1px solid #926e40;padding:8px 0 12px;font-style:italic;color:#34452a;background:radial-gradient(ellipse,#fff1c98c,transparent 71%)}
+.academy-shelf .botanical :is(img,canvas){display:block;width:144px;height:135px;margin:0 auto 6px;object-fit:contain;filter:drop-shadow(0 6px 6px #60391540)}
+.academy-shelf section canvas{display:block;width:106px;height:106px;margin:auto}
+.academy-shelf summary{cursor:pointer;padding:12px 0;color:#513513}
+.academy-shelf textarea{box-sizing:border-box;width:100%;min-height:110px;border:1px solid #926e40;border-radius:6px;padding:8px;font:inherit;color:#3b2517;background:#fff3ce85}
+.academy-shelf section p{overflow-wrap:anywhere}

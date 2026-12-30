@@ -331,7 +331,7 @@ window.openGardenStation=function(requested,onClose,pose,plantId){
        },'Звір край і жилки в лупі.')
      }else if(s!==18)acts=goto()
      else{ text+='<br>Запис збережено. У професора обери «'+recipes[0].name+'».';acts=button('Наступний посів',()=>go('seed')) }
-     acts+=button('Енциклопедія · Том I',()=>AcademyBooks.volume(id==='alchemy_010'?6:1))
+     acts+=button('Енциклопедія · Том '+(id==='alchemy_010'?'I':'II'),()=>AcademyBooks.open({ingredient:id,station:true,article:true}))
      acts+=button('Довідник · '+a.name,()=>AcademyBooks.open({ingredient:id,station:true}))
      acts+=button('Рецепти · '+recipes.length,study)
      if(pinned)acts+='<p class="gs-list">'+recipes.map(r=>'«'+r.name+'»').join(' · ')+'</p>'
