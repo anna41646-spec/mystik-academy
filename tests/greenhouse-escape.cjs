@@ -21,3 +21,35 @@ Object.assign(p,{x:m.x+15,y:m.y-65,vy:300,ground:null})
 for(let i=0;i<10;i++)bounce.tick(dt,{})
 assert.ok(p.vy<-500,'spring bounce without jump hold')
 console.log('PASS variable jump, spring bounce, checkpoint and full first chapter')
+
+
+const lift=core.create(),mover=lift.s.level.platforms.find(o=>o.ampY);
+Object.assign(lift.s.p,{x:mover.x+30,y:mover.y-60,ground:mover});
+const dx=lift.s.p.x-mover.x;
+for(let i=0;i<30;i++)lift.tick(dt,{});
+assert.ok(Math.abs(lift.s.p.x-mover.x-dx)<.1,'moving platform carries horizontally');
+assert.ok(Math.abs(lift.s.p.y+60-mover.y)<.1,'moving platform carries vertically');
+const wall=core.create(),wp=wall.s.p;
+Object.assign(wp,{x:3278,y:303,vx:245,vy:40,ground:null,coyote:0});
+for(let i=0;i<8;i++)wall.tick(dt,{right:true});
+assert.ok(wp.wallGrace>0,'wall contact');
+wall.tick(dt,{right:true,jump:true});
+assert.ok(wp.vx<-200&&wp.vy<-400,'wall jump pushes away');
+for(let i=0;i<8;i++)wall.tick(dt,{right:true,jump:true});
+assert.ok(wp.vx<-200,'wall lock protects launch');
+const grow=core.create(),gp=grow.s.p,seed=grow.s.level.plants.find(o=>o.kind==='growth'),bridge=grow.s.level.platforms.find(o=>o.kind==='growth');
+Object.assign(gp,{x:seed.x-45,y:350,face:1});
+grow.tick(dt,{attack:true});
+for(let i=0;i<90;i++)grow.tick(dt,{});
+assert.ok(bridge.active&&bridge.growth===1,'growth magic opens actual bridge');
+const leaf=core.create(),lp=leaf.s.p,flex=leaf.s.level.platforms.find(o=>o.flex);
+Object.assign(lp,{x:flex.x+10,y:flex.y-60,ground:flex});
+for(let i=0;i<40;i++)leaf.tick(dt,{});
+assert.ok(flex.y>flex.baseY+5&&lp.ground===flex,'weight bends leaf while supporting hero');
+const glide=core.create(),gl=glide.s.p;
+Object.assign(gl,{x:700,y:120,vy:250,ground:null});
+glide.tick(dt,{jump:true});
+assert.ok(gl.gliding&&gl.vy<=core.cfg.glide,'glide clamps descent');
+glide.tick(dt,{});
+assert.equal(gl.gliding,false,'release stops glide');
+console.log('PASS carry x/y, wall launch, growth bridge, flex leaf and glide release');
