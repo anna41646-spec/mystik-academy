@@ -26,3 +26,18 @@
 @media(max-aspect-ratio:1/1){#flight .flight-card{flex-direction:column;gap:2vh}#flight .rider{width:min(70vw,43vh)}}
 @media(max-height:500px){#flight .folio{padding:14px;width:min(440px,72vw)}#flight .tip,#flight .row,#flight .flight-title{margin:5px auto}#flight .tip{font-size:13px}#flight .flight-title{font-size:23px}#flight .veil{padding-block:6px}}
 @media(max-width:410px){#flight .score{font-size:13px;padding:7px}#flight button{font-size:14px;padding:7px 10px}}
+#flight .wand{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));height:64px;width:64px;padding:0;background:#112940 url(./charms.webp) bottom right/200% 200% no-repeat;border:2px solid #ffdb82;border-radius:50%;touch-action:none}
+#flight .wand:disabled{opacity:.55}
+#flight .notice{position:absolute;top:calc(57px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;background:#082a27da;border:1px solid #f9d078;border-radius:24px;padding:5px 12px}
+#flight .routes button{font:600 13px system-ui;padding:5px 9px;min-height:38px}
+#flight .folio details{color:#fff3c9}
+@media(max-height:500px){
+ #flight .folio{width:min(498px,76vw);padding:10px 14px}
+ #flight .row{margin:4px 0}
+ #flight .routes button{min-height:34px}
+ #flight .sun{margin:1px 0}
+ #flight .flight-title{margin:2px auto}
+ #flight .record{font-size:12px}
+}
+#flight .hud button{position:relative;font-size:0}
+#flight .hud button::after{content:'';position:absolute;inset:13px 15px;border-inline:4px solid #ffe6a0}
