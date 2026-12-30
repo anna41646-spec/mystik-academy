@@ -51,8 +51,46 @@ const layouts=[
  [[0,820],[960,700],[1800,710],[2650,700],[3490,710],[4340,800]],
  [[0,520],[660,500],[1300,520],[1960,510],[2610,520],[3270,520],[3930,620]]
 ];
+// Reusable interactive exploration features. Existing routes remain accessible.
+const flora=[
+ {id:'sunfern',name:'Сонячна папороть',text:'Росте на високих освітлених гілках. Її пилок підтримує магію росту; листя додають до світлових настоїв.'},
+ {id:'moonseed',name:'Місячне насіння',text:'Дозріває в затінених кореневих печерах. У фантазійному світі академії його використовують для живих мостів.'},
+ {id:'windbell',name:'Вітряний дзвіночок',text:'Живе у висотних потоках. Пелюстки спрямовують повітря та допомагають у магії планерування.'}
+];
+function enrichLevel(L){
+ const id=L.id||0;L.sections=[];L.collectibles=[];L.interactives=[];L.bounds={top:-360,bottom:820};
+ const add=(x,y,w,kind='leaf',o={})=>{const p={x,y,w,h:24,kind,baseX:x,baseY:y,...o};L.platforms.push(p);return p};
+ const item=(x,y,kind,extra={})=>L.collectibles.push({x,y,kind,got:false,...extra});
+ const zone=(x,y,w,h,kind,extra={})=>L.interactives.push({x,y,w,h,kind,...extra});
+ // Three-tier discovery loop: climb at the right, return left on upper branches, unlock the lower shortcut.
+ if(id===0){
+   L.sections=[{x:0,name:'Перші кроки'},{x:605,name:'Грибний підйом'},{x:1450,name:'Живі квіти'},{x:2430,name:'Верхні гілки'},{x:3190,name:'Таємна печера'},{x:4780,name:'Втеча від коріння'}];
+   add(2865,172,140,'leaf',{flex:7});add(3020,75,120,'moving',{amp:9,ampY:16,period:1.6});add(2800,-8,190,'leaf');add(2580,-90,205,'leaf');add(2430,-90,120,'leaf');
+   item(2490,-125,'plant',{id:'sunfern'});item(2660,-125,'seed',{id:'bridgeSeed'});
+   add(2510,-15,85,'leaf');add(2380,70,100,'leaf');
+   // Optional cave below existing gap. A collapsible entrance and a rising flower lead back to the main route.
+   add(3996,465,108,'fragile',{breakAfter:.55});add(3910,590,350,'ground',{h:120});add(4180,520,105,'leaf');
+   item(3950,552,'plant',{id:'moonseed'});item(4070,552,'crystal',{id:'caveCrystal'});
+   zone(4145,405,145,185,'wind',{lift:1700});
+   zone(3850,340,65,70,'planter',{seed:'bridgeSeed',targetX:4030});
+   // Clearly marked optional time-saving high bridge.
+   add(3820,226,125,'leaf');add(3955,210,190,'growth',{growth:0,active:false,seedBridge:true});
+   zone(3790,180,60,55,'planter',{seed:'bridgeSeed',targetX:3955});
+   item(4130,175,'crystal',{id:'upperCrystal'});
+ }else{
+   const spans=L.platforms.filter(o=>o.kind==='ground').sort((a,b)=>a.x-b.x);
+   L.sections=spans.map((o,i)=>({x:o.x,name:['Вступ','Випробування','Розгалуження','Верхні яруси','Таємні стежки','Фінальний маршрут'][Math.min(i,5)]}));
+   if(spans.length>=4){
+     const x=spans[2].x;
+     add(x+260,160,130,'leaf');add(x+380,60,125,'moving',{amp:12,ampY:18,period:1.6});add(x+155,-20,205,'leaf');add(x-40,-94,175,'leaf');
+     item(x+20,-130,'plant',{id:'windbell'});item(x+210,-55,'crystal',{id:'chapterCrystal'+id});
+     zone(x+420,100,95,250,'wind',{lift:1550});
+   }
+ }
+ return L;
+}
 function makeLevel(id=0){
- if(id===0)return Object.assign(firstLevel(),{id,title:chapters[0][0],theme:chapters[0][3],bg:chapters[0][1]});
+ if(id===0)return enrichLevel(Object.assign(firstLevel(),{id,title:chapters[0][0],theme:chapters[0][3],bg:chapters[0][1]}));
  const meta=chapters[id];if(!meta)throw Error('Unknown chapter');
  const platforms=[],sparks=[],plants=[],spirits=[],vines=[],checkpoints=[],hazards=[],gates=[];
  const add=(x,y,w,kind='leaf',o={})=>{const p={x,y,w,h:kind==='ground'?155:kind==='wall'?120:24,kind,baseX:x,baseY:y,...o};platforms.push(p);return p};
@@ -97,19 +135,19 @@ function makeLevel(id=0){
    }
  }
  const width=spans.at(-1)[0]+spans.at(-1)[1];
- return {id,title:meta[0],bg:meta[1],theme:meta[3],width,finish:width-100,platforms,sparks,plants,spirits:spirits.slice(0,10),vines,checkpoints,hazards,gates,chaseStart:id===8?750:Infinity,chaseSpeed:id===8?195:170,water:id===4,rhythm:id===10};
+ return enrichLevel({id,title:meta[0],bg:meta[1],theme:meta[3],width,finish:width-100,platforms,sparks,plants,spirits:spirits.slice(0,10),vines,checkpoints,hazards,gates,chaseStart:id===8?750:Infinity,chaseSpeed:id===8?195:170,water:id===4,rhythm:id===10});
 }
 function create(level=firstLevel(),easy=false){
- const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,rope:null,ropeLock:0,hang:null};
- const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,easy};
+ const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
+ const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,easy};
  const emit=(type)=>s.events.push(type);
- function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
- function hurt(){if(p.immune)return;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
- const available=o=>o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
+ function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
+ function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
+ const available=o=>o.broken?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
    if(s.finished)return;s.time+=dt;s.beat=(s.time%0.5)/0.5;
    const press=k=>input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
-   for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land'])p[k]=Math.max(0,p[k]-dt);
+   for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land','dash','dashCooldown'])p[k]=Math.max(0,p[k]-dt);
    if(press('jump')){p.buffer=cfg.buffer;if(level.rhythm&&Math.min(s.beat,1-s.beat)<.2){s.rhythmHits++;emit('rhythm')}}
    if(press('attack')&&!p.attack){p.attack=.23;p.attackDir=input.up?'up':input.down&&!p.ground?'down':'forward';emit('attack');if(p.attackDir==='down')p.vy=720}
    for(const o of level.platforms){
@@ -117,6 +155,7 @@ function create(level=firstLevel(),easy=false){
  if(o.kind==='moving'){o.x=o.baseX+Math.sin(s.time*o.period)*o.amp;o.y=o.baseY+Math.sin(s.time*o.period*.73)*(o.ampY||0)}
  if(o.flex)o.y=approach(o.y,o.baseY+(p.ground===o?o.flex:0),dt*38);
  if(o.kind==='fold'){const phase=(s.time%o.period)/o.period;o.warning=phase>.57&&phase<.75;o.active=phase<.75}
+ if(o.kind==='fragile'&&!o.broken){o.stress=(o.stress||0)+(p.ground===o?dt:0);o.warning=o.stress>o.breakAfter*.35;if(o.stress>=o.breakAfter){o.broken=true;emit('break')}}
  if(o.kind==='growth')o.growth=approach(o.growth,o.active?1:0,dt*1.6);
  o.dx=o.x-ox;o.dy=o.y-oy;
  }
@@ -132,20 +171,23 @@ function create(level=firstLevel(),easy=false){
      s.previous={...input};return;
    }
    if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;emit('climb')}s.previous={...input};return}
-   if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}
-   const newH=p.slide?32:60;
+   if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
+   const newH=p.slide||input.down&&p.ground?32:60;
    if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
    const target=dir*(input.run?cfg.run:cfg.walk);
-   if(!p.slide&&!p.wallLock)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
+   if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.18;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
+   if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
    else if(p.slide)p.vx=approach(p.vx,dir?dir*325:0,1100*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.14;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;emit('jump')}
+   else if(press('jump')&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
    if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-235){p.vy=-235;p.jumpCut=false}}
-   p.vy=Math.min(cfg.fallCap,p.vy+cfg.gravity*dt);
+   if(!p.dash)p.vy=Math.min(cfg.fallCap,p.vy+cfg.gravity*dt);
+   for(const z of level.interactives||[])if(z.kind==='wind'&&overlap(p,z)&&input.up){p.vy=Math.max(-410,p.vy-z.lift*dt*1.6);p.pound=false}
    p.gliding=!!(input.jump&&p.vy>0&&!p.ground&&p.glide<1.6);if(p.gliding){p.vy=Math.min(p.vy,cfg.glide);p.glide+=dt}
    if(p.wall&&dir===p.wall&&p.vy>105)p.vy=105;
    const oldWall=p.wall;p.wall=p.wallGrace?oldWall:0;
    const oldX=p.x;p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
-   for(const o of level.platforms)if(o.solid&&overlap(p,o)){
+   for(const o of level.platforms)if(o.solid&&!o.broken&&overlap(p,o)){
      const side=oldX+p.w<=o.x+2?1:oldX>=o.x+o.w-2?-1:p.vx>=0?1:-1;p.x=side>0?o.x-p.w:o.x+o.w;p.wall=side;p.wallGrace=.1;p.vx=0;
      if(p.vy>0&&input.up&&Math.abs(p.y-o.y)<30&&!p.ropeLock)p.hang={o,side};
    }
@@ -158,9 +200,9 @@ function create(level=firstLevel(),easy=false){
  else if(o.solid&&p.vy<0&&oldTop>=o.y+o.h-2&&p.y<=o.y+o.h)ceiling=Math.max(ceiling,o.y+o.h);
  }
  if(ceiling>-Infinity){p.y=ceiling;p.vy=0}
- if(landing){const o=landing;p.y=landingY-p.h;
+ if(landing){const o=landing;p.y=landingY-p.h;if(o.kind==='fragile'&&p.pound){o.broken=true;p.ground=null;p.vy=cfg.fallCap;emit('break')}else{p.airJump=1;p.dashAir=1;p.pound=false;
  if(o.kind==='mushroom'){p.vy=-o.bounce;p.jumpCut=false;p.glide=0;p.coyote=0;o.bounceAt=s.time;emit('bounce')}
- else{if(p.vy>300){p.land=.14;emit('land')}p.vy=0;p.ground=o;p.jumpCut=false;p.glide=0;p.coyote=cfg.coyote;p.wall=p.wallGrace=0}
+ else{if(p.vy>300){p.land=.14;emit('land')}p.vy=0;p.ground=o;p.jumpCut=false;p.glide=0;p.coyote=cfg.coyote;p.wall=p.wallGrace=0}}
  }
    if(!p.ground&&!p.ropeLock&&input.up)for(const r of level.vines){
      const rx=r.x+Math.sin(r.angle||0)*r.length,ry=r.y+Math.cos(r.angle||0)*r.length;
@@ -174,14 +216,17 @@ function create(level=firstLevel(),easy=false){
    }
    for(const h of level.hazards||[]){const phase=((s.time+h.phase)%h.period)/h.period;h.warning=phase>.42&&phase<.58;h.active=phase>=.58&&phase<.88;if(h.active&&overlap(p,h))hurt()}
    for(const gate of level.gates||[]){if(gate.done||gate.phase!==s.phase)continue;if(p.attack&&Math.hypot(p.x+p.w/2-gate.x,p.y+p.h/2-gate.y)<85){gate.done=true;s.phase++;emit('phase')}else if(p.x>gate.x+55){p.x=gate.x+55;p.vx=0}}
+   for(const a of level.collectibles||[])if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<40){a.got=true;if(a.kind==='plant'){if(!s.herbarium.includes(a.id))s.herbarium.push(a.id)}else if(a.kind==='seed')s.inventory.push(a.id);else s.crystals++;emit('rare')}
+   for(const z of level.interactives||[])if(z.kind==='planter'&&!z.done&&s.inventory.includes(z.seed)&&p.attack&&Math.hypot(p.x+p.w/2-(z.x+z.w/2),p.y+p.h/2-(z.y+z.h/2))<95){const o=level.platforms.find(o=>o.kind==='growth'&&o.baseX===z.targetX);if(o){o.active=true;z.done=true;emit('growth')}}
+   for(const [i,z] of (level.sections||[]).entries())if(p.x>=z.x&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
    for(const cp of level.checkpoints)if(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground){s.checkpoint=cp;emit('checkpoint')}
    if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-420;emit('chase')}
    if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(p.x<s.chase+35)respawn()}
-   if(p.y>650)respawn();
+   if(p.y>(level.bounds?.bottom||650)||p.y<((level.bounds?.top||-350)-300))respawn();
    if(p.x>=level.finish&&p.ground&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
    s.previous={...input};
  }
  return {s,tick,respawn};
 }
-G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,create};
+G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,flora,create};
 })(globalThis);
