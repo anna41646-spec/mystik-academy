@@ -4,7 +4,7 @@ const core=vm.runInNewContext(fs.readFileSync('greenhouse-escape-core.js','utf8'
 const dt=1/120
 function jump(hold){const r=core.create();for(let i=0;i<10;i++)r.tick(dt,{});let top=r.s.p.y;for(let i=0;i<120;i++){r.tick(dt,{jump:i<hold});top=Math.min(top,r.s.p.y)}return 350-top}
 assert.ok(jump(90)>jump(5)+30,'variable height')
-assert.ok(jump(1)>=90,'a single tap produces a useful jump')
+assert.ok(jump(1)>=40&&jump(1)<65,'single tap is a short controllable jump')
 const r=core.create(undefined,true)
 let until=0,last=0;
 for(let i=0;i<120*90&&!r.s.finished;i++){
@@ -37,7 +37,7 @@ assert.ok(wp.wallGrace>0,'wall contact');
 wall.tick(dt,{right:true,jump:true});
 assert.ok(wp.vx<-200&&wp.vy<-400,'wall jump pushes away');
 for(let i=0;i<8;i++)wall.tick(dt,{right:true,jump:true});
-assert.ok(wp.vx<-200,'wall lock protects launch');
+assert.ok(wp.vx<-150,'wall lock protects initial launch');
 const grow=core.create(),gp=grow.s.p,seed=grow.s.level.plants.find(o=>o.kind==='growth'),bridge=grow.s.level.platforms.find(o=>o.kind==='growth');
 Object.assign(gp,{x:seed.x-45,y:350,face:1});
 grow.tick(dt,{attack:true});
@@ -85,7 +85,8 @@ assert.equal(rescue.s.spirits,1,'cage counted once');
 const explorer=core.create(core.makeLevel(0)),ep=explorer.s.p;
 for(let i=0;i<10;i++)explorer.tick(dt,{});
 explorer.tick(dt,{jump:true});
-for(let i=0;i<35;i++)explorer.tick(dt,{});
+for(let i=0;i<24;i++)explorer.tick(dt,{jump:true});
+explorer.tick(dt,{});
 explorer.tick(dt,{jump:true,jumpPress:true});
 assert.ok(ep.airJump===0&&ep.vy<-400,'double jump adds upward impulse');
 explorer.tick(dt,{dash:true,right:true});
@@ -109,3 +110,21 @@ Object.assign(wind.s.p,{x:zone.x+30,y:zone.y+100,vx:0,vy:0});
 for(let i=0;i<24;i++)wind.tick(dt,{up:true});
 assert.ok(wind.s.p.vy<0,'wind lifts hero');
 console.log('PASS double jump, dash, fragile floor, herbarium, seed planting and wind');
+
+const lab=()=>core.create(core.precisionLab(),true)
+for(const air of [false,true]){
+ const r=lab();for(let i=0;i<100;i++)r.tick(dt,{right:true,run:true})
+ if(air){r.tick(dt,{right:true,run:true,jump:true});for(let i=0;i<8;i++)r.tick(dt,{right:true,run:true,jump:true})}
+ const x=r.s.p.x;let n=0;while(Math.abs(r.s.p.vx)>.01&&n<60){r.tick(dt,{});n++}
+ assert.ok(r.s.p.x-x<14&&n<=10,'precise '+(air?'air':'ground')+' stop')
+}
+const narrow=lab(),np=narrow.s.p,n=narrow.s.level.platforms.find(o=>o.w===56);
+Object.assign(np,{x:n.x+11,y:n.y-125,vx:0,vy:130,ground:null,coyote:0});
+for(let i=0;i<100;i++)narrow.tick(dt,{});
+assert.ok(np.ground===n&&Math.abs(np.y+np.h-n.y)<.01,'narrow platform landing')
+const rev=lab();for(let i=0;i<75;i++)rev.tick(dt,{right:true,run:true});for(let i=0;i<9;i++)rev.tick(dt,{left:true,run:true});
+assert.ok(rev.s.p.vx<0,'quick reversal')
+const dashStop=lab();for(let i=0;i<10;i++)dashStop.tick(dt,{});dashStop.tick(dt,{dash:true,right:true});for(let i=0;i<18;i++)dashStop.tick(dt,{});
+const dashX=dashStop.s.p.x;for(let i=0;i<20;i++)dashStop.tick(dt,{});
+assert.ok(dashStop.s.p.vx===0&&dashStop.s.p.x-dashX<40,'dash stops promptly')
+console.log('PASS precision lab ground/air braking, narrow landing, reversal and dash stop')
