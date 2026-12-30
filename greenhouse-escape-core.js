@@ -2,7 +2,7 @@
 (function(G){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), approach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
-const cfg=Object.freeze({walk:245,run:380,groundAccel:2050,airAccel:1400,brake:2350,gravity:1350,jump:615,coyote:.12,buffer:.15,glide:92,fallCap:590,jumpMin:.16});
+const cfg=Object.freeze({walk:245,run:380,airWalk:240,airRun:365,groundAccel:3150,airAccel:2700,brake:6500,airBrake:5200,groundTurn:7800,airTurn:6500,gravity:1350,fallGravity:1600,apexGravity:1250,jump:615,coyote:.105,buffer:.11,glide:92,fallCap:650,jumpMin:.065});
 const surface=(o,x)=>o.y+(o.slope||0)*clamp((x-o.x)/o.w,0,1);
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function firstLevel(){
@@ -173,14 +173,15 @@ function create(level=firstLevel(),easy=false){
    if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
    const newH=p.slide||input.down&&p.ground?32:60;
    if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
-   const target=dir*(input.run?cfg.run:cfg.walk);
-   if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.18;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
-   if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock)p.vx=approach(p.vx,target,(dir?(p.ground?cfg.groundAccel:cfg.airAccel):p.ground?cfg.brake:380)*dt);
-   else if(p.slide)p.vx=approach(p.vx,dir?dir*325:0,1100*dt);
-   if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.14;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;emit('jump')}
+   const amount=Number.isFinite(input.move)?clamp(Math.abs(input.move),0,1):1;
+   const target=dir*(p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
+   if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
+   if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);p.vx=approach(p.vx,target,rate*dt);}
+   else if(p.slide)p.vx=approach(p.vx,dir?dir*325*amount:0,(dir?2900:cfg.brake)*dt);
+   if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;emit('jump')}
    else if(p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
-   if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-235){p.vy=-235;p.jumpCut=false}}
-   if(!p.dash)p.vy=Math.min(cfg.fallCap,p.vy+cfg.gravity*dt);
+   if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-195){p.vy=-195;p.jumpCut=false}}
+   if(!p.dash){const gravity=p.vy>55?cfg.fallGravity:Math.abs(p.vy)<55?cfg.apexGravity:cfg.gravity;p.vy=Math.min(cfg.fallCap,p.vy+gravity*dt);}
    for(const z of level.interactives||[])if(z.kind==='wind'&&overlap(p,z)&&input.up){p.vy=Math.max(-410,p.vy-z.lift*dt*1.6);p.pound=false}
    p.gliding=!!(input.jump&&p.vy>0&&!p.ground&&p.glide<1.6);if(p.gliding){p.vy=Math.min(p.vy,cfg.glide);p.glide+=dt}
    if(p.wall&&dir===p.wall&&p.vy>105)p.vy=105;
