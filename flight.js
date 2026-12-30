@@ -92,7 +92,7 @@ function mountFlight(host){
    checkpoint=null
    fit()
    end=count*gap+450
-   run={x:0,y:270,dx:0,v:0,t:0,hp:hearts,safe:0,guard:0,cool:0,magnet:0,spell:0,reload:0,stars:0,gems:[],cats:[],items:[],rocks:[],buds:[],dust:[],spikes:[],bats:[],shots:[],marks:[],rescues:[],trials:[],bonus:0,msg:0,hurt:0,blocked:0}
+   run={x:0,y:270,dx:0,v:0,t:0,hp:hearts,safe:0,guard:0,cool:0,magnet:0,spell:0,reload:0,stars:0,gems:[],cats:[],items:[],rocks:[],buds:[],dust:[],spikes:[],bats:[],shots:[],marks:[],rescues:[],trials:[],bonus:0,msg:0,hurt:0,blocked:0,lag:0,edgeTime:0}
    const r=run
    const item=(x,y,k='star',id=0)=>r.items.push({x,y,k,id})
    for(let j=0;j<9;j++)item(165+j*52,270-105*Math.sin(j*.28))
@@ -143,7 +143,7 @@ function mountFlight(host){
  }
  function note(text){notice.hidden=false;notice.textContent=text;run.msg=1.6}
  function resumeMark(){
-   run=structuredClone(checkpoint);run.hp=hearts;run.safe=2;run.hurt=0;run.shots=[];run.dx=0;run.y=270;play()
+   run=structuredClone(checkpoint);run.hp=hearts;run.safe=2;run.hurt=0;run.shots=[];run.dx=run.lag=run.blocked=run.edgeTime=0;run.y=270;play()
  }
  function play(){
    state='play';veil.hidden=true;cv.hidden=hud.hidden=wand.hidden=false;shield.hidden=!!race;prev=0
@@ -213,13 +213,15 @@ function mountFlight(host){
  function steer(x,y){
    if(race){race.move(x/W,y/H);return}
    const r=run,old=r.y
-   const sx=clamp(r.dx+x,78-heroX,W*.8-heroX)-r.dx
+   const sx=clamp(r.dx+x,Math.min(r.dx,78-heroX),W*.8-heroX)-r.dx
    const sy=clamp(r.y+y,68,472)-r.y
    const n=Math.max(1,Math.ceil(Math.max(Math.abs(sx),Math.abs(sy))/6))
    for(let i=0;i<n;i++){
      r.dx+=horizontal(r.x+r.dx,r.y,sx/n)
      r.y+=vertical(r.x+r.dx,r.y,sy/n)
    }
+   // A deliberate horizontal swipe overrides automatic recentring.
+   if(x)r.lag=0
    r.v=clamp((r.y-old)*28,-300,300)
  }
  on(cv,'pointerdown',e=>{
@@ -265,6 +267,7 @@ function mountFlight(host){
    if(run&&!race){
      const x=run.x+run.dx
      run.dx=clamp(run.dx,78-heroX,W*.8-heroX)
+     run.lag=Math.min(run.lag,W*.8-heroX-run.dx)
      run.x=x-run.dx
    }
    g.setTransform(scale,0,0,scale,0,0)
@@ -295,10 +298,27 @@ function mountFlight(host){
    }
    const advance=dt*(speed+42*r.x/end)*(ride?.94:1)
    const travel=horizontal(r.x+r.dx,r.y,advance)
-   r.x+=travel
-   r.blocked=travel<advance?r.blocked+dt:0
-   if(r.blocked>.48&&r.blocked-dt<=.48&&r.msg<=0)note('Веди вгору або вниз, щоб облетіти уступ')
-   if(!r.blocked&&notice.textContent.startsWith('Веди вгору'))r.msg=0
+   // World position is camera x + screen displacement. At a wall only
+   // the camera advances. Ease its pace near the edge to keep the rider visible.
+   const stuck=travel<advance-1e-6
+   if(stuck){
+     const left=heroX+r.dx
+     const drift=Math.min(advance-travel,Math.max(0,left-47)*(1-Math.exp(-dt*1.35)))
+     r.x+=travel+drift
+     r.dx-=drift
+     r.lag+=drift
+     r.blocked+=dt
+   }else{
+     const recover=Math.min(r.lag,travel*.68)
+     r.x+=travel-recover
+     r.dx+=recover
+     r.lag-=recover
+     r.blocked=0
+   }
+   r.edgeTime=stuck&&heroX+r.dx<=68?r.edgeTime+dt:0
+   if(r.blocked>.2&&r.blocked-dt<=.2)note('Веди вгору або вниз, щоб облетіти уступ')
+   if(r.edgeTime>0&&r.edgeTime<=dt)note('Край екрана! Облети уступ')
+   if(!stuck&&/^(Веди вгору|Край екрана)/.test(notice.textContent))r.msg=0
    if(keys.size){
      const key=d=>Number(keys.has('Arrow'+d))
      steer((key('Right')-key('Left'))*330*dt,(key('Down')-key('Up'))*330*dt)
@@ -336,6 +356,7 @@ function mountFlight(host){
      if(r.guard||r.safe)return
      r.safe=1.8;r.hurt=1.15;r.hp--;burst(px,r.y,'#ff8366',18)
    }
+   if(r.edgeTime>=.45)hit()
    for(const b of r.buds){bloom(b);if(Math.abs(b.x-px)<51&&Math.abs(r.y-b.y)<b.h*.44+10)hit()}
    for(const o of r.spikes)if(Math.abs(o.x-px)<68&&(o.side>0?540-r.y:r.y)<o.h-4)hit()
    for(const b of r.bats){
@@ -538,7 +559,9 @@ function mountFlight(host){
      g.globalAlpha=1-a;g.fillStyle=ride?'#82ffed':'#ffed82'
      g.fillRect(-50-a*95,14+Math.sin(i*42+t*5)*a*16,5,4)
    }
-   if(r.hurt&&!reduced)g.globalAlpha=.6+.4*Math.cos((1.15-r.hurt)*Math.PI*5)
+   // The trail fades independently. Blink exactly three times per lost heart.
+   const elapsed=1.15-r.hurt
+   g.globalAlpha=!reduced&&elapsed<.90&&Math.floor(elapsed/.15)%2===0?.28:1
    g.drawImage(riders,0,ride*500,1000,500,-91,-41+Math.sin(t*5)*2,155,77.5)
    g.globalAlpha=1
    if(r.spell){
@@ -560,7 +583,7 @@ function mountFlight(host){
    }
    if(r.hurt){
      g.save()
-     const x=heroX+r.dx,y=top+r.y+(r.y<155?84:-66)-(reduced?0:18*(1-r.hurt/1.15))
+     const x=Math.max(50,heroX+r.dx),y=top+r.y+(r.y<155?84:-66)-(reduced?0:18*(1-r.hurt/1.15))
      g.fillStyle='#8c1025';g.beginPath();g.ellipse(x,y-2,44,23,0,0,Math.PI*2);g.fill()
      g.font='bold 27px system-ui';g.textAlign='center';g.fillStyle='white';g.fillText('−1 ♥',x,y+8)
      g.restore()

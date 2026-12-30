@@ -91,14 +91,14 @@ const fs=require('fs'),assert=require('node:assert/strict')
    const a=testFlight,r=a.r,b=r.rocks[0]
    r.x=b.x-175;r.y=b.y
    for(let j=0;j<90;j++)a.step(.01)
-   const stopped=r.x
+   const stopped=r.x+r.dx,camera=r.x
    a.steer(500,0);a.step(.01)
-   const blocked=stopped===r.x&&r.dx===0&&r.hp===4&&r.hurt===0
+   const blocked=Math.abs(stopped-r.x-r.dx)<.001&&r.x>camera&&r.dx<0&&r.hp===4&&r.hurt===0
    a.steer(0,-190)
    for(let j=0;j<100;j++)a.step(.01)
    a.steer(0,400)
-   const onTop=r.y<b.y&&r.x>stopped+100&&r.hp===4
-   r.x=r.buds[0].x;r.y=467;a.step(.01);a.draw()
+   const onTop=r.y<b.y&&r.x+r.dx>stopped+100&&r.hp===4
+   r.x=r.buds[0].x-r.dx;r.y=467;a.step(.01);a.draw()
    const damage=r.hp===3&&r.hurt>0&&!r.guard
    a.step(.01)
    return [blocked,onTop,damage,r.hp]
@@ -108,7 +108,44 @@ const fs=require('fs'),assert=require('node:assert/strict')
  await page.evaluate(()=>{const a=testFlight,r=a.r;r.x=r.marks[0]+1;a.step(.01);r.hp=1;r.safe=0;r.guard=0;r.x=r.buds[7].x;r.y=r.buds[7].side>0?465:75;a.step(.01)})
  await tap('З контрольної точки')
  assert(await page.evaluate(()=>testFlight.r.x>=5300&&testFlight.r.hp===4))
- await page.locator('.hud button').tap();await tap('До академії')
+ await page.locator('.hud button').tap();await tap('До вибору рівня')
+ await page.setViewportSize({width:390,height:844})
+ await tap('Почати політ')
+ const edge=await page.evaluate(()=>{
+   const a=testFlight,r=a.r,b=r.rocks[0]
+   const ctx=document.querySelector('#flight canvas').getContext('2d')
+   const original=ctx.drawImage
+   let alpha
+   ctx.drawImage=function(img,...args){
+     if(img.src?.endsWith('/riders.webp'))alpha=this.globalAlpha
+     return original.call(this,img,...args)
+   }
+   r.x=b.x-175;r.y=b.y
+   let normal=true,blinks=0,dim=false,first=0
+   for(let i=0;i<240;i++){
+     a.step(.01)
+     if(i%5!==0)continue
+     a.draw()
+     if(r.hp===4)normal&&=alpha===1
+     if(r.hp===3&&!first)first=r.edgeTime
+     if(!dim&&alpha<.5)blinks++
+     dim=alpha<.5
+   }
+   ctx.drawImage=original
+   const hearts=r.hp
+   a.steer(0,-180)
+   for(let j=0;j<110;j++)a.step(.01)
+   return [normal,blinks,first>=.45,hearts,r.hp,r.edgeTime,r.dx]
+ })
+ console.log('Edge recovery',edge)
+ assert.deepEqual(edge,[true,3,true,3,3,0,0])
+ await page.evaluate(()=>{
+   const a=testFlight,r=a.r,b=r.rocks[0]
+   r.x=b.x-175;r.y=b.y
+   for(let i=0;i<950&&a.mode==='play';i++)a.step(.01)
+ })
+ assert.equal(await page.evaluate(()=>testFlight.mode),'result')
+ await tap('До академії')
  await page.waitForSelector('.campus-scroll')
  assert.deepEqual(errors,[]);console.log('PASS')
  }finally{await browser.close()}
