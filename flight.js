@@ -35,7 +35,7 @@ function mountFlight(host){
  let level=player.flight?.level||0,worlds,ledges,magic,checkpoint,end,count,gap,speed,hearts
  const recordFor=()=>player.flight?.routes?.[level]
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),rand=n=>Math.sin(n*713.92)*.5+.5
- const watch=new MutationObserver(()=>{if(!root.isConnected){life.abort();cancelAnimationFrame(raf);watch.disconnect()}})
+ const watch=new MutationObserver(()=>{if(!root.isConnected){race?.dispose?.();life.abort();cancelAnimationFrame(raf);watch.disconnect()}})
  watch.observe(document.body,{childList:true,subtree:true})
  function panel(mode,title){
    state=mode;lastTap=null;keys.clear();keyboardKeys.clear();heldPointers.clear();for(const b of controls.querySelectorAll('[data-key]'))b.dataset.held='false';controls.hidden=true;pointer=null;cancelAnimationFrame(raf)
@@ -47,21 +47,25 @@ function mountFlight(host){
  function btn(text,fn,where=folio,cls=''){
    const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;b.className=cls;where.append(b);return b
  }
- function leave(){player.location='academy';saveGame();renderCampus()}
+ function leave(){race?.dispose?.();player.location='academy';saveGame();renderCampus()}
  function exits(){
    const row=line('','row');btn('До академії',leave,row)
    FieldMagic.discoveries(folio,true)
  }
  const raceTip='Керуй стрілками або веди пальцем по трасі. Утримуй «Дрифт» і повертай, а коли шкала заряду заповнена приблизно на 2/3 — торкнись палички. Повтори тричі. Газ прискорює, гальмо сповільнює. Праворуч — бонус. На клавіатурі: стрілки, D, A, B, пробіл і S.'
  const files=['skyway','racers','cup-items','students','sky-props','realms-b','realms-a','dusk']
- let art=null,course=player.broomCup?.last??0
+ let art=null,course=player.broomCup?.last??0,cupMode='campaign'
+ const unlocked=()=>{let n=0;while(n<9&&(player.broomCup?.tracks?.[n]?.campaignBest??player.broomCup?.tracks?.[n]?.best??6)<=3)n++;return n}
  async function raceMenu(){
-   race=null;cv.hidden=true
+   race?.dispose?.();race=null;cv.hidden=true
+   if(cupMode==='campaign')course=Math.min(course,unlocked())
    panel('raceMenu','Кубок небесних веж')
    root.classList.add('racing')
+   const modes=line('','row');for(const [id,title] of [['campaign','Кампанія'],['single','Одиночні перегони']])btn(title,()=>{cupMode=id;raceMenu()},modes).setAttribute('aria-pressed',String(cupMode===id));
+   if(cupMode==='campaign')line('Потрап до трійки лідерів, щоб відкрити наступну трасу.','record');
    const grid=line('','circuits')
    SKY_COURSES.forEach(([title,n,tile],i)=>{
-     const b=btn((i+1)+' · '+title,()=>{course=i;raceMenu()},grid)
+     const locked=cupMode==='campaign'&&i>unlocked();const b=btn((locked?'🔒 ':'')+(i+1)+' · '+title,()=>{course=i;raceMenu()},grid);b.disabled=locked
      b.setAttribute('aria-pressed',String(i===course))
      b.style.backgroundImage='linear-gradient(transparent,#05131be8),url(./'+files[n]+'.webp)'
      b.style.backgroundSize='100% 100%,'+(n===5||n===6?'200% 200%':'cover')
@@ -79,12 +83,12 @@ function mountFlight(host){
    }catch{startButton.textContent='Спробувати ще раз';startButton.onclick=raceMenu;startButton.disabled=false}
  }
  function beginRace(){
-   run=null;fit()
+   race?.dispose?.();run=null;fit()
    race=createBroomCup(art,score,bar,wand,notice,reduced,(place,time,details)=>{
      panel('raceResult',place===1?'Перемога!':place+' місце')
      const old=player.broomCup
      const previous=old?.tracks?.[course]
-     const record={time:Math.min(previous?.time??Infinity,time),best:Math.min(previous?.best??6,place),wins:(previous?.wins||0)+Number(place===1),bestLap:Math.min(previous?.bestLap??Infinity,details?.bestLap??time),medal:Math.min(previous?.medal??6,place)}
+     const record={time:Math.min(previous?.time??Infinity,time),best:Math.min(previous?.best??6,place),wins:(previous?.wins||0)+Number(place===1),bestLap:Math.min(previous?.bestLap??Infinity,details?.bestLap??time),medal:Math.min(previous?.medal??6,place),campaignBest:cupMode==='campaign'?Math.min(previous?.campaignBest??previous?.best??6,place):previous?.campaignBest??previous?.best??6}
      const cup={...old,last:course,tracks:{...old?.tracks,[course]:record},time:Math.min(old?.time??Infinity,time),best:Math.min(old?.best??6,place),wins:(old?.wins||0)+Number(place===1)}
      const reward=[0,30,18,10,6,4,2][place]
      const candidate={...player,broomCup:cup,coins:player.coins+reward,lastSaved:new Date().toISOString()}
@@ -100,13 +104,13 @@ function mountFlight(host){
      }
      if(persistHero(candidate)){Object.assign(player,candidate);updateHeader();line('Рекорд '+record.time.toFixed(1)+' с  ·  +'+reward+' аурінів','record')}
      else line('Не вдалося зберегти результат')
-     if(course<9)btn('Наступна траса',()=>{course++;raceMenu()},folio,'sun')
+     if(course<9&&(cupMode==='single'||unlocked()>course))btn('Наступна траса',()=>{course++;raceMenu()},folio,'sun')
      btn('Усі траси',raceMenu);btn('Ще одні перегони',beginRace);btn('До вибору рівня',menu);exits()
    },loot,course)
-   play()
+   race.unlockSound?.();play()
  }
  function menu(){
-   race=null;root.classList.remove('racing');shield.hidden=true
+   race?.dispose?.();race=null;root.classList.remove('racing');shield.hidden=true
 
    const [title,art,n,spacing,pace,hp,tip]=maps[level]
    forest=worlds[level];count=n;gap=spacing;speed=pace;hearts=hp;end=count*gap+450
