@@ -143,7 +143,7 @@ function open(action,closed,pose){
      let j=Math.min(a.page||0,pages.length-1),more=j+1<pages.length
      const turn=n=>{a.page=n;if(keep())lesson()}
      const bubble='<div class="hs-say" role="status">'+pages[j]+'</div>'
-     return '<section class="hs-scene"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div class="hs-spec"></div><svg class="hs-tail" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M101 42 Q55 54 1 1 Q50 94 101 97" fill="#fff5d9" stroke="#92582b" stroke-width="2"/></svg>'+bubble+'</section><article>'+cap(k===8?'Домашнє завдання':k===7?'Результат':k===5?'Демонстрація · стіл '+(route+1):'Професорка травознавства')+title(k===5?Field.title(l.game):l.title)+cap('Репліка '+(j+1)+' з '+pages.length)+
+     return '<section class="hs-scene"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div class="hs-spec"></div><svg class="hs-tail" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M97 42 Q55 54 1 1 Q50 94 97 97" fill="#fff5d9" stroke="#92582b" stroke-width="2"/></svg>'+bubble+'</section><article>'+cap(k===8?'Домашнє завдання':k===7?'Результат':k===5?'Демонстрація · стіл '+(route+1):'Професорка травознавства')+title(k===5?Field.title(l.game):l.title)+cap('Репліка '+(j+1)+' з '+pages.length)+
       (more?primary('Далі',()=>turn(j+1)):
       (k===5?'<div class="hs-demo"></div><div class="hs-show"><span>'+Field.tip(l.game)+'</span></div>':'')+
 

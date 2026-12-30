@@ -31,6 +31,9 @@ with sync_playwright() as pw:
   snap('book')
   cl('[data-folio="close"]')
   btn(p.evaluate('FloraCourse[0].answers[0]'))
+  for x in range(10):
+   if p.locator('.flora-demo').count():break
+   cl('article .hs-primary')
   p.locator('.flora-demo').wait_for()
   for x in range(15):
    cl('article .hs-primary')
