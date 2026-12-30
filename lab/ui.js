@@ -71,9 +71,23 @@ function home(){
 function library(){
  page('Книга рецептів',link?.recipeBook?null:home)
  root.classList.add('reading')
- stop=()=>root.classList.remove('reading')
+ // iOS may expose zero safe-area insets inside a fullscreen iframe.
+ const frame=window.frameElement
+ const padding=frame?.style.padding
+ if(frame)frame.style.padding='env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+ const exit=root.querySelector('header button')
+ exit.textContent='✕ Закрити книгу'
+ const closeBook=()=>exit.click()
+ const escape=e=>{if(e.key==='Escape'){e.preventDefault();closeBook()}}
+ document.addEventListener('keydown',escape)
+ stop=()=>{
+   document.removeEventListener('keydown',escape)
+   if(frame)frame.style.padding=padding
+   root.classList.remove('reading')
+ }
  const mount=document.createElement('section')
  root.append(mount)
+ btn('Закрити книгу',closeBook,'book-exit')
  let level=current,selected=null
  const chapter=()=>recipes.filter(r=>r.level===level)
  const mini=(i,atlas=false)=>'<i aria-hidden="true" class="'+(atlas?'herb':'mini')+'" style="background-position:'+((i%(atlas?5:3))*(atlas?25:50))+'% '+(Math.floor(i/(atlas?5:3))*(atlas?25:100))+'%"></i>'

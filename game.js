@@ -788,7 +788,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09132";
+  frame.src="./lab/index.html?v=09134";
   document.body.append(frame);
   return frame;
 }

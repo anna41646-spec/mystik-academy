@@ -192,8 +192,13 @@ button img{-webkit-user-drag:none;pointer-events:none}
 .hearth dialog button:disabled{opacity:.8}
 
 /* Elara's recipe book */
-main.reading{max-width:1060px;padding-block:5px 10px}
-.reading header{padding-bottom:4px}
+main.reading{max-width:1060px;padding-block:0 max(16px,env(safe-area-inset-bottom))}
+.reading header{position:sticky;top:0;z-index:5;flex-wrap:nowrap;background:#16332d;padding:max(8px,env(safe-area-inset-top)) 0 8px;box-shadow:0 5px 10px #081e1933}
+.reading header small{min-width:0;line-height:1.35}
+.reading header #clock:empty{display:none}
+.reading header button,.reading .book-exit{flex:none;min-height:46px;color:#ffe4ae;border-color:#c5a460}
+.reading .book-exit{display:block;margin:14px auto 0;min-width:180px}
+@media(max-width:365px){.reading header small{display:none}.reading header{justify-content:flex-end}}
 .reading nav{justify-content:center;margin:4px auto;gap:4px}
 .reading nav button{flex:none;padding:5px 10px;min-width:44px;font-size:15px}
 .reading .mini,.reading .herb{display:block;flex:none;width:52px;aspect-ratio:1;background:url(art/miniatures.webp) 0 0/300% 200% no-repeat;margin:auto}
