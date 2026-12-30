@@ -75,6 +75,7 @@ with sync_playwright() as pw:
    p.locator('.hs-grid').last.locator('button').nth(i).click()
    cl('.hs-primary')
    p.locator(q).first.wait_for()
+   p.wait_for_timeout(500)
    snap('extra'+str(i))
    if i==5:
     for j in range(4):

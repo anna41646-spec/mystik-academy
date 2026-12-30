@@ -45,7 +45,7 @@ function scene(petal,i){
  '<ellipse cx="160" cy="252" rx="98" ry="15" fill="#100b08" opacity=".5"/>'+
  '<path d="M102 199h116l-13 51q-45 16 -90 0Z" fill="#ae6335" stroke="#e9b475" stroke-width="2"/><path d="M102 200h35l8 57 -30 -7Z" fill="#652e1c" opacity=".49"/><path d="M112 233q48 17 96 0" fill="none" stroke="#fac379" stroke-width="4"/><ellipse cx="160" cy="198" rx="60" ry="14" class="clm-live clm-soil" stroke="#e6a668" stroke-width="8"/>'+
  '<path d="M160 199Q149 130 160 65" stroke="#8eaf53" fill="none" stroke-width="7"/>'+
- repeat(6,k=>'<g transform="translate('+(k<2?157:156)+' '+(159-32*Math.floor(k/2))+')"><g class="clm-swivel clm-tilt"><g transform="scale('+(1-.095*Math.floor(k/2))+')"><path class="clm-live clm-leaf" d="'+blade+'" stroke="#b7cd87" stroke-width="1.5"/><path d="M0 -1V-76M0 -13l12 -17M0 -27l-13 -21M0 -40l13 -14M0 -53l-8 -10" fill="none" stroke="'+(i===4?'#faf7eb':'#d7e8a4')+'" stroke-width="1.8"/></g></g></g>')+
+ repeat(6,k=>'<g transform="translate('+(k<2?157:156)+' '+(159-32*Math.floor(k/2))+')"><g class="clm-swivel clm-tilt"><g transform="scale('+(1-.095*Math.floor(k/2))+')"><path class="clm-live clm-leaf" fill="#47814b" d="'+blade+'" stroke="#b7cd87" stroke-width="1.5"/><path d="M0 -1V-76M0 -13l12 -17M0 -27l-13 -21M0 -40l13 -14M0 -53l-8 -10" fill="none" stroke="'+(i===4?'#faf7eb':'#d7e8a4')+'" stroke-width="1.8"/></g></g></g>')+
  '<g transform="translate(160 61)"><g class="clm-swivel clm-flower">'+repeat(9,k=>'<g transform="rotate('+40*k+')"><path d="M0 0Q-28 -31 0 -50Q28 -31 0 0" fill="'+petal+'" stroke="#fff1cd"/><path d="M0 -7L2 -37L7 -18" fill="#8d513522"/></g>')+'<circle r="13" fill="#eda730" stroke="#ffed96" stroke-width="3"/><circle cx="-4" cy="-4" r="4" fill="#fffdd5"/></g></g>'+
  repeat(6,k=>'<circle class="clm-live clm-bud" fill="#f3c4ff" stroke="#835397" cx="'+(125+k*14)+'" cy="223" r="5"/>')+'</svg>'
 }
@@ -64,7 +64,9 @@ function mount(root,{plant=0,save,onSave,onFinish,easy}){
   all('.clm-rays')[0].style.opacity=(s.v[0]+1)/3
   all('.clm-air')[0].style.fill=s.v[2]>target[2]?'#ff8b38':'#a2dbff'
   all('.clm-bud').forEach((b,j)=>b.style.opacity=j<s.v[3]?1:.1)
-  all('.clm-tilt').forEach((el,j)=>el.setAttribute('transform','rotate('+((j%2?1:-1)*Math.abs(s.v[1]-target[1])*.6)+')'))
+  all('.clm-tilt').forEach((el,j)=>el.setAttribute('transform','rotate('+((j%2?1:-1)*(40+Math.abs(s.v[1]-target[1])*.6))+')'))
+  all('.clm-soil')[0].setAttribute('fill',s.v[1]>target[1]?'#543524':'#814d29')
+  all('.clm-leaf').forEach((el,j)=>el.setAttribute('fill',s.v[2]>target[2]+3?'#ae882f':j%2?'#467f42':'#579847'))
   all('.clm-flower')[0].setAttribute('transform','scale('+(0.35+n*.16)+')')
   all('.clm-status')[0].textContent=n===4?'Квітка розкрилася!':n+' / 4 · Пересувай регулятори до золотих позначок. Спостерігай за листям.'
   if(n===4)timer=setTimeout(()=>{if(!dead)onFinish(Math.max(40,100-s.miss*3))},950)
