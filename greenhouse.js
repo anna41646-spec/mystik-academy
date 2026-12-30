@@ -779,6 +779,11 @@ function mountLiveGreenhouse(c){
  button(tools,"Книги",()=>{compact(false);AcademyBooks.open()});
  button(tools,"Сумка" ,()=>{remember();renderInventory();});
  button(tools,"Практикум",()=>{compact(false);launch(teacher,"class")});
+ button(tools,"Втеча з оранжереї",()=>{
+   compact(false);remember();clear();route=[];joy=[0,0];inStation=true;
+   if(!globalThis.GreenhouseEscape){inStation=false;return;}
+   GreenhouseEscape.mount(h,()=>{inStation=false;prev=0;cv.focus({preventScroll:true});});
+ });
  const tutorButton=button(tools,"Професорка",summon);
  const stations=button(tools,"Станції",()=>showMap());
  const more=button(tools,"Меню",()=>compact(!expanded));
