@@ -19,7 +19,9 @@ with sync_playwright() as pw:
   cl('#flora-trial')
   btn('Професорка')
   cl('.hs-grid .hs-row')
-  for x in range(4):cl('article .hs-primary')
+  for x in range(30):
+   if p.locator('article button').filter(has_text='Підсохлу').count():break
+   cl('article .hs-primary')
   p.wait_for_timeout(400)
   snap('lesson')
   btn('Книга')
@@ -30,12 +32,14 @@ with sync_playwright() as pw:
   cl('[data-folio="close"]')
   btn(p.evaluate('FloraCourse[0].answers[0]'))
   p.locator('.flora-demo').wait_for()
-  cl('article .hs-primary')
+  for x in range(15):
+   cl('article .hs-primary')
+   if not p.locator('.hs-say').count():break
   can=p.locator('.fg-game')
   can.wait_for()
   r=can.bounding_box()
   p.mouse.move(r['x']+94*r['width']/600,r['y']+104*r['height']/600)
-  p.mouse.down();p.wait_for_timeout(850);p.mouse.up()
+  p.mouse.down();p.mouse.up()
   assert p.evaluate("Object.values(player.garden.school.runs)[0].n")>0
   snap('field')
   print('PASS lesson, guide, book, tool',engine)

@@ -88,7 +88,12 @@ function open(action,closed,pose){
      (s.easy?button('Доступний стіл',()=>legacy(routes[i])):''))
  }
  function difficulty(){return '<div class="hs-pick">'+['Навчання','Практика','Майстерність'].map((t,i)=>button(t,()=>{s.level=i+1;if(keep()){$('.hs-pick').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('hs-on',i===j))}},s.level===i+1?'hs-on':'')).join('')+'</div>'}
- function mini(g,ret){return line(Field.title(g),Object.keys(s.runs).some(k=>k.startsWith('free-'+g+'-'))?'Робота триває':s.scores[g]!=null?'Рекорд · '+s.scores[g]+'/100':'Стіл '+(1+stations.findIndex(z=>z.includes(g))),()=>play(g,ret))}
+ function mini(g,ret){return line(Field.title(g),Object.keys(s.runs).some(k=>k.startsWith('free-'+g+'-'))?'Робота триває':s.scores[g]!=null?'Рекорд · '+s.scores[g]+'/100':'Стіл '+(1+stations.findIndex(z=>z.includes(g))),()=>g===9?solar(ret):play(g,ret))}
+ function solar(ret){
+   const top=s.sunLevel||1
+   view('Сонячна мозаїка',ret,()=>title('Шлях світла')+primary('Рівень '+top+' з 12',()=>play(9,()=>solar(ret),'free',s.plant,top))+
+    grid(Array.from({length:top},(_,j)=>line('Рівень '+(j+1),(j+2)+' дзеркал · '+(s.sunBest?.[j+1]??'—')+'/100',()=>play(9,()=>solar(ret),'free',s.plant,j+1)))))
+ }
  function arcade(){view('Практикум',home,()=>plantsFor(arcade)+difficulty()+grid(Array.from({length:15},(_,j)=>mini(j+1,arcade))))}
  function curriculum(){
    const c=s.course
@@ -115,22 +120,40 @@ function open(action,closed,pose){
  function lesson(){
    let a=s.lesson;if(!a)return curriculum()
    const {i,step:k}=a,l=lessons[i],p=l.plant
-   const next=()=>{a.step++;delete a.hint;if(keep())lesson()}
-   const answers=()=>l.answers.map((_,j)=>{let n=(j+a.order)%3;return button(l.answers[n],()=>{if(n===0)next();else{a.errors++;a.hint=l.why;if(keep())lesson()}})}).join('')
+   const next=()=>{a.step++;a.page=0;delete a.hint;if(keep())lesson()}
+   const answers=()=>l.answers.map((_,j)=>{let n=(j+a.order)%3;return button(l.answers[n],()=>{if(n===0)next();else{a.errors++;a.page=0;a.hint=l.why;if(keep())lesson()}})}).join('')
    if(k===6)return play(l.game,curriculum,'lesson',i)
    const route=stations.findIndex(z=>z.includes(l.game))
-   function guide(){a.step=6;if(!keep())return;navAfter=()=>closed('table'+(route+1),'schoolLesson');exit()}
+   function guide(){a.step=6;a.page=0;if(!keep())return;navAfter=()=>closed('table'+(route+1),'schoolLesson');exit()}
    view('Заняття '+(i+1)+' · '+names[p],curriculum,()=>{
      let text=k===0?'Вітаю! Сьогодні розгадаємо одну таємницю. Поглянь на рослину й послухай, що сталося.':k<=3?l.story[k-1]:k===4?l.question:k===5?l.why:k===7?grade(a.mark)+' · '+a.mark+'/100. '+(a.mark<95?l.why:'Занесу твоє спостереження в журнал.'):l.home
-     return '<section class="hs-scene"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div class="hs-spec"></div></section><article>'+cap(k===8?'Домашнє завдання':k===7?'Результат':k===5?'Демонстрація · стіл '+(route+1):'Професорка травознавства')+title(k===5?Field.title(l.game):l.title)+'<p>'+text+'</p>'+
-      (k===5?'<p>'+l.demo+'</p><div class="hs-demo"></div><div class="hs-show"><span>'+Field.tip(l.game)+'</span></div>':'')+
-      (a.hint?'<p role="status">'+a.hint+' Спробуй ще раз.</p>':'')+
-      (k===4?answers():k===8?primary('Завершити й відкрити журнал',()=>{delete s.lesson;if(keep())journal()}):primary(k===5?'До столу · '+(route+1):k===7?'Домашнє завдання':k===3?'Запитання професорки':'Далі',k===5?guide:next))+
-      button('Роздивитися рослину',()=>book(p))+(k>0&&k<=5?button('Повторити розповідь',()=>{a.step=1;delete a.hint;if(keep())lesson()}):'')+'</article>'
+     if(a.hint)text=a.hint+' Спробуй ще раз. '+text
+     if(k===5)text+=' '+l.demo
+     const pages=[]
+     for(const sentence of text.match(/[^.!?…]+[.!?…]*/g)||[text]){
+       let rest=sentence.trim()
+       while(rest.length>94){
+         let cut=rest.lastIndexOf(' ',94)
+         if(cut<1)cut=94
+         pages.push(rest.slice(0,cut));rest=rest.slice(cut).trim()
+       }
+       if(pages.length&&pages.at(-1).length+rest.length<94)pages[pages.length-1]+=' '+rest
+       else if(rest)pages.push(rest)
+     }
+     let j=Math.min(a.page||0,pages.length-1),more=j+1<pages.length
+     const turn=n=>{a.page=n;if(keep())lesson()}
+     const bubble='<div class="hs-say" role="status">'+pages[j]+'</div>'
+     return '<section class="hs-scene"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div class="hs-spec"></div><svg class="hs-tail" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M101 42 Q55 54 1 1 Q50 94 101 97" fill="#fff5d9" stroke="#92582b" stroke-width="2"/></svg>'+bubble+'</section><article>'+cap(k===8?'Домашнє завдання':k===7?'Результат':k===5?'Демонстрація · стіл '+(route+1):'Професорка травознавства')+title(k===5?Field.title(l.game):l.title)+cap('Репліка '+(j+1)+' з '+pages.length)+
+      (more?primary('Далі',()=>turn(j+1)):
+      (k===5?'<div class="hs-demo"></div><div class="hs-show"><span>'+Field.tip(l.game)+'</span></div>':'')+
+
+      (k===4?answers():k===8?primary('Завершити й відкрити журнал',()=>{delete s.lesson;if(keep())journal()}):primary(k===5?'До столу · '+(route+1):k===7?'Домашнє завдання':k===3?'Запитання професорки':'Далі',k===5?guide:next)))+
+      (j?button('‹ Попередня репліка',()=>turn(j-1)):'')+
+      button('Роздивитися рослину',()=>book(p))+(k>0&&k<=5?button('Повторити розповідь',()=>{a.step=1;a.page=0;delete a.hint;if(keep())lesson()}):'')+'</article>'
    },'hs-teach',p)
    $('.hs-spec').append(specimen({...Course.ingredients[[9,2,8,10,12][p]],methods:['whole']}))
    $('.hs-spec').onclick=()=>book(p)
-   if(k===5)Demo.mount($('.hs-demo'),l.game,p)
+   if($('.hs-demo'))Demo.mount($('.hs-demo'),l.game,p)
    animate(a.hint?'warn':k===0?'hello':k===4?'think':k===7&&a.mark>=40?'praise':k===5?'help':'teach')
  }
 
@@ -138,10 +161,10 @@ function open(action,closed,pose){
  function work(p,sub){
    return '<div class="hs-support"><canvas class="hs-face" width="240" height="360" aria-label="Професорка"></canvas><div>'+cap('Порада професорки')+'<b>'+names[p]+'</b><p>'+sub+'</p></div></div><div class="hs-work"></div>'
  }
- function play(g,ret,type='free',i=s.plant){
+ function play(g,ret,type='free',i=s.plant,sun=1){
    const p=type==='free'?i:lessons[i].plant
-   const level=type==='exam'?3:type==='free'?s.level:Math.min(3,1+Math.floor(i/12))
-   const key=[type,g,i,level].join('-')
+   const level=g===9?(type==='free'?sun:type==='exam'?8:2+Math.floor(i/6)):type==='exam'?3:type==='free'?s.level:Math.min(3,1+Math.floor(i/12))
+   const key=[g===9?'sun'+type:type,g,i,level].join('-')
    view(Field.title(g),ret,()=>work(p,type==='lesson'?lessons[i].demo:'Роздивись зразок у книзі. Поки читаєш, час вправи зупиняється.'),'hs-play hs-help',p)
    animate('teach')
    playing=true
@@ -160,6 +183,14 @@ function open(action,closed,pose){
          let a=s.lesson;a.mark=Math.max(0,score-Math.min(30,a.errors*8))
          s.results[i]=Math.max(s.results[i]||0,a.mark);a.step=7
          if(keep())lesson()
+         return
+       }
+       if(g===9&&type==='free'){
+         s.sunLevel=Math.max(s.sunLevel||1,Math.min(12,level+1))
+         s.sunBest??={};s.sunBest[level]=Math.max(s.sunBest[level]||0,score)
+         if(keep())view('Сонячна мозаїка',ret,()=>hero(7,score+' / 100','Рівень '+level+' пройдено')+
+          (level<12?primary('Наступний рівень',()=>play(9,ret,type,i,level+1)):title('Усі дванадцять квіток розквітли!'))+
+          button('Повторити',()=>play(9,ret,type,i,level))+button('Усі рівні',ret))
          return
        }
        if(type==='exam'){let k=Math.floor(i/6)+'-1';s.tests[k]=Math.max(s.tests[k]||0,score)}

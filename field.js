@@ -3,7 +3,7 @@ window.Field=(()=>{
 'use strict'
 const titles=['Розбуди насіння','Заплутане коріння','Полювання на росу','Ідеальний зріз','Врятуй рослину','Таємниця під лупою','Запилення','Срібна павутинка','Сонячна мозаїка','Магічна селекція','Створення гербарію','Квітка однієї ночі','Сад маленьких світлячків','Майстер ароматів','Оранжерея після бурі']
 const tips=[
-'Веди носик лійки по комірках. Затримайся над золотою насіниною до появи паростка. Починай з тієї, що світиться.',
+'Торкнися освітленої комірки або веди лійку від зернятка до зернятка.',
 'Захопи пінцетом кінець корінця та витягни до вільної мітки під його основою. Починай із золотого кільця.',
 'Торкнися краплі піпеткою й перенеси у відкриту колбу внизу, доки роса не випарувалася.',
 'Проведи ножицями зліва направо навскіс угору над золотим вузлом. Орієнтуйся на нахил риски.',
@@ -23,7 +23,7 @@ const title=id=>titles[id-1],tip=id=>tips[id-1],pi=Math.PI,dist=(a,b)=>Math.hypo
 const pet=['#ffbd50','#d9eeff','#ff8271','#bb93fb','#b3ffd6']
 const odors=[['Лимонна м’ята','Прохолода з ноткою цедри. По краю листка дрібні зубчики.'],['Місячна квітка','Пахне нічним озером. Під вербами біліють пелюстки.'],['Медова трава','Теплий слід меду. На стеблі знайдеш золотий вузол.'],['Лавандова квітка','Аромат сухих трав у шафі. На довгій ніжці фіолетовий колосок.'],['Срібна меліса','Лимонна ніжність без холодку. Жилка блищить, наче срібна нитка.']]
 function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},easy=false}){
- id=+id;plant=+plant;const L=easy?1:clamp(+level,1,3)
+ id=+id;plant=+plant;const L=id===9?clamp(+level,1,12):easy?1:clamp(+level,1,3)
  const total=[20,3+L,2+L,1+L,3,2+L,3,L+1,L+1,L,4,L+1,L+1,L+2,1+L][id-1]
  const el=document.createElement('div')
  el.className='fg-lab';el.innerHTML='<div class="fg-base"><canvas class="fg-game" width="960" height="960"></canvas></div><div class="fg-info"><div class="fg-head"><span></span><span></span></div><div class="fg-tip"></div><div class="fg-msg" role="status"></div></div>'
@@ -123,7 +123,22 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
  const samples=[[120,125],[300,125],[480,125],[187,305],[410,305]]
  const target=i=>(i+plant+L)%5
  const cross=i=>i===(s.n+plant)%3||i===3+(s.n%2)?6:[5,7,9,8,4][i]
- const mirrors=[[202,112],[202,464],[448,464],[448,112]],source=[54,112]
+ const board=id===9?[[[108, 300], [108, 72], [322, 72]], [[108, 72], [108, 300], [322, 300], [322, 528]], [[108, 72], [108, 224], [250, 224], [250, 72], [393, 72]], [[108, 224], [108, 72], [250, 72], [250, 224], [393, 224], [393, 376]], [[108, 376], [108, 528], [250, 528], [250, 376], [393, 376], [393, 528], [535, 528]], [[108, 414], [108, 528], [215, 528], [215, 414], [322, 414], [322, 300], [428, 300], [428, 186]], [[108, 414], [108, 300], [215, 300], [215, 414], [322, 414], [322, 528], [428, 528], [428, 414], [535, 414]], [[108, 528], [108, 414], [215, 414], [215, 528], [322, 528], [322, 414], [428, 414], [428, 528], [535, 528], [535, 414]], [[108, 72], [108, 163], [193, 163], [193, 254], [108, 254], [108, 346], [193, 346], [193, 437], [108, 437], [108, 528], [193, 528]], [[108, 72], [108, 163], [193, 163], [193, 72], [279, 72], [279, 163], [364, 163], [364, 254], [450, 254], [450, 346], [535, 346], [535, 437]], [[108, 437], [108, 346], [193, 346], [193, 437], [279, 437], [279, 528], [364, 528], [364, 437], [450, 437], [450, 346], [535, 346], [535, 254], [450, 254]], [[108, 346], [108, 437], [193, 437], [193, 346], [279, 346], [279, 254], [193, 254], [193, 163], [279, 163], [279, 72], [364, 72], [364, 163], [450, 163], [450, 72]]][L-1]:[]
+ const mirrors=board.slice(0,-1),source=[36,board[0]?.[1]],goal=board.at(-1)
+ const links=Math.max(0,Math.floor((L-3)/2)),radius=L<3?48:L<6?43:34
+ const linked=i=>i%2===0&&i<2*links
+ const direction=([x,y],[u,v])=>x<u?0:y<v?1:x>u?2:3
+ if(id===9){
+   heading.textContent='Мозаїка · '+L+'/12'
+   desc.textContent='Повертай дзеркала, щоб провести промінь крізь усі до квітки.'+(links?' Золоте дзеркало повертає й блакитне з тією ж літерою.':'')
+   if(!s.solar){
+     s.solar=true;s.n=0
+     s.angles=mirrors.map((p,i)=>{
+       const clicks=j=>1+(j<L-1?1:0)
+       return (direction(mirrors[i-1]||source,p)+direction(p,board[i+1])+8-clicks(i)-(linked(i-1)&&i?clicks(i-1):0))%4
+     })
+   }
+ }
  const trace=i=>arr(9,j=>[86+j*54,283+Math.sin(j*.83+i*.9)*89+(i%2)*62])
  const timing=()=>easy?Infinity:(id===1?10:12)-2*L
  const bloom=()=>easy?clock>.9:clock>1.5&&clock<6.4-L
@@ -150,7 +165,7 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
        for(let j=0;j<20;j++)oval(x+Math.sin(i+j*19)*37,y+Math.cos(j*11)*39,3,2,'#ac6b3677')
        if(s.done.includes(i)){leaf(x,y+12,-.87,49);leaf(x,y+10,-2.53,43);line([[x,y+29],[x,y+9]],'#b4bc50',5)}
        else oval(x,y,12,19,'#cf8d3f','#ffd191',2,.52)
-       if(i===order(n)){luminous([x,y],32+3*Math.sin(t*5));ring([x,y],42);if(hold)drop(x,y,Math.min(27,hold*70))}
+       if(i===order(n)){luminous([x,y],32+3*Math.sin(t*5));ring([x,y],42);}
      })
    }
    if(id===2){
@@ -224,24 +239,27 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
      });if(p)luminous(p,22)
    }
    if(id===9){
-     const nodes=mirrors.slice(0,total+1),goal=nodes.pop()
-     luminous(source,35);flower(...goal,plant,66)
-     let ray=true,dir=0
-     line([source,nodes[0]],'#ffef88',9)
-     nodes.forEach(([x,y],i)=>{
-       const angle=s.angles[i]*pi/4
-       if(ray){
-         dir=2*angle-dir
-         const next=nodes[i+1]||goal
-         const b=[Math.round(Math.cos(dir)),Math.round(Math.sin(dir))]
-         ray=b[0]===Math.sign(next[0]-x)&&b[1]===Math.sign(next[1]-y)
-         line([[x,y],ray?next:[x+620*b[0],y+620*b[1]]],'#ffec82',8)
-         if(!ray)ring([x,y],66)
-       }
-       oval(x,y,53,53,'#564321',gold)
-       place(x,y,angle,()=>{line([[-44,0],[44,0]],'#ab7738',28);line([[-43,-2],[43,-2]],'#c5f3ff',15);line([[-40,-6],[40,-6]],'#f7fffe',4)})
+     luminous(source,28);flower(...goal,plant,radius)
+     let ray=true,dir=0,hits=0
+     line([source,mirrors[0]],'#ffef88',8)
+     mirrors.forEach(([x,y],i)=>{
+       if(!ray)return
+       dir=(s.angles[i]-dir+4)%4
+       ray=dir===direction(board[i],board[i+1])
+       const [dx,dy]=[[1,0],[0,1],[-1,0],[0,-1]][dir]
+       const stop=board.filter(([u,v])=>(u-x)*dy===(v-y)*dx&&(u-x)*dx+(v-y)*dy>0).sort((a,b)=>dist(a,[x,y])-dist(b,[x,y]))[0]
+       line([[x,y],ray?board[i+1]:stop||[x+620*dx,y+620*dy]],'#ffec82',8)
+       if(ray)hits++
+       else if(L<5)ring([x,y],radius+9)
      })
-     if(ray&&!busy){s.n=total-1;win(goal,'')} 
+     mirrors.forEach(([x,y],i)=>{
+       const paired=i<links*2,col=paired?(linked(i)?'#ffc543':'#77e4ff'):'#d9af72'
+       oval(x,y,radius,radius,'#493522',col,paired?6:3)
+       place(x,y,s.angles[i]*pi/4,()=>{let r=radius-7;line([[-r,0],[r,0]],'#ab7738',20);line([[-r,-1],[r,-1]],'#c5f3ff',12);line([[-r,-4],[r,-4]],'#fff',3)})
+       if(paired){oval(x+24,y-25,14,14,col);g.save();g.fillStyle='#322314';g.font='bold 20px Georgia';g.textAlign='center';g.fillText('ABCD'[i>>1],x+24,y-19);g.restore()}
+     })
+     s.n=hits;status()
+     if(ray&&!busy){s.n=total-1;win(goal,'')}
    }
    if(id===10||id===14){
      samples.forEach((a,i)=>{
@@ -292,7 +310,16 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
      if(hold>0&&p){g.beginPath();g.arc(...p,46,0,Math.min(1,hold/.4)*pi*2);g.strokeStyle=gold;g.lineWidth=7;g.stroke()}
    }
    if([1,3].includes(id)&&!easy){line([[40,29],[560,29]],ink,11);line([[40,29],[40+520*Math.max(0,1-clock/timing()),29]],gold,8)}
-   if(fx&&t-fx.t<.55){let u=t-fx.t;oval(...fx.p,18+u*100,18+u*100,null,'rgba(249,231,124,'+(1-u/.55)+')',5)}
+   if(fx&&t-fx.t<.55){let u=t-fx.t;if(id===1)drop(fx.p[0],fx.p[1]-44+u*50,16-u*26);oval(...fx.p,18+u*100,18+u*100,null,'rgba(249,231,124,'+(1-u/.55)+')',5)}
+ }
+ function water(p){
+   const d=drag,i=order(s.n),[x,y]=grid[i]
+   d.p=p
+   if(Math.abs(x-p[0])<=54&&Math.abs(y-p[1])<=59&&!s.done.includes(i)){
+     s.done.push(i);win([x,y],'Паросток! Шукай наступне сяйво.')
+     if(!busy)drag=d
+   }
+   if(!busy)render()
  }
  function begin(p,pid){
    if(busy||drag||off||paused)return
@@ -307,10 +334,11 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
      case 7:i=pick(trio(140),p,78);if(i<0||s.done.includes(i))return tell('На верхніх квітах шукай світлу серединку.');break
      case 8:if(dist(p,trace(s.n)[0])>narrow)return tell('Знайди золоте кільце зліва.');break
      case 9:{
-       i=pick(mirrors.slice(0,total),p,73)
+       i=pick(mirrors,p,radius+17)
        if(i<0)return tell('Торкнися самого дзеркала.')
        s.angles[i]=(s.angles[i]+1)%4
-       if(s.angles[i]===0&&s.turns>=total*4)s.errors++
+       if(linked(i))s.angles[i+1]=(s.angles[i+1]+1)%4
+       if(s.turns>=2*L+3&&s.turns%4===0)s.errors++
        s.turns=(s.turns||0)+1
        tell('Куди тепер падає світло?');sound(false);render()
        if(!busy)persist()
@@ -335,13 +363,14 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
        break
    }
    drag={start:p,p,i,pid,step:0,path:[p],displacement:0,turn:0}
-   if(id===1)clock=Math.min(clock,timing()*.88)
+   if(id===1){water(p);return}
    if(id===8)drag.step=1
    render()
  }
  function motion(p,end=false){
    if(!drag||paused||busy)return
    const d=drag,i=d.i,n=s.n
+   if(id===1){water(p);if(end)drag=null;return}
    d.displacement=Math.max(d.displacement,dist(p,d.start))
    if(id===7&&trio(431).some((a,j)=>j!==pair(i)&&dist(p,a)<45))return wrong('Пензель зачепив іншу квітку. Обійди її з краю.')
    if(id===8){
@@ -429,14 +458,14 @@ function mount(container,{id,level=1,plant=0,save,onSave=()=>{},onFinish=()=>{},
      if(!easy&&clock>=6.4-L)return wrong('Ніч минула. Спіймай наступне цвітіння.')
    }
    if(!p)return
-   if(id===1||id===6){
-     const i=id===1?order(n):pick(leafP.slice(0,total),p,44)
-     if(id===1?dist(p,grid[i])<48:i>=0&&!s.done.includes(i)){
+   if(id===6){
+     const i=pick(leafP.slice(0,total),p,44)
+     if(i>=0&&!s.done.includes(i)){
        if(drag.index!==i){drag.index=i;hold=0}
        hold+=dt
        if(hold>.39){
          const d=drag;s.done.push(i)
-         win(p,id===1?'Показався паросток! Підлий наступне зерно.':'Залозу знайдено. Шукай на інших жилках.')
+         win(p,'Залозу знайдено. Шукай на інших жилках.')
          if(!busy)drag=d
        }
      }else hold=0

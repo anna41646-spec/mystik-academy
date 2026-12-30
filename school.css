@@ -51,3 +51,12 @@
  #herb-school .hs-help .cv-info{background:#ffedc8;color:#36291a;border:3px double #a17b48;width:100%;padding:12px;border-radius:8px}
  #herb-school .cv-info .cv-msg,#herb-school .cv-info .cv-status{color:#295840}
 }
+#herb-school .hs-scene{container-type:size}
+#herb-school .hs-scene .hs-face{left:0;top:2%;width:46%;object-position:center top}
+#herb-school .hs-scene .hs-spec{width:min(31cqw,35cqh);bottom:3%;right:12%}
+#herb-school .hs-say,#herb-school .hs-support>div{background:#fff5d9;color:#3e2818;border:2px solid #92582b;border-radius:22px;box-shadow:0 4px 12px #29160255;text-shadow:none}
+#herb-school .hs-say{position:absolute;left:40%;right:2%;top:4%;padding:clamp(7px,3cqh,15px);font:clamp(14px,min(4.4cqw,6cqh),21px)/1.27 Georgia,serif;min-height:26cqh;max-height:56cqh;overflow:auto;text-align:left;overflow-wrap:anywhere;display:grid;align-content:safe center}
+#herb-school .hs-tail{position:absolute;left:25%;width:16%;top:calc(2% + min(9.3cqh,6.6cqw));height:14%;z-index:2;pointer-events:none}
+#herb-school .hs-support>div{padding:7px 12px;border-radius:14px}
+#herb-school .hs-support p,#herb-school .hs-support .hs-cap{color:#523518}
+#herb-school .hs-support:before{content:"";position:absolute;left:19%;top:16%;width:14%;height:26%;background:#fff5d9;clip-path:polygon(0 0,100% 52%,100% 100%);z-index:2}
