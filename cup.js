@@ -21,7 +21,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    for(let i=0,d=200;d<lap-95;i++,d+=gap){
      const dist=j*lap+d
      const lane=(j?-1:1)*[0,-.7,.67,-.62,.72,0,.68,-.65][(i+level)%8]
-     const alt=level===0?0:.73*Math.sin(i*[0,1.58,.85,1.25,1.6,1,1.1,1.7,2.4,1.83][level]+j)
+     const alt=level===0?(i%4===2?-.58:0):.73*Math.sin(i*[0,1.58,.85,1.25,1.6,1,1.1,1.7,2.4,1.83][level]+j)
      objects.push({kind:'ring',s:dist,x:lane,y:alt})
      if((level===2||level===8)&&i%3===0)objects.push({kind:'ring',s:dist+65,x:lane,y:alt})
      if(level===5)objects.push({kind:'ring',s:dist,x:-lane,y:alt>0?-.8:.8})
@@ -29,11 +29,11 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      if(level>=7&&i%2)objects.push({kind:'orb',s:dist,x:lane?-lane:-.75,y:alt})
    }
  }
- let y=0
+ let y=0,prize=null,impact=null
  let s=0,x=0,tilt=0,t=-3,boost=0,slow=0,spell=0,cool=0,flash=0,message='',done=false
  // Each racer gets a separate chance at a pickup. Keep a held item until activated.
  const names=['Мішечок','Щит','Слиз','Комета']
- const players=[{id:0,get y(){return y},get x(){return x},get s(){return s}},...rivals]
+ const players=[{id:0,set y(v){y=v},set x(v){x=v},set s(v){s=v},get y(){return y},get x(){return x},get s(){return s}},...rivals]
  for(const p of players)Object.assign(p,{item:0,shield:0,stun:0,slip:0,immune:0,deck:[],useAt:0})
  const me=players[0],missiles=[],pools=[]
  for(let distance=300;distance<total-200;distance+=600){
@@ -47,7 +47,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    slot.firstElementChild.textContent=me.item?names[me.item]:'Порожньо'
  }
  display()
- function collect(p){
+ function collect(p,bag){
    if(!p.deck.length){
      p.deck=[1,2,3]
      for(let i=2;i>0;i--){
@@ -56,10 +56,14 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      }
    }
    p.item=p.deck.pop();p.useAt=t+1.4+p.id*.45
-   if(!p.id){display();announce('У мішечку · '+names[p.item])}
+   if(!p.id){
+     prize={age:0,item:p.item,x:bag.x,y:bag.y,z:bag.s-s}
+     display();announce('✦ '+names[p.item]+'!')
+   }
  }
  function activate(p){
    if(!p.item||t<0||done||p.s>=total)return
+   if(!p.id)prize=null
    if(p.item===1){
      p.shield=5;p.slip=p.stun=0
      if(!p.id){slow=0;announce('Щит на 5 секунд')}
@@ -98,7 +102,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      if(!p.item&&p.s<total){
        const bag=objects.find(o=>o.kind==='bag'&&o.s!==p.lastBag&&(!p.id||Math.floor(o.s/600)%5===p.id-1)&&o.s>=p.s-5&&o.s<=p.s+(!p.id&&spell?155:6)&&Math.abs(o.y-p.y)<.52&&Math.abs(o.x-p.x)<.35)
        if(bag){
-         p.lastBag=bag.s;collect(p)
+         p.lastBag=bag.s;collect(p,bag)
          if(!p.id)for(const o of objects)if(o.kind==='bag'&&o.s===bag.s)o.used=true
        }
      }
@@ -124,7 +128,47 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
  function laneAt(o){
    return o.kind==='orb'&&(o.s>lap||level>=4)?o.x+.22*Math.sin(t*2.7+o.s):o.x
  }
- function move(dx,dy=0){if(t>=0&&!me.stun){y=clamp(y+dy*3.3);x=clamp(x+dx*3.1);tilt=clamp(tilt+dx*14)}}
+ // Resolve the first face crossed. A trailing broom can draft but cannot
+ // overtake until there is clearance sideways or above/below the leader.
+ const clearance={s:23,x:.36,y:.46}
+ function contacts(){
+   for(let pass=0;pass<6;pass++){
+     let changed=false
+     for(let i=0;i<5;i++)for(let j=i+1;j<6;j++){
+       const a=players[i],b=players[j]
+       if(a.s>=total||b.s>=total||Math.abs(a.s-b.s)>=23||Math.abs(a.x-b.x)>=.36||Math.abs(a.y-b.y)>=.46)continue
+       let axis='s',max=-1
+       for(const k of ['s','x','y']){
+         const d=Math.abs(a[k]-b[k])/clearance[k]
+         if(d>max){max=d;axis=k}
+       }
+       const sign=a[axis]>b[axis]?1:-1
+       const gap=clearance[axis]+.00001
+       if(axis==='s'){
+         const lead=sign>0?a:b,tail=sign>0?b:a
+         tail.s=lead.s-gap
+         if(tail.id){tail.avoid=lead.x>.55?-1:lead.x<-.55?1:tail.x>lead.x?1:-1;tail.avoidUntil=t+.48}
+       }else{
+         const mid=clamp((a[axis]+b[axis])/(2-gap))*(1-gap/2)
+         a[axis]=mid+sign*gap/2;b[axis]=mid-sign*gap/2
+       }
+       changed=true
+       if(!i&&(!impact||impact.age>.42)){
+         impact={age:0,x:(x+b.x)/2,y:(y+b.y)/2}
+         tilt=axis==='x'?sign*.9:.48
+       }
+     }
+     if(!changed)break
+   }
+ }
+ function move(dx,dy=0){
+   if(t<0||me.stun||(!dx&&!dy))return
+   const steps=Math.ceil(Math.max(Math.abs(dx*3.1),Math.abs(dy*3.3))/.06)
+   for(let n=0;n<steps;n++){
+     y=clamp(y+dy*3.3/steps);x=clamp(x+dx*3.1/steps);contacts()
+   }
+   tilt=clamp(tilt+dx*14)
+ }
  function cast(){
    if(done||t<0||cool>0)return
    spell=.62;cool=1.1
@@ -134,6 +178,8 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    if(done)return
    t+=dt
    if(t<0)return
+   if(impact)impact.age+=dt
+   if(prize&&(prize.age+=dt)>.84)prize=null
    move(dt*.67*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))),dt*.7*(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))))
    if(level===6||level===9)x=clamp(x+dt*.32*Math.sin(s*.015))
    for(let i=bursts.length-1;i>=0;i--)if((bursts[i].age+=dt)>.58)bursts.splice(i,1)
@@ -147,8 +193,9 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      const goal=objects.find(o=>o.kind==='ring'&&o.s>r.s)
      const focus=.44+level*.045-r.id*.035
      const chase=goal&&Math.sin(goal.s*13+r.id*47)<focus
-     const targetX=chase?goal.x:Math.sin(r.s*.009+r.id*3)*.74
+     const targetX=r.avoid?r.avoid*.94:chase?goal.x:Math.sin(r.s*.009+r.id*3)*.74
      const targetY=chase?goal.y:Math.sin(r.s*.013+r.id)*.7
+     if(t>r.avoidUntil)r.avoid=0
      if(!r.stun){
        r.x+=(targetX-r.x)*dt*2.7
        r.y+=(targetY-r.y)*dt*2.7
@@ -158,6 +205,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      r.s+=dt*(r.stun?18:r.slip?48:pace+(r.burst?32:0))
      if(goal&&r.s>=goal.s&&Math.abs(r.x-goal.x)<.34&&Math.abs(r.y-goal.y)<.48)r.burst=1.12
    }
+   contacts()
    for(const o of objects){
      if(o.kind==='bag'||o.used||o.s<prev||o.s>s+155)continue
      const near=Math.hypot(x-laneAt(o),(y-height(o))*.67)
@@ -178,7 +226,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    if(s>=total){done=true;finish(place(),t)}
  }
  function paint(g,W,H,mapTop=96,mapLeft=12){
-   const u=Math.min(W,H),track=Math.min(W*.375,H*.58),horizon=H*.345
+   const u=Math.min(W,H),track=Math.min(W*.55,H*.81),horizon=H*.345
    const cols=img===5||img===6?2:1,sw=sky.width/cols,sh=sky.height/cols
    const bh=Math.max(H,W*sh/sw)*1.12,bw=bh*sw/sh
    const blur=boost&&!reduced?Math.min(1,boost*3):0
@@ -190,8 +238,8 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    g.globalAlpha=1
    function project(z,lane=0,alt=1.45){
      const k=120/(120+z)
-     const bend=track*(curve(s+z*.65)-curve(s)*.7)*(1-k)*1.22
-     return {x:W*.5+bend+track*k*lane,y:horizon+H*(.278+alt*.18)*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
+     const bend=Math.min(W*.34,track*.76)*(curve(s+z*.65)-curve(s)*.7)*(1-k)*1.22
+     return {x:W*.5+bend+k*(track*lane-Math.max(0,track-W*.37)*x),y:horizon+H*(.278+alt*.18)*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
    }
    function prop(n,size){
      g.drawImage(props,n%2*500+2,Math.floor(n/2)*500+2,496,496,-size/2,-size/2,size,size)
@@ -203,7 +251,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      g.drawImage(icons,(n%2)*500+4,Math.floor(n/2)*500+4,492,492,-width/2,-width/2,width,width)
    }
    function racer(id,at,lean){
-     const size=u*.26*at.k
+     const size=u*.215*at.k
      g.save();g.translate(at.x,at.y-size*.1+(reduced?0:Math.sin(t*5+id)*size*.02));g.rotate(lean*.24)
      const p=players[id]
      if(p.shield){
@@ -228,7 +276,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      }
      g.restore()
    }
-   const limit=620
+   const limit=430
    for(let z=limit-s%10;z>-60;z-=10){
      const a=project(z,-1.2),b=project(z,1.2),c=project(z-10,1.2),d=project(z-10,-1.2)
      g.globalAlpha=Math.min(1,(limit-z)/225)
@@ -236,7 +284,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      g.closePath();g.fillStyle='rgba(12,65,84,.41)';g.fill()
      for(const [p,q] of [[a,d],[b,c]]){
        line(p,q,'#134b52',10*p.k);line(p,q,'#ffe088',4*p.k)
-       if(Math.round((s+z)/10)%5===0){
+       if(Math.round((s+z)/10)%10===0){
          const sign=p===a?-1:1,top={x:p.x,y:p.y-u*.17*p.k}
          line(p,top,'#64331d',4*p.k)
          g.fillStyle=sign<0?'#d04439':'#136d57';g.beginPath();g.moveTo(top.x,top.y)
@@ -247,22 +295,24 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    }
    g.globalAlpha=1
    const scene=[...objects.filter(o=>!o.used&&o.s>=s),...pools,...missiles,...players,{kind:'finish',s:s<lap?lap:total,x:0}]
-   for(let i=Math.floor((s-40)/110);i*110<s+limit;i++){
-     scene.push({kind:'prop',s:i*110,x:i%2?-1.69:1.75,y:.28+Math.sin(i)*.83,n:[0,1,3,0,3,1][Math.abs(i+level)%6]})
+   for(let i=Math.floor((s-40)/240);i*240<s+limit;i++){
+     scene.push({kind:'prop',s:i*240,x:i%2?-1.69:1.75,y:.28+Math.sin(i)*.83,n:[0,1,3,0,3,1][Math.abs(i+level)%6]})
    }
    scene.sort((a,b)=>b.s-a.s)
    for(const o of scene){
      const z=o.s-s
      if(z>limit||z< -40)continue
      const at=project(z,laneAt(o),height(o)),size=u*at.k
-     g.save();g.globalAlpha=Math.min(1,(limit-z)/120)
+     g.save();g.globalAlpha=Math.min(1,(limit-z)/145)
+     if(o.id&&z<0)g.globalAlpha*=Math.max(.18,1+z/35)
+     if(o.kind==='bag'&&me.item){g.restore();continue}
      if(o.id!==undefined)racer(o.id,at,o.id?Math.sin(o.s*.009)*.4:tilt)
      else{
        g.translate(at.x,at.y-size*.026)
-       if(o.kind==='prop')prop(o.n,size*.6)
+       if(o.kind==='prop')prop(o.n,size*.44)
        else if(o.kind==='bag'){
          g.translate(0,reduced?0:Math.sin(t*4+o.x)*size*.025)
-         g.shadowBlur=14;g.shadowColor='#ffbf4b';icon(0,size*.226)
+         g.shadowBlur=14;g.shadowColor='#ffbf4b';icon(0,size*.19)
        }else if(o.kind==='slime'){
          g.translate(0,size*.09);g.scale(1,.55);icon(2,size*.31)
        }else if(o.kind==='bolt'){
@@ -274,7 +324,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
            g.fillRect(-width/2+j*width/16,-size*.36+row*width/16,width/16+1,width/16+1)
          }
        }else if(o.kind==='orb'){
-         prop(2,size*.29)
+         prop(2,size*.235)
        }else{
          g.strokeStyle=g.shadowColor='#ffc438';g.shadowBlur=13;g.lineWidth=size*.023
          g.beginPath();g.ellipse(0,0,size*.139,size*.17,0,0,7);g.stroke()
@@ -304,6 +354,37 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
        const X=at.x+r*Math.cos(a),Y=at.y+r*1.14*Math.sin(a),l=u*.014*(1-f)
        g.fillRect(X-l,Y-l*.25,2*l,l*.5);g.fillRect(X-l*.25,Y-l,l*.5,2*l)
      }
+     g.restore()
+   }
+   function sparks(at,f,color,count){
+     if(reduced)return
+     for(let i=0;i<count;i++){
+       const a=i*2*pi/count,r=u*(.05+f*(.1+.055*Math.sin(i*31)))
+       const point=d=>({x:at.x+Math.cos(a)*d,y:at.y+Math.sin(a)*d})
+       line(point(r*.65),point(r),i%2?color:'#fffde5',u*.009*(1-f))
+     }
+   }
+   if(impact&&impact.age<.23)sparks(project(0,impact.x,impact.y),impact.age/.23,'#ff9944',10)
+   if(prize){
+     const f=prize.age,from=project(prize.z,prize.x,prize.y)
+     const color=['','#75edff','#aaff56','#ff9952'][prize.item]
+     const lift=reduced?1:Math.min(1,f/.32),fly=reduced?0:Math.max(0,(f-.51)/.33)**2
+     const peakX=Math.max(u*.14,Math.min(W-u*.14,from.x))
+     const peakY=Math.max(H*.29,from.y-u*.26)
+     const box=slot.getBoundingClientRect(),canvas=g.canvas.getBoundingClientRect()
+     const destX=(box.left+box.width/2-canvas.left)*W/canvas.width
+     const destY=(box.top+box.height/2-canvas.top)*H/canvas.height
+     g.save()
+     if(f<.36&&!reduced){
+       g.save();g.translate(from.x,from.y);g.globalAlpha=1-f/.36
+       icon(0,u*(.19+f*.42));g.restore()
+       sparks(from,f/.36,'#ffce48',20)
+     }
+     g.translate(peakX+(destX-peakX)*fly,from.y+(peakY-from.y)*(1-(1-lift)**3)+(destY-peakY)*fly)
+     const radius=u*(.105+.022*Math.sin(lift*pi)-fly*.05)
+     g.shadowColor=color;g.shadowBlur=18;g.fillStyle='#13243cf0';g.strokeStyle=color;g.lineWidth=3
+     g.beginPath();g.arc(0,0,radius,0,2*pi);g.fill();g.stroke()
+     icon(prize.item,radius*1.93)
      g.restore()
    }
    // The map and the projected bends share the same periodic course profile.
