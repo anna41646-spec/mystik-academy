@@ -10,6 +10,7 @@ function mountFlight(host){
  <div class="veil"><div class="flight-card"><div class="folio"></div><div class="rider"></div></div></div>`
  host.replaceChildren(root)
  const q=s=>root.querySelector(s),cv=q('canvas'),g=cv.getContext('2d'),hud=q('.hud'),shield=q('.shield'),score=q('.score'),bar=q('.track i'),veil=q('.veil'),folio=q('.folio')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const life=new AbortController(),on=(el,event,fn)=>el.addEventListener(event,fn,{signal:life.signal})
  let state='load',ride=player.flight?.ride===1?1:0,raf=0,prev=0,pointer=null
  let forest,atlas,riders,run,W,H,scale,top,heroX
@@ -56,7 +57,8 @@ function mountFlight(host){
  }
  function start(){
    checkpoint=null
-   run={x:0,y:270,dx:0,v:0,t:0,hp:hearts,safe:0,guard:0,cool:0,magnet:0,spell:0,reload:0,stars:0,gems:[],cats:[],items:[],rocks:[],buds:[],dust:[],spikes:[],bats:[],shots:[],marks:[],rescues:[],msg:0}
+   fit()
+   run={x:0,y:270,dx:0,v:0,t:0,hp:hearts,safe:0,guard:0,cool:0,magnet:0,spell:0,reload:0,stars:0,gems:[],cats:[],items:[],rocks:[],buds:[],dust:[],spikes:[],bats:[],shots:[],marks:[],rescues:[],msg:0,hurt:0,blocked:0}
    const r=run
    const item=(x,y,k='star',id=0)=>r.items.push({x,y,k,id})
    for(let j=0;j<9;j++)item(165+j*52,270-105*Math.sin(j*.28))
@@ -96,7 +98,7 @@ function mountFlight(host){
  }
  function note(text){notice.hidden=false;notice.textContent=text;run.msg=1.6}
  function resumeMark(){
-   run=structuredClone(checkpoint);run.hp=hearts;run.safe=2;run.shots=[];run.dx=0;run.y=270;play()
+   run=structuredClone(checkpoint);run.hp=hearts;run.safe=2;run.hurt=0;run.shots=[];run.dx=0;run.y=270;play()
  }
  function play(){
    state='play';veil.hidden=true;cv.hidden=hud.hidden=shield.hidden=wand.hidden=false;prev=0
@@ -137,11 +139,38 @@ function mountFlight(host){
    run.spell=.57;run.reload=.88
  }
  wand.onclick=cast
+ // The playable body of each branch is narrower than its decorative curls.
+ // Sweep one axis at a time so even a fast swipe slides along solid ground.
+ function halfWidth(o){return o.w*.455+20}
+ function halfHeight(o){return o.h*(level?.29:.24)+19}
+ function horizontal(x,y,delta){
+   for(const o of run.rocks){
+     if(Math.abs(y-o.y)>=halfHeight(o)-.001)continue
+     const edge=o.x-Math.sign(delta)*halfWidth(o)
+     if(delta>0&&x<=edge+.001)delta=Math.min(delta,Math.max(0,edge-x))
+     else if(delta<0&&x>=edge-.001)delta=Math.max(delta,Math.min(0,edge-x))
+   }
+   return delta
+ }
+ function vertical(x,y,delta){
+   for(const o of run.rocks){
+     if(Math.abs(x-o.x)>=halfWidth(o)-.001)continue
+     const edge=o.y-Math.sign(delta)*halfHeight(o)
+     if(delta>0&&y<=edge+.001)delta=Math.min(delta,Math.max(0,edge-y))
+     else if(delta<0&&y>=edge-.001)delta=Math.max(delta,Math.min(0,edge-y))
+   }
+   return delta
+ }
  // Relative drag keeps the rider visible above the player's thumb.
  function steer(x,y){
    const r=run,old=r.y
-   r.dx=clamp(r.dx+x,78-heroX,W*.8-heroX)
-   r.y=clamp(r.y+y,68,472)
+   const sx=clamp(r.dx+x,78-heroX,W*.8-heroX)-r.dx
+   const sy=clamp(r.y+y,68,472)-r.y
+   const n=Math.max(1,Math.ceil(Math.max(Math.abs(sx),Math.abs(sy))/6))
+   for(let i=0;i<n;i++){
+     r.dx+=horizontal(r.x+r.dx,r.y,sx/n)
+     r.y+=vertical(r.x+r.dx,r.y,sy/n)
+   }
    r.v=clamp((r.y-old)*28,-300,300)
  }
  on(cv,'pointerdown',e=>{
@@ -173,7 +202,11 @@ function mountFlight(host){
    cv.width=Math.round(w*d);cv.height=Math.round(h*d)
    scale=Math.min(cv.height/540,cv.width/560);W=cv.width/scale;H=cv.height/scale
    top=(H-540)/2;heroX=Math.min(246,W*.23)
-   if(run)steer(0,0)
+   if(run){
+     const x=run.x+run.dx
+     run.dx=clamp(run.dx,78-heroX,W*.8-heroX)
+     run.x=x-run.dx
+   }
    g.setTransform(scale,0,0,scale,0,0)
  }
  on(window,'resize',fit);fit()
@@ -187,14 +220,31 @@ function mountFlight(host){
  }
  function step(dt){
    const r=run
-   r.t+=dt;r.x+=dt*(speed+42*r.x/end)*(ride?.94:1)
+   r.t+=dt
+   for(const o of r.rocks){
+     const prior=o.y
+     o.y=o.base+o.amp*Math.sin(r.t*1.8+o.phase)
+     if(Math.abs(r.x+r.dx-o.x)<halfWidth(o)-.001&&Math.abs(r.y-o.y)<halfHeight(o)){
+       // A moving ledge can lift the rider without dealing damage.
+       const above=r.y<prior
+       // Keep clearance at the screen edge instead of pushing through the rider.
+       o.y=above?Math.max(o.y,68+halfHeight(o)):Math.min(o.y,472-halfHeight(o))
+       r.y=o.y+(above?-1:1)*halfHeight(o)
+     }
+   }
+   const advance=dt*(speed+42*r.x/end)*(ride?.94:1)
+   const travel=horizontal(r.x+r.dx,r.y,advance)
+   r.x+=travel
+   r.blocked=travel<advance?r.blocked+dt:0
+   if(r.blocked>.48&&r.blocked-dt<=.48&&r.msg<=0)note('Веди вгору або вниз, щоб облетіти уступ')
+   if(!r.blocked&&notice.textContent.startsWith('Веди вгору'))r.msg=0
    if(keys.size){
      const key=d=>Number(keys.has('Arrow'+d))
      steer((key('Right')-key('Left'))*330*dt,(key('Down')-key('Up'))*330*dt)
    }
    r.v*=Math.exp(-dt*12)
    const px=r.x+r.dx
-   for(const k of ['cool','guard','safe','reload','magnet','spell','msg'])r[k]=Math.max(0,r[k]-dt)
+   for(const k of ['hurt','cool','guard','safe','reload','magnet','spell','msg'])r[k]=Math.max(0,r[k]-dt)
    if(!r.msg)notice.hidden=true
    if(r.marks.length&&px>=r.marks[0]){
      r.marks.shift();checkpoint=structuredClone(r);checkpoint.x=px
@@ -202,11 +252,7 @@ function mountFlight(host){
    }
    function hit(){
      if(r.guard||r.safe)return
-     r.safe=1.8;r.hp--;burst(px,r.y,'#ff8366',18)
-   }
-   for(const o of r.rocks){
-     o.y=o.base+o.amp*Math.sin(r.t*1.8+o.phase)
-     if(((px-o.x)/(o.w*.46+12))**2+((r.y-o.y)/(o.h*.4+15))**2<1)hit()
+     r.safe=1.8;r.hurt=1.15;r.hp--;burst(px,r.y,'#ff8366',18)
    }
    for(const b of r.buds){bloom(b);if(Math.abs(b.x-px)<51&&Math.abs(r.y-b.y)<b.h*.44+10)hit()}
    for(const o of r.spikes)if(Math.abs(o.x-px)<68&&(o.side>0?540-r.y:r.y)<o.h-4)hit()
@@ -387,14 +433,15 @@ function mountFlight(host){
      g.globalAlpha=1-a;g.fillStyle=ride?'#82ffed':'#ffed82'
      g.fillRect(-50-a*95,14+Math.sin(i*42+t*5)*a*16,5,4)
    }
-   g.globalAlpha=r.safe?.81+.17*Math.sin(t*24):1
+   if(r.hurt&&!reduced)g.globalAlpha=.6+.4*Math.cos((1.15-r.hurt)*Math.PI*5)
    g.drawImage(riders,0,ride*500,1000,500,-91,-41+Math.sin(t*5)*2,155,77.5)
+   g.globalAlpha=1
    if(r.spell){
      tile(magic,3,44,-26,74,74)
-     g.strokeStyle='#a6ffff';g.lineWidth=5;g.beginPath();g.arc(0,0,145-70*r.spell,-1.7,1.7);g.stroke()
+     g.strokeStyle='#a6ffff';g.lineWidth=5;g.beginPath();g.arc(0,0,145-70*Math.min(.57,r.spell),-1.7,1.7);g.stroke()
    }
-   if(r.guard||r.safe){
-     g.strokeStyle=r.guard?'#aafaff':'#ff9b70';g.fillStyle=r.guard?'#67faff33':'#ff623526';g.lineWidth=3
+   if(r.guard){
+     g.strokeStyle='#aafaff';g.fillStyle='#67faff33';g.lineWidth=3
      g.beginPath();g.arc(-8,0,70,0,7);g.fill();g.stroke()
    }
    g.restore();border(1.2,['#11260f','#092c32','#170f36'][level],24);g.restore()
@@ -405,6 +452,13 @@ function mountFlight(host){
        shade.addColorStop(0,'#051c20');shade.addColorStop(.83,'#082c2ebf');shade.addColorStop(1,'#0c362600')
        g.fillStyle=shade;g.fillRect(0,0,W,top+36);g.restore()
      }
+   }
+   if(r.hurt){
+     g.save()
+     const x=heroX+r.dx,y=top+r.y+(r.y<155?84:-66)-(reduced?0:18*(1-r.hurt/1.15))
+     g.fillStyle='#8c1025';g.beginPath();g.ellipse(x,y-2,44,23,0,0,Math.PI*2);g.fill()
+     g.font='bold 27px system-ui';g.textAlign='center';g.fillStyle='white';g.fillText('−1 ♥',x,y+8)
+     g.restore()
    }
    const label='<b>'+'♥'.repeat(r.hp)+'</b>  ✦ '+r.stars+'  💎 '+r.gems.length+'  🐈‍⬛ '+r.cats.length
    if(score.dataset.label!==label){score.innerHTML=label;score.dataset.label=label}
@@ -417,7 +471,14 @@ function mountFlight(host){
    if(!root.isConnected||state!=='play')return
    let dt=prev?Math.min(.08,(now-prev)/1000):0;prev=now
    do{const d=Math.min(dt,1/90);step(d);dt-=d}while(dt>0&&state==='play')
-   if(state==='play'){draw();raf=requestAnimationFrame(loop)}
+   if(state==='play'){
+     try{draw()}catch(error){
+       console.error(error)
+       fit();pause();line('Не вдалося показати кадр. Продовж політ або обери іншу трасу.')
+       return
+     }
+     raf=requestAnimationFrame(loop)
+   }
  }
  async function load(){
    panel('load','Завантаження лісу…')
