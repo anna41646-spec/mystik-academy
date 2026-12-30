@@ -136,6 +136,12 @@ function makeLevel(id=0){
  const width=spans.at(-1)[0]+spans.at(-1)[1];
  return enrichLevel({id,title:meta[0],bg:meta[1],theme:meta[3],width,finish:width-100,platforms,sparks,plants,spirits:spirits.slice(0,10),vines,checkpoints,hazards,gates,chaseStart:id===8?750:Infinity,chaseSpeed:id===8?195:170,water:id===4,rhythm:id===10});
 }
+function precisionLab(){
+ const platforms=[],add=(x,y,w,kind='ground',o={})=>platforms.push({x,y,w,h:kind==='ground'?130:24,kind,baseX:x,baseY:y,...o});
+ add(0,410,950);add(1030,405,65,'leaf');add(1160,340,56,'leaf');add(1290,270,50,'leaf');add(1430,410,220);add(1670,390,110,'mushroom',{bounce:830});add(1870,410,260);add(2170,410,460);
+ add(2250,292,110,'wall',{solid:true,h:72});add(2500,320,120,'moving',{amp:40,ampY:25,period:2});add(2680,350,120,'slope',{slope:-60});add(2860,410,550);add(2950,155,30,'wall',{solid:true,h:180});add(3090,130,30,'wall',{solid:true,h:180});add(2980,125,110,'leaf');
+ return {id:0,title:'Внутрішня лабораторія фізики',width:3500,finish:3450,bg:'forest.webp',theme:'#c7b66b',platforms,sparks:[],plants:[],spirits:[],vines:[{x:1800,y:100,length:200}],checkpoints:[],chaseStart:Infinity};
+}
 function create(level=firstLevel(),easy=false){
  const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
  const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,easy};
@@ -228,5 +234,5 @@ function create(level=firstLevel(),easy=false){
  }
  return {s,tick,respawn};
 }
-G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,flora,create};
+G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,flora,precisionLab,create};
 })(globalThis);
