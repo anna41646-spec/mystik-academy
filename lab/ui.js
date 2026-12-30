@@ -68,6 +68,7 @@ function home(){
  tile(set[5],stack())
  html('<p class="meta">Усі формули вигадані для гри. Перший набір для кожного рецепта, рідкісні складники та тренування оплачує академія. '+(link?'Зілля за залікові спроби потрапляють у сумку героїні.':'Автономне тренування має окреме збереження.')+'</p>')
 }
+const ownCrops=new Set()
 function library(){
  page('Книга рецептів',link?.recipeBook?null:home)
  root.classList.add('reading')
@@ -89,6 +90,10 @@ function library(){
  root.append(mount)
  btn('Закрити книгу',closeBook,'book-exit')
  let level=current,selected=null
+ function jump(id){
+   const r=recipe(id)
+   if(r){selected=r;level=r.level;render('recipe')}
+ }
  const chapter=()=>recipes.filter(r=>r.level===level)
  const mini=(i,atlas=false)=>'<i aria-hidden="true" class="'+(atlas?'herb':'mini')+'" style="background-position:'+((i%(atlas?5:3))*(atlas?25:50))+'% '+(Math.floor(i/(atlas?5:3))*(atlas?25:100))+'%"></i>'
  function render(mode,dir=1){
@@ -123,16 +128,33 @@ function library(){
      const turn=d=>()=>{selected=recipes[i+d];level=selected.level;render('recipe',d)}
      if(i)prev=turn(-1)
      if(i<recipes.length-1)next=turn(1)
+     link?.bookmark?.(r.id)
+     if(link?.pinRecipe){
+       const mark=go(link.pinRecipe(r.id),()=>{mark.textContent=link.pinRecipe(r.id,true)})
+     }
+     const zoom=go('Більший текст',()=>{zoom.textContent=book.classList.toggle('enlarged')?'Звичайний текст':'Більший текст'})
      head(left,r.name)
      left.insertAdjacentHTML('beforeend',mini(i%6)+'<p>'+r.effect+'</p>')
      for(const p of r.parts){
-       const row=document.createElement('div')
+       const row=document.createElement(link?.inspect?'button':'div')
        row.className='dose';row.textContent=A.measure(p)
+       if(link?.inspect){
+         row.textContent+='  ›'
+         row.onclick=()=>link.inspect(p.id,jump)
+       }
        const pic=specimen({...p,methods:['whole']});pic.alt='';pic.onerror=()=>pic.remove();row.prepend(pic);left.append(row)
      }
      const unlocked=A.open(db,r)
      if(!unlocked)left.insertAdjacentHTML('beforeend','<p>Для заліку '+(r.exam&&!db.passed[level]?'склади теорію цього рівня':'отримай попередній сертифікат')+'.</p>')
      const active=db.run?.id===r.id||db.paused?.[r.id]
+     if(!active&&unlocked&&!db.issued?.[r.id])for(const p of r.parts){
+       if(!materials.get(p.id).sold||!link?.harvested?.(p.id)||!link.stock(p.id))continue
+       const key=r.id+'/'+p.id,label=document.createElement('label'),check=document.createElement('input')
+       check.type='checkbox';check.checked=ownCrops.has(key)
+       check.onchange=()=>check.checked?ownCrops.add(key):ownCrops.delete(key)
+       label.append(check,' Зі свого врожаю · '+p.name+' (−1 при додаванні)')
+       left.append(label)
+     }
      btn(active?'Продовжити':unlocked?(r.exam?'Скласти іспит':'Почати заняття'):'Тренування без нагород',()=>{
        current=r.level
        if(db.run?.id===r.id)station()
@@ -164,9 +186,13 @@ function library(){
  }
  function cover(){
    mount.innerHTML=''
+   const last=recipe(link?.bookHistory?.())
+   if(last)btn('Продовжити · '+last.name,()=>jump(last.id),'resume-book',mount)
    btn('<small>Академія Ігнаріон</small>'+mini(4)+'<strong>Книга рецептів</strong><em>Записки Елари Вейл</em><span>Відкрити книгу ›</span>',()=>render('index'),'binding',mount)
  }
- cover()
+ if(link?.bookPage==='notes'){cover();Masterclass.notebook(db,guide,null,()=>link.close())}
+ else if(recipe(link?.bookPage))jump(link.bookPage)
+ else cover()
 }
 function registry(){
  page('Довідник');html('<h1>Компоненти · 43</h1>')
@@ -298,7 +324,10 @@ function begin(r,practice,skip=false){
  if(!practice&&link?.stock){
    db.issued??={}
    run.supplies={}
-   for(const p of r.parts)if(!db.issued[r.id]||!materials.get(p.id).sold)run.supplies[p.id]=true
+   for(const p of r.parts){
+     const key=r.id+'/'+p.id,own=ownCrops.delete(key)&&link.stock(p.id)>0
+     if((!db.issued[r.id]&&!own)||!materials.get(p.id).sold)run.supplies[p.id]=true
+   }
    db.issued[r.id]=true
  }
  activate(run)

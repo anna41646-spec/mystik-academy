@@ -255,3 +255,10 @@ main.reading{max-width:1060px;padding-block:0 max(16px,env(safe-area-inset-botto
 .samples{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
 .samples span{text-align:center;width:86px;font-size:14px}
 .samples img{height:74px}
+
+.spread button.dose{font:inherit;text-align:left;width:100%;color:#492e15;white-space:normal;background:#ffedbb6b;border:1px solid #8e63365c;border-radius:8px;padding:4px;line-height:1.2}
+.reading .resume-book{display:block;margin:10px auto}
+
+.reading .spread.enlarged :is(li,p,button.dose,label){font-size:21px;line-height:1.45}
+.reading .spread label{display:block;padding:9px 0}
+.reading .spread label input{width:20px;height:20px;vertical-align:middle}

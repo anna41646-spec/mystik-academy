@@ -776,7 +776,8 @@ function mountLiveGreenhouse(c){
    if(follow)recenter(false);
  });
  button(tools,"Героїня",()=>{remember();renderProfile(()=>renderLocation("greenhouse"));});
- button(tools,"Сумка",()=>{remember();renderInventory();});
+ button(tools,"Книги",()=>{compact(false);AcademyBooks.open()});
+ button(tools,"Сумка" ,()=>{remember();renderInventory();});
  button(tools,"Практикум",()=>{compact(false);launch(teacher,"class")});
  const tutorButton=button(tools,"Професорка",summon);
  const stations=button(tools,"Станції",()=>showMap());

@@ -64,13 +64,14 @@ const icons={
  leaf:sprig(16,65,41,.93)
 }
 function tool(icon){if(['water','scoop','leaf','seed'].includes(icon))return '<img alt="" style="pointer-events:none;width:100%;height:100%;object-fit:contain;transform:scale('+(icon==='seed'?1.1:1)+')" src="./gh2/'+icon+'.webp">';return '<svg viewBox="0 0 85 76" aria-hidden="true">'+icons[icon]+'</svg>'}
-window.openGardenStation=function(requested,onClose,pose){
+window.BotanyPages=lessons.map(([n,title,pot,water,light,start,grow,part,sign,good,bad,prep],i)=>({n,title,pot,water,light,start,grow,part,sign,prep,story:fieldwork[i][0]}))
+window.openGardenStation=function(requested,onClose,pose,plantId){
  const old=document.querySelector('#garden-stations')
  if(old?.open)return old
  const store=window.GardenStore
  let garden=store.read()||{}
  const plants=lessons.map(([n])=>Course.ingredients[n])
- let which=Math.max(0,plants.findIndex(x=>x.id===garden.selected)),tab=requested==='rush'?'class':requested==='teacher'||tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
+ let which=Math.max(0,plants.findIndex(x=>x.id===(plantId||garden.selected))),tab=requested==='rush'?'class':requested==='teacher'||tabs[requested]||requested==='order'||requested==='quiz'?requested:'seed'
  let message='',magnify=false,pinned=false,disposed=false,drag=false
  let scene='welcome',destination=[],portrait=0,mood='hello',expanded=false
  if(tab==='plant'&&!(garden.plots?.[plants[which].id]?.stage))tab='seed'
@@ -330,6 +331,8 @@ window.openGardenStation=function(requested,onClose,pose){
        },'Звір край і жилки в лупі.')
      }else if(s!==18)acts=goto()
      else{ text+='<br>Запис збережено. У професора обери «'+recipes[0].name+'».';acts=button('Наступний посів',()=>go('seed')) }
+     acts+=button('Енциклопедія · Том I',()=>AcademyBooks.volume(id==='alchemy_010'?6:1))
+     acts+=button('Довідник · '+a.name,()=>AcademyBooks.open({ingredient:id,station:true}))
      acts+=button('Рецепти · '+recipes.length,study)
      if(pinned)acts+='<p class="gs-list">'+recipes.map(r=>'«'+r.name+'»').join(' · ')+'</p>'
      acts+=button('Перевірка знань',()=>go('quiz'))+button('Доручення професора',()=>go('order'))
@@ -337,7 +340,7 @@ window.openGardenStation=function(requested,onClose,pose){
      const questions=[
        ['Що допоможе після надмірного поливу?','Відкрити дренаж','Долити роси','Земля має пропускати повітря.'],
        ['Коли можна збирати місячну квітку?','Коли розкрилися пелюстки','Поки бутон закритий','Зрілий бутон повністю розгортається.'],
-       ['Яку рослину додають до «М’ятної стежки»?','Лимонну м’яту','Срібну мелісу','Подивися на назву рецепта.']
+       ['Яку рослину додають до «Лавандового сну»?','Лавандову квітку','Срібну мелісу','Звір складники у книзі рецептів.']
      ]
      const q=garden.knowledge||0
      heading='Усний залік · '+q+'/3';stage=tableImage(tab==='quiz'?'teacher':'table7')

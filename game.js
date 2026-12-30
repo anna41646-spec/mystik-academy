@@ -728,7 +728,7 @@ function renderLocation(id,choosePotion=false) {
 
 // The academy ledger is stored in the same save as the hero. Award only the
 // difference from the previous checkpoint, never the full journal on reload.
-function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false,visit=null,desk=null,recipeBook=false,professorAction=null}={}){
+function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId=null,allowFreeBrew=false,visit=null,desk=null,recipeBook=false,professorAction=null,bookPage=null}={}){
   if (!player || document.getElementById("alchemy-panel")) return;
   const hero=player, frame=document.createElement("iframe");
   frame.id="alchemy-panel";
@@ -744,7 +744,12 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   const cancel=()=>frame.remove();
   signal?.addEventListener("abort",cancel,{once:true});
   frame.academy={studentName:hero.name,
-    backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,professorAction,
+    backLabel,pourId,close,allowFreeBrew,visit,desk,recipeBook,professorAction,bookPage,
+    harvested:id=>!!hero.garden?.harvested?.[id],
+    pinRecipe:(id,toggle)=>AcademyBooks.pin('recipe',id,toggle),
+    bookHistory:()=>hero.books?.last?.recipe,
+    bookmark:id=>AcademyBooks.mark('recipe',id),
+    inspect:(id,jump)=>AcademyBooks.open({ingredient:id,jump,leave:()=>close()}),
     balance:()=>aurinBalance(),
     stock:id=>hero.inventory.find(e=>e.id===id)?.quantity||0,
     purchase(id){
@@ -795,7 +800,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
       return copy.revision;
     }
   };
-  frame.src="./lab/index.html?v=09134";
+  frame.src="./lab/index.html?v=09137";
   document.body.append(frame);
   return frame;
 }
@@ -919,6 +924,8 @@ function renderQuests() {
 
   const content = clearContent("Завдання");
 
+  AcademyBooks.day(content)
+
   GAME_DATA.quests.forEach(quest => {
 
     const completed =
@@ -1002,6 +1009,7 @@ function renderInventory() {
   if(player.location==='elements')addButton(content,'← Кабінет магії стихій',()=>renderLocation('elements'));
   if(player.location==='greenhouse')addButton(content,'← Оранжерея',()=>renderLocation('greenhouse'));
 
+  addButton(content,'Мої книги',()=>AcademyBooks.open())
   FieldMagic.discoveries(content)
   if(player.potionUses){
     const log=document.createElement('details')
