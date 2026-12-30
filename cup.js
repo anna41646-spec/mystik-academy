@@ -16,6 +16,22 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
  const colors=['#ffdc51','#ff5058','#649aff','#cb85ff','#ff922f','#41f9de']
  const rivals=[1,2,3,4,5].map((id,i)=>({id,x:[-.78,.78,0,-.52,.52][i],y:[.3,.3,-.88,-.36,-.36][i],s:[17,17,68,124,124][i]}))
  const objects=[],bursts=[]
+ const profiles=[
+ {width:1.32,turn:.68,wind:0,hazard:'Ворота',shortcut:-.82,alt:-.65},
+ {width:1.12,turn:1.1,wind:0,hazard:'Гілки',shortcut:.83,alt:-.75},
+ {width:1.18,turn:.88,wind:0,hazard:'Ліани',shortcut:-.82,alt:.72},
+ {width:.96,turn:1.25,wind:0,hazard:'Кристали',shortcut:.85,alt:-.6},
+ {width:1.36,turn:1.05,wind:.18,hazard:'Повітряний вихор',shortcut:-.85,alt:-.84},
+ {width:1.14,turn:1.18,wind:0,hazard:'Гейзер',shortcut:.85,alt:.78},
+ {width:1.2,turn:1.32,wind:.25,hazard:'Крижаний уламок',shortcut:-.87,alt:-.7},
+ {width:.93,turn:1.45,wind:0,hazard:'Маятник',shortcut:.86,alt:.72},
+ {width:1.24,turn:1.6,wind:.22,hazard:'Потік полум’я',shortcut:-.86,alt:-.82},
+ {width:1.05,turn:1.75,wind:.32,hazard:'Астральний вихор',shortcut:.86,alt:.85}
+ ]
+ const profile=profiles[level]
+ const routeWidth=d=>profile.width*(.91+.16*Math.cos(d/lap*2*Math.PI*(2+level%3)+level))
+ const shortcutSpeed=145+level*3
+
  const gap=level>=7?135:level>=4?155:190
  for(let j=0;j<2;j++){
    for(let i=0,d=200;d<lap-95;i++,d+=gap){
@@ -28,6 +44,10 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      if(i%3!==0||level>=3)objects.push({kind:'orb',s:dist,x:lane?0:.73,y:level<2?0:-alt})
      if(level>=7&&i%2)objects.push({kind:'orb',s:dist,x:lane?-lane:-.75,y:alt})
    }
+ }
+ for(let l=0;l<2;l++)for(const fraction of [.28,.71]){
+   const d=(l+fraction)*lap
+   for(let j=0;j<4;j++)objects.push({kind:'shortcut',s:d+j*48,x:profile.shortcut,y:profile.alt})
  }
  let y=0,prize=null,impact=null
  let s=0,x=0,tilt=0,t=-3,boost=0,slow=0,spell=0,cool=0,flash=0,message='',done=false
@@ -130,10 +150,10 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
  const place=()=>ranks().indexOf(me)+1
  const angle=d=>d*2*pi/lap
  const wave=a=>Math.sin((2+level%4)*a+level)*.18+Math.cos(3*a)*.12
- const curve=d=>wave(angle(d))*2.35+Math.sin(angle(d)*6)*.22
+ const curve=d=>profile.turn*(wave(angle(d))*2.35+Math.sin(angle(d)*6)*.22)
  const height=o=>o.y||0
  function laneAt(o){
-   return o.kind==='orb'&&(o.s>lap||level>=4)?o.x+.22*Math.sin(t*2.7+o.s):o.x
+   return o.kind==='orb'&&(o.s>lap||level>=2)?clamp(o.x+(.10+level*.022)*Math.sin(t*(1.3+level*.12)+o.s)):o.x
  }
  // Resolve the first face crossed. A trailing broom can draft but cannot
  // overtake until there is clearance sideways or above/below the leader.
@@ -179,7 +199,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    tilt=clamp(tilt+dx*14)
  }
  function cast(){
-   if(done||t<0||cool>0)return
+   if(done||t<0||(!driftHeld&&cool>0))return
    if(driftHeld&&charge>=.62&&stage<3){stage++;boost=Math.min(7,boost+[0,1.15,1.65,2.4][stage]);charge=0;announce(stage===3?'Ідеальний дрифт!':'Магічний ривок '+stage+'/3');return}
    if(driftHeld){charge=0;stage=0;announce('Заряд втрачено');return}
    spell=.62;cool=1.1
@@ -199,7 +219,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    if(impact)impact.age+=dt
    if(prize&&(prize.age+=dt)>.84)prize=null
    move(dt*.67*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))),dt*.7*(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'))))
-   if(level===6||level===9)x=clamp(x+dt*.32*Math.sin(s*.015))
+   if(profile.wind)x=clamp(x+dt*profile.wind*Math.sin(s*.015))
    for(let i=bursts.length-1;i>=0;i--)if((bursts[i].age+=dt)>.58)bursts.splice(i,1)
    tilt*=Math.exp(-dt*6)
    boost=Math.max(0,boost-dt);slow=Math.max(0,slow-dt)
@@ -214,7 +234,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      const prior=r.s
      const goal=objects.find(o=>o.kind==='ring'&&o.s>r.s)
      const focus=.44+level*.045-r.id*.035
-     const pickup=objects.find(o=>!o.used&&o.s>r.s&&o.s-r.s<140&&((o.kind==='bag'&&!r.item)||(o.kind==='crystal'&&r.crystals<10)))
+     const pickup=objects.find(o=>!o.used&&o.s>r.s&&o.s-r.s<140&&((o.kind==='bag'&&!r.item)||(o.kind==='crystal'&&r.crystals<10)||(o.kind==='shortcut'&&r.speed>=shortcutSpeed-12&&r.id%2===0)))
      const obstacle=objects.find(o=>o.kind==='orb'&&o.s>r.s&&o.s-r.s<80&&Math.abs(o.x-r.x)<.42&&Math.abs(o.y-r.y)<.5)
      const chase=goal&&Math.sin(goal.s*13+r.id*47)<focus
      const targetX=obstacle?(obstacle.x>0?-.75:.75):r.avoid?r.avoid*.94:pickup?pickup.x:chase?goal.x:Math.sin(r.s*.009+r.id*3)*.74
@@ -230,6 +250,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      r.speed+=(desired-r.speed)*(1-Math.exp(-dt*3));r.s+=dt*r.speed
      for(const o of objects)if(o.kind==='orb'&&prior<o.s&&r.s>=o.s&&Math.hypot(r.x-laneAt(o),(r.y-o.y)*.67)<.34)strike(r,false,me)
      if(prior<lap&&r.s>=lap){r.bestLap=t;r.lapStart=t}
+     for(const o of objects)if(o.kind==='shortcut'&&prior<o.s&&r.s>=o.s&&r.speed>=shortcutSpeed-12&&Math.abs(r.x-o.x)<.22&&Math.abs(r.y-o.y)<.25)r.turbo=Math.max(r.turbo,1.3)
      if(r.s>=total){r.s=total;r.finished=t;r.bestLap=Math.min(r.bestLap,t-r.lapStart)}
      if(goal&&r.s>=goal.s&&Math.abs(r.x-goal.x)<.34&&Math.abs(r.y-goal.y)<.48)r.burst=1.12
    }
@@ -243,8 +264,9 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      if(s<o.s)continue
      o.used=true
      if(near>.34)continue
+     if(o.kind==='shortcut'){if(velocity>=shortcutSpeed&&Math.abs(x-o.x)<.20&&Math.abs(y-o.y)<.25){boost=Math.min(7,boost+1.6);announce('Секретний повітряний шлях!')}continue}
      if(o.kind==='orb'&&me.shield)continue
-     if(o.kind==='orb'){slow=1.55;boost=0;announce('Удар! Уповільнення')}
+     if(o.kind==='orb'){slow=1.55;boost=0;me.crystals=Math.max(0,me.crystals-2);announce(profile.hazard+'! Уповільнення')}
      else{
        bursts.push({x:o.x,y:o.y,age:0})
        boost=Math.min(7,boost+1.6);slow=0;announce('Прискорення!')
@@ -268,7 +290,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    function project(z,lane=0,alt=1.45){
      const k=120/(120+z)
      const bend=Math.min(W*.34,track*.76)*(curve(s+z*.65)-curve(s)*.7)*(1-k)*1.22
-     return {x:W*.5+bend+k*(track*lane-Math.max(0,track-W*.37)*x),y:horizon+H*(.278+alt*.18)*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
+     return {x:W*.5+bend+k*(track*routeWidth(s+z)*lane-Math.max(0,track-W*.37)*x),y:horizon+H*(.278+alt*.18)*k+(1-k)*Math.sin((s+z)*pi/440)*H*.04,k}
    }
    function prop(n,size){
      g.drawImage(props,n%2*500+2,Math.floor(n/2)*500+2,496,496,-size/2,-size/2,size,size)
@@ -290,9 +312,9 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
      }
      if(p.stun&&!reduced)g.rotate(Math.sin(p.stun*22)*.45)
      if(p.slip)g.rotate(Math.sin(p.slip*10)*.36)
-     if(id===0&&boost||p.burst){
+     if(id===0&&boost||p.burst||p.turbo){
        const glow=g.createLinearGradient(0,0,0,size*1.25)
-       glow.addColorStop(0,'#fffa8a');glow.addColorStop(1,'#ffb62000')
+       const power=id?Math.max(p.burst||0,p.turbo):Math.max(boost,p.turbo);glow.addColorStop(0,power>5?'#8ceaff':power>3?'#fff59c':power>1.5?'#ffc469':'#fffa8a');glow.addColorStop(1,'#ffb62000')
        g.fillStyle=glow;g.beginPath();g.moveTo(-size*.13,size*.28);g.lineTo(size*.13,size*.28);g.lineTo(0,size*1.4);g.fill()
      }
      g.drawImage(id<4?sheet:extra,id%2*500,Math.floor(id%4/2)*500,500,500,-size*.5,-size*.5,size,size)
@@ -353,10 +375,12 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
            g.fillStyle=(j+row)%2?'#113c37':'#ffedb5'
            g.fillRect(-width/2+j*width/16,-size*.36+row*width/16,width/16+1,width/16+1)
          }
+       }else if(o.kind==='shortcut'){
+         g.strokeStyle='#7ef5e0';g.shadowColor='#7ef5e0';g.shadowBlur=15;g.lineWidth=size*.013;g.beginPath();g.ellipse(0,0,size*.115,size*.14,0,0,7);g.stroke();g.font='bold '+Math.max(10,size*.045)+'px system-ui';g.fillStyle='#b9ffeb';g.textAlign='center';g.fillText('РИВОК',0,-size*.16)
        }else if(o.kind==='crystal'){
          g.fillStyle='#8fffea';g.strokeStyle='#e2ffff';g.lineWidth=2;g.beginPath();g.moveTo(0,-size*.09);g.lineTo(size*.045,0);g.lineTo(0,size*.09);g.lineTo(-size*.045,0);g.closePath();g.fill();g.stroke()
        }else if(o.kind==='orb'){
-         prop(2,size*.235)
+         prop(2,size*.235);if(level>=2){g.strokeStyle='rgba(255,191,91,'+(.35+.3*Math.sin(t*4+o.s))+')';g.lineWidth=2;g.beginPath();g.arc(0,0,size*.145,0,7);g.stroke()}
        }else{
          g.strokeStyle=g.shadowColor='#ffc438';g.shadowBlur=13;g.lineWidth=size*.023
          g.beginPath();g.ellipse(0,0,size*.139,size*.17,0,0,7);g.stroke()
@@ -432,6 +456,7 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    for(let i=0;i<=120;i++){const p=mapPoint(i*pi/60);g.lineTo(p.x,p.y)}
    g.closePath();g.lineWidth=7;g.strokeStyle='#bba781';g.stroke()
    g.lineWidth=4;g.strokeStyle='#344349';g.stroke()
+   g.strokeStyle='#8cf9d5';g.lineWidth=2;g.setLineDash([3,3]);for(const f of [.28,.71]){g.beginPath();for(let j=0;j<=12;j++){const a=(f+j*.004)*2*pi,q=mapPoint(a),factor=1+Math.sin(j/12*pi)*.16;g.lineTo(q.x*factor,q.y*factor)}g.stroke()}g.setLineDash([])
    const dots=[]
    for(const p of players){
      const a=angle(Math.min(total,p.s)),q=mapPoint(a)
