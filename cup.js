@@ -484,5 +484,5 @@ function createBroomCup(art,score,bar,wand,notice,reduced,finish,slot,level=0){
    notice.hidden=t>=.65&&!flash&&!incoming&&!me.shield
    notice.textContent=t<0?Math.ceil(-t):t<.65?'Рушай!':incoming&&!me.shield?'☄ На тебе летить комета!':flash?message:'Щит · '+Math.ceil(me.shield)+' с'
  }
- return {step,paint,cast,move,use:()=>{unlockSound();activate(me)},unlockSound,snapshot:()=>({t,place:place(),charge,stage,velocity,players:players.map(p=>({id:p.id,s:p.s,x:p.x,y:p.y,crystals:p.crystals,item:p.item,finished:p.finished})),done})}
+ return {step,paint,cast,move,use:()=>{unlockSound();activate(me)},unlockSound,dispose:()=>{try{audio?.close().catch(()=>{})}catch{}audio=null},snapshot:()=>({t,place:place(),charge,stage,velocity,players:players.map(p=>({id:p.id,s:p.s,x:p.x,y:p.y,crystals:p.crystals,item:p.item,finished:p.finished})),done})}
 }
