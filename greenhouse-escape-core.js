@@ -374,15 +374,16 @@ function create(level=firstLevel(),easy=false){
      s.previous={...input};return;
    }
    if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;p.pullup=.22;emit('climb')}s.previous={...input};return}
-   if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
+   if(press('down')&&p.ground&&p.slide<=0&&dir&&Math.abs(p.vx)>265){p.slide=.23;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
    const newH=p.slide||input.down&&p.ground?32:60;
-   if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&available(o)&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
+   if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&available(o)&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}}
    const amount=Number.isFinite(input.move)?clamp(Math.abs(input.move),0,1):1;
    const wet=level.waterZones?.find(z=>p.x+p.w/2>z.x&&p.x+p.w/2<z.x+z.w&&p.y+p.h*.6>z.y&&p.y<z.bottom);s.swimming=!!wet;if(wet){s.air=p.y+13>wet.y?Math.max(0,s.air-dt):8;if(s.air===0){respawn();s.air=8;s.swimming=false;s.previous={...input};return}}else s.air=8;
-   const target=dir*(wet?155:p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
+   const crouching=p.ground&&p.h<45;
+   const target=dir*(wet?155:crouching?125:p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
    if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
    if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);p.vx=approach(p.vx,target,rate*dt);}
-   else if(p.slide)p.vx=approach(p.vx,dir?dir*325*amount:0,(dir?2900:cfg.brake)*dt);
+   else if(p.slide)p.vx=approach(p.vx,dir?dir*125*amount:0,(dir?1200:cfg.brake)*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;p.launch=s.time;p.launchType=wall?'wall':'jump';p.land=0;emit('jump')}
    else if(level.allowDouble!==false&&p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;p.launch=s.time;p.launchType='double';p.land=0;emit('doubleJump')}
    if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-195){p.vy=-195;p.jumpCut=false}}

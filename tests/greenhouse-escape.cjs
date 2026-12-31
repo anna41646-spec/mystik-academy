@@ -202,3 +202,15 @@ function go(name){const o=r.s.level.platforms.find(o=>o.routeId===name),p=r.s.p;
 for(const n of ["small","middle","large","island1","cap1","cap2","cap3","upperLeft","cap4","upperMid","cap5","cap6","upperRest","finalCap","midAir","lastCap","finalIsland"])assert.ok(go(n),'reserve mushroom '+n);
 for(let i=0;i<360&&!r.s.finished;i++)r.tick(dt,{right:true,run:true});assert.ok(r.s.finished&&r.s.deaths===0,'reserve mushroom complete');console.log('PASS reserve 6 / '+r.s.time.toFixed(2)+'s');
 }
+
+// Crouch uses a true low movement state, not a repeatedly triggered slide.
+{
+ const r=core.create(core.firstLevel(),true);for(let i=0;i<30;i++)r.tick(dt,{});
+ const p=r.s.p,x=p.x,feet=p.y+p.h;
+ for(let i=0;i<60;i++)r.tick(dt,{right:true,down:true,run:true});
+ assert.ok(p.h===32&&p.slide===0&&Math.abs(p.vx-125)<1&&p.x-x>30,'crouch walk with speed cap');
+ assert.ok(Math.abs(p.y+p.h-feet)<1,'crouch keeps feet planted');
+ for(let i=0;i<50;i++)r.tick(dt,{left:true,down:true});assert.ok(p.vx<-120&&p.h===32,'crouch reverse');
+ for(let i=0;i<30;i++)r.tick(dt,{});assert.ok(p.h===60&&Math.abs(p.vx)<1,'release crouch');
+ console.log('PASS crouch walk, reversal and standing');
+}

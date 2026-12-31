@@ -293,7 +293,7 @@ function makeTwoFootWalk(staticImage,dir,running=false){
 
 /* Side locomotion: independent rigid thigh and shin transforms, fixed scale and ground anchor.
  * Preserve the approved HD body. Only the hidden second leg is reconstructed. */
-function makeSideRun(staticImage,dir,running=true){
+function makeSideRun(staticImage,dir,running=true,variant='ground'){
  const W=144,H=232,F=staticImage.naturalWidth===288?2:1,sign=dir===2?1:-1;
  const spec=dir===2?{
   hip:[75,139],knee:[74,162],ankle:[68,205],sole:[[57,220],[88,220]],ground:221,
@@ -316,18 +316,34 @@ function makeSideRun(staticImage,dir,running=true){
  const farThigh=patch(spec.thigh),farBoot=patch(spec.boot);darken(farThigh);darken(farBoot);
  const hypot=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
  const L1=hypot(spec.hip,spec.knee),L2=hypot(spec.knee,spec.ankle),A1=angle(spec.hip,spec.knee),A2=angle(spec.knee,spec.ankle);
- const stance=running?.49:.60,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+ const crouching=variant==='crouch',airborne=variant==='air';
+ const stance=crouching?.68:running?.49:.60,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
  function solve(hip,ax,ay){
    let dx=ax-hip[0],dy=ay-hip[1],raw=Math.hypot(dx,dy)||1,d=clamp(raw,Math.abs(L2-L1)+.01,L1+L2-.02);dx/=raw;dy/=raw;
    const ankle=[hip[0]+dx*d,hip[1]+dy*d],along=(L1*L1-L2*L2+d*d)/(2*d),bend=Math.sqrt(Math.max(0,L1*L1-along*along));
    const knee=[hip[0]+dx*along+sign*dy*bend,hip[1]+dy*along-sign*dx*bend];
    return {hip,knee,ankle};
  }
- function pose(t,far){
+ function bodyDrop(frame){
+   if(crouching)return 30;
+   // Frames 12..15 are a short, physical knee bend on landing, not a rescale.
+   if(airborne&&frame>=12)return [9,6,3,0][frame-12];
+   return 0;
+ }
+ function pose(t,far,frame){
    t=((t%1)+1)%1;const support=t<stance,u=support?t/stance:(t-stance)/(1-stance);
-   const stride=support?1-2*u:-Math.cos(Math.PI*u),lift=support?0:Math.pow(Math.sin(Math.PI*u),1.25)*(running?19:10);
-   const hip=[spec.hip[0]+(far?-sign*3:0),spec.hip[1]+(far?-1:0)];
-   const ax=hip[0]+sign*(stride*(running?24:15)-2),floor=spec.ground-lift-(far?1:0);
+   let stride=support?1-2*u:-Math.cos(Math.PI*u),lift=support?0:Math.pow(Math.sin(Math.PI*u),1.25)*(crouching?6:running?19:10);
+   let reach=crouching?11:running?24:15;
+   if(airborne){
+     // The extended leg retains the original standing scale; only the other
+     // knee tucks. One foot stays close to the fixed nominal foot plane.
+     const flight=frame<12,arc=flight?Math.sin(Math.PI*frame/11):0;
+     reach=flight?16:9;
+     stride=far?-.50-.20*arc:.44+.24*arc;
+     lift=flight?(far?3+15*arc:1+3*arc):0;
+   }
+   const hip=[spec.hip[0]+(far?-sign*3:0),spec.hip[1]+bodyDrop(frame)+(far?-1:0)];
+   const ax=hip[0]+sign*(stride*reach-2),floor=spec.ground-lift-(far?1:0);
    let ay=floor-15,leg;
    for(let j=0;j<5;j++){
      leg=solve(hip,ax,ay);const a=angle(leg.knee,leg.ankle)-A2;
@@ -341,9 +357,10 @@ function makeSideRun(staticImage,dir,running=true){
  for(let i=0;i<16;i++){
    const f=make(),q=ctx(f),phase=i/16;
    const drawLeg=(leg,t,u)=>{segment(q,t,leg.hip,leg.knee,spec.hip,A1);segment(q,u,leg.knee,leg.ankle,spec.knee,A2)};
-   drawLeg(pose(phase+.5,true),farThigh,farBoot);drawLeg(pose(phase,false),thigh,boot);
-   // One stable crown/torso pose; no silhouette-based anchor or per-frame scaling.
-   q.save();q.translate(...spec.hip);q.rotate(sign*(running?.075:.025));q.translate(-spec.hip[0],-spec.hip[1]);q.drawImage(body,0,0,W,H);q.restore();frames.push({image:f,anchor:spec.ground});
+   drawLeg(pose(phase+.5,true,i),farThigh,farBoot);drawLeg(pose(phase,false,i),thigh,boot);
+   // All actions share the same source, scale and nominal foot anchor.
+   // Lower the hips for a crouch/landing, never shrink the body.
+   q.save();q.translate(spec.hip[0],spec.hip[1]+bodyDrop(i));q.rotate(sign*(crouching?.12:airborne?.025:running?.075:.025));q.translate(-spec.hip[0],-spec.hip[1]);q.drawImage(body,0,0,W,H);q.restore();frames.push({image:f,anchor:spec.ground});
  }
  for(const c of [src,thigh,boot,farThigh,farBoot,body])c.width=c.height=0;
  return frames;
@@ -362,16 +379,16 @@ const approvedHeroineFrames=(()=>{
  const groundX=[72,73,74,73.5,72,70,69,70];
  function draw(ctx,name,dir,frame,x,y,height){
    load();
-   if(name==='walk'||name==='run'||name==='platform-walk'){
+   if(['walk','run','platform-walk','platform-crouch','platform-air'].includes(name)){
      const running=name==='run',row=((Math.round(dir)%8)+8)%8;
      if(ready('static-hd')||ready('static')){
        try{
          const source=ready('static-hd')?'static-hd':'static',key=source+':'+row+':'+name;
-         if(source==='static-hd'){for(const mode of ['walk','run','platform-walk']){const lowKey='static:'+row+':'+mode;for(const f of correctedWalk.get(lowKey)||[])f.image.width=f.image.height=0;correctedWalk.delete(lowKey)}}
+         if(source==='static-hd'){for(const mode of ['walk','run','platform-walk','platform-crouch','platform-air']){const lowKey='static:'+row+':'+mode;for(const f of correctedWalk.get(lowKey)||[])f.image.width=f.image.height=0;correctedWalk.delete(lowKey)}}
          if(!correctedWalk.has(key)){
-           // Bound the HD walk cache to three directions (~26 MB of decoded RGBA).
-           while(correctedWalk.size>=3){const first=correctedWalk.keys().next().value;for(const f of correctedWalk.get(first))f.image.width=f.image.height=0;correctedWalk.delete(first)}
-           correctedWalk.set(key,(name==='run'||name==='platform-walk')&&(row===2||row===6)?makeSideRun(images[source],row,running):makeTwoFootWalk(images[source],row,running));
+           // Bound the HD pose cache to four action/direction combinations (~34 MB RGBA).
+           while(correctedWalk.size>=4){const first=correctedWalk.keys().next().value;for(const f of correctedWalk.get(first))f.image.width=f.image.height=0;correctedWalk.delete(first)}
+           correctedWalk.set(key,name!=='walk'&&(row===2||row===6)?makeSideRun(images[source],row,running,name==='platform-crouch'?'crouch':name==='platform-air'?'air':'ground'):makeTwoFootWalk(images[source],row,running));
          }
          const frames=correctedWalk.get(key);correctedWalk.delete(key);correctedWalk.set(key,frames);
          const pose=frames[((Math.floor(frame)%16)+16)%16],k=height/196;
@@ -381,7 +398,7 @@ const approvedHeroineFrames=(()=>{
        }catch(e){for(const key of ['static-hd:'+row+':'+name,'static:'+row+':'+name]){for(const f of correctedWalk.get(key)||[])f.image.width=f.image.height=0;correctedWalk.delete(key)}}
      }
      if(ready('static-hd'))name='static';
-     else {if(name==='platform-walk')name='walk';frame=Math.floor(frame/2)}
+     else {if(name==='platform-walk')name='walk';else if(name==='platform-crouch'||name==='platform-air')name='static';frame=Math.floor(frame/2)}
    }
    if((name==='static'||name==='idle'&&Math.floor(frame)%8===0)&&ready('static-hd')){
      const row=((Math.round(dir)%8)+8)%8,k=height/196;
@@ -457,11 +474,11 @@ function drawApprovedPlatformerHero(ctx,dir,state,p,s,cycle,x,y,height){
  case 'idle':name='static';frame=0;break;
  case 'walk':name='platform-walk';frame=Math.floor(cycle*16);break;
  case 'run':name='run';frame=Math.floor(cycle*16);break;
- case 'takeoff':name='jump';frame=Math.min(2,Math.floor(Math.max(0,s.time-p.launch)*30));break;
- case 'rise':case 'double':case 'wallJump':name='jump';frame=2;break;
- case 'apex':name='jump';frame=3;break;
- case 'fall':case 'glide':case 'pound':name='jump';frame=4;break;
- case 'land':name='jump';frame=Math.min(7,5+Math.floor((1-p.land/.20)*3));break;
+ case 'crouch':case 'crouchWalk':case 'slide':
+   name='platform-crouch';frame=action==='crouchWalk'?Math.floor((state.crouchCycle||0)*16):0;break;
+ case 'takeoff':case 'rise':case 'double':case 'wallJump':case 'apex':case 'fall':case 'glide':case 'pound':
+   name='platform-air';frame=Math.max(0,Math.min(11,Math.round((1+Math.max(-1,Math.min(1,p.vy/615)))*5.5)));break;
+ case 'land':name='platform-air';frame=Math.max(12,Math.min(15,12+Math.floor((1-p.land/.20)*4)));break;
  case 'swim':case 'float':case 'dive':case 'swimUp':name='swim';frame=Math.floor(s.time*(action==='float'?5:10));break;
  case 'climb':case 'pullup':name='climb';frame=Math.floor(s.time*10);break;
  case 'hang':name='climb';frame=4;break;
