@@ -186,3 +186,52 @@ function createAcademyWalk(atlas){
  };
  return draw;
 }
+
+
+/* New approved heroine: original cutout, articulated 2.5D platformer poses.
+   Canonical 500 x 772 coordinates. All visible textures come from the approved portrait. */
+function createApprovedHeroineRig(img){
+ const W=500,H=772,CX=276,FY=768,all=[];
+ const canvas=()=>{const c=document.createElement('canvas');c.width=250;c.height=386;all.push(c);const g=c.getContext('2d');g.scale(.5,.5);return [c,g]};
+ const path=(g,p)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
+ const art=(g)=>g.drawImage(img,0,0,W,H);
+ const mask=p=>{const [c,g]=canvas();path(g,p);g.clip();art(g);return c};
+ const armPolys=[[[232,294],[245,306],[248,350],[244,382],[231,400],[230,420],[235,445],[232,465],[218,469],[201,459],[196,447],[199,412],[196,399],[181,387],[182,370],[197,338],[215,308]],[[337,292],[356,307],[370,332],[386,358],[396,381],[396,394],[387,403],[388,413],[399,430],[396,446],[387,458],[372,461],[370,450],[376,429],[371,410],[367,401],[352,389],[347,371],[340,345]]];
+ const thighPolys=[[[240,447],[298,451],[288,488],[280,522],[277,541],[245,546],[231,532],[238,493]],[[299,451],[346,450],[339,482],[326,517],[320,542],[288,543],[283,530],[290,493]]];
+ const bootPolys=[[[231,516],[243,525],[276,535],[291,556],[284,590],[271,653],[276,694],[292,722],[294,753],[282,769],[233,765],[207,752],[203,717],[215,662],[215,595],[209,558],[216,530]],[[298,526],[320,523],[338,540],[341,565],[323,608],[315,650],[313,695],[334,718],[341,743],[333,759],[293,759],[278,749],[287,720],[271,693],[281,654],[286,593],[283,563]]];
+ const arms=armPolys.map(mask),thighs=thighPolys.map(mask),boots=bootPolys.map(mask);
+ const skirt=mask([[230,365],[259,355],[330,357],[350,378],[374,430],[370,448],[335,460],[300,462],[260,455],[232,451]]);
+ const [base,b]=canvas();art(b);
+ // Replace only the occluded regions behind the moving limbs, sampling the same cape fabric.
+ for(const [i,p] of [...armPolys,...thighPolys,...bootPolys].entries()){
+  b.save();path(b,p);b.clip();b.clearRect(0,0,W,H);
+  if(i<2){b.drawImage(img,img.width*.34,img.height*.60,img.width*.04,img.height*.15,174,290,235,185)}
+  else {b.save();b.beginPath();b.rect(192,445,157,191);b.clip();b.drawImage(img,img.width*.34,img.height*.63,img.width*.055,img.height*.15,192,445,157,191);b.restore()}
+  b.restore();
+ }
+ b.clearRect(192,705,169,67);
+ b.clearRect(202,642,123,63);
+ const hips=[[263,453],[316,453]],knees=[[257,540],[310,540]],soles=[[251,767],[307,758]],shoulders=[[229,301],[346,307]];
+ const draw=(g,c)=>g.drawImage(c,0,0,W,H);
+ function segment(g,c,srcA,srcB,a,z){const av=Math.atan2(srcB[1]-srcA[1],srcB[0]-srcA[0]),bv=Math.atan2(z[1]-a[1],z[0]-a[0]);const ratio=Math.hypot(z[0]-a[0],z[1]-a[1])/Math.max(1,Math.hypot(srcB[0]-srcA[0],srcB[1]-srcA[1]));g.save();g.translate(...a);g.rotate(bv);g.scale(Math.max(.72,Math.min(1.3,ratio)),1);g.rotate(-av);g.translate(-srcA[0],-srcA[1]);draw(g,c);g.restore()}
+ function render(g,dir,p,x,y,height,name='idle'){
+  g.save();g.translate(x,y);const k=height/FY;g.scale(dir===6?-k:k,k);
+  if(name==='idle'||!p){g.drawImage(img,-CX,-FY,W,H);g.restore();return}
+  const shift=Math.max(-28,Math.min(80,(p.hip-144)*2.5)),lean=p.lean*.75;
+  if(p.turn){g.translate(0,-FY*.51);g.rotate(p.turn);g.translate(0,FY*.51)}
+  g.translate(-CX,-FY);const bodyTransform=()=>{g.translate(CX,453+shift);g.rotate(lean);g.translate(-CX,-453)};
+  g.save();bodyTransform();draw(g,base);g.restore();
+  for(const i of [1,0]){
+   const hip=[hips[i][0]+Math.sin(lean)*3,hips[i][1]+shift],offset=p.feet[i];
+   const sole=[soles[i][0]+(offset[0]-(i?17:-15))*2.2,soles[i][1]+(offset[1]-267)*2.35];
+   const dx=sole[0]-hip[0],dy=sole[1]-hip[1],d=Math.max(1,Math.hypot(dx,dy)),L1=92,L2=228;
+   const a=Math.max(0,Math.min(L1,(L1*L1-L2*L2+d*d)/(2*d))),h=Math.sqrt(Math.max(0,L1*L1-a*a));
+   const knee=[hip[0]+dx/d*a+dy/d*h,hip[1]+dy/d*a-dx/d*h];
+   segment(g,thighs[i],hips[i],knees[i],hip,knee);segment(g,boots[i],knees[i],soles[i],knee,sole);
+  }
+  g.save();bodyTransform();draw(g,skirt);
+  for(const i of [1,0]){g.save();g.translate(...shoulders[i]);g.rotate(p.arms[i]*.96);g.translate(-shoulders[i][0],-shoulders[i][1]);draw(g,arms[i]);g.restore()}
+  g.restore();g.restore();
+ }
+ render.dispose=()=>{for(const c of all)c.width=c.height=0;all.length=0};return render;
+}
