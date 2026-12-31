@@ -158,11 +158,11 @@ function mount(host,exit){
  for(const cp of L.checkpoints){g.strokeStyle='#d5bb78';g.lineWidth=3;g.beginPath();g.moveTo(cp.x,cp.y);g.lineTo(cp.x,cp.y-60);g.stroke();ellipse(cp.x,cp.y-60,8,11,s.checkpoint.x>=cp.x?'#d6f2a0':'#b8a37a')}
  if(s.chase!==null){g.strokeStyle='#8c6841';g.lineWidth=22;for(let i=0;i<5;i++){g.beginPath();g.moveTo(s.chase-90,500-i*105);g.quadraticCurveTo(s.chase+Math.sin(s.time*3+i)*52,420-i*80,s.chase+25,350-i*70);g.stroke()}}
  const exitX=L.exit?.x??L.finish+30,exitY=(L.exit?.y??410)-57,locked=(L.reserve&&!L.required.every(k=>s.objectives.includes(k)))||(L.exit?.requires&&!s.inventory.includes(L.exit.requires))||(L.mode==='arena'&&s.phase<L.gates.length);g.strokeStyle=locked?'#aab4a0':'#d3e8a9';g.lineWidth=8;g.beginPath();g.ellipse(exitX,exitY,28,58,0,0,7);g.stroke();if(locked){g.fillStyle='#eee4ba';g.font='13px Georgia';g.textAlign='center';g.fillText(L.mode==='arena'?'Віднови всі печатки':'Виконай завдання',exitX,exitY-70)}
- const v=visual||{x:p.x+p.w/2,y:p.y+p.h,face:p.face,tilt:0,walk:0,land:0};const px=v.x,py=v.y,dir=v.face>0?2:6,ht=89;
- g.save();g.translate(px,py);g.rotate(v.tilt);if(v.land)g.scale(1+v.land*.22,1-v.land*.25);if(p.immune&&Math.floor(s.time*12)%2)g.globalAlpha=.5;
- if(p.ground&&v.walk>.13&&!p.slide&&walk)walk(g,dir,cycle,0,0,ht/304);else if(art.hero){const frame=p.hang?2:p.rope?4:p.gliding?6:!p.ground?(p.vy<0?3:8):Math.floor(rest)%12;const k=p.slide?.64:1;g.drawImage(art.hero,frame*192,dir*304,192,304,-ht*192/608,-ht*268/304*k,ht*192/304,ht*k)}
+ const v=visual||{x:p.x+p.w/2,y:p.y+p.h,face:p.face,tilt:0,walk:0,land:0};const px=v.x,py=p.ground?p.y+p.h:v.y,dir=v.face>0?2:6,ht=89;
+ g.save();g.translate(px,py);if(p.immune&&Math.floor(s.time*12)%2)g.globalAlpha=.5;
+ if(walk?.action&&v.pose)walk.action(g,dir,v.pose,0,0,ht/304);else if(p.ground&&v.walk>.13&&!p.slide&&walk)walk(g,dir,cycle,0,0,ht/304);else if(art.hero){const frame=p.hang?2:p.rope?4:p.gliding?6:!p.ground?(p.vy<0?3:8):Math.floor(rest)%12;const k=p.slide?.64:1;g.drawImage(art.hero,frame*192,dir*304,192,304,-ht*192/608,-ht*268/304*k,ht*192/304,ht*k)}
  
- if(p.gliding){g.strokeStyle='#a8e7d2';g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(-p.face*(20+i*9),-40+i*9);g.lineTo(-p.face*(49+i*9),-37+i*9);g.stroke()}}
+ if(s.swimming){g.strokeStyle='#d9f4e3a8';g.lineWidth=1;for(let i=0;i<4;i++){const t=(s.time*.75+i*.25)%1;g.globalAlpha=(1-t)*.65;g.beginPath();g.arc(-p.face*(16+18*t+i*3),-30-28*t,1.8+i%2,0,Math.PI*2);g.stroke()}g.globalAlpha=1}
  g.restore();
  for(const a of particles){g.globalAlpha=Math.min(1,a.life*3);ellipse(a.x,a.y,a.r,a.r,a.color)}g.globalAlpha=1;
  if(magicDust.length){
@@ -177,10 +177,14 @@ function mount(host,exit){
  function frame(now){if(!root.isConnected){dispose();return}if(mode==='play'&&run){const dt=previous?Math.min(.08,(now-previous)/1000):0;acc+=dt;const input={};for(const k of [...keys,...pointers.values()])input[k]=true;if(finger?.steer&&!finger.moved&&!finger.jump&&now-finger.start>170){finger.jump=true;jumpTap(now,true)}if(finger?.steer&&Math.abs(finger.dx)>6){input[finger.dx>0?'right':'left']=true;const d=Math.abs(finger.dx);input.move=Math.min(1,Math.max(.22,(d-6)/32));if(d>40)input.run=true}if(gestureJump||now<jumpUntil)input.jump=true;
  while(acc>=1/120){const sample={...input};for(const k of queued){sample[k]=true;if(k==='jump')sample.jumpPress=true}run.tick(1/120,sample);queued.clear();acc-=1/120;if(run.s.finished)break}
  const s=run.s,p=s.p;const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));if(!visual)visual={x:p.x+p.w/2,y:p.y+p.h,face:p.face,tilt:0,walk:0,land:0,vx:0,faceWait:0};
- visual.x=p.x+p.w/2;visual.y=smooth(visual.y,p.y+p.h,p.ground?40:32);visual.vx=smooth(visual.vx,p.vx,10);visual.walk=smooth(visual.walk,p.ground?Math.min(1,Math.abs(visual.vx)/100):0,11);visual.land=smooth(visual.land,p.land,14);
+ visual.x=p.x+p.w/2;visual.y=p.y+p.h;visual.vx=smooth(visual.vx,p.vx,10);visual.walk=smooth(visual.walk,p.ground?Math.min(1,Math.abs(visual.vx)/100):0,11);visual.land=smooth(visual.land,p.land,14);
  if(p.face!==visual.face){visual.faceWait+=dt;if(visual.faceWait>.055&&Math.abs(p.vx)>24){visual.face=p.face;visual.faceWait=0}}else visual.faceWait=0;
  const tilt=p.slide?visual.face*.18:p.rope?Math.sin(p.rope.angle)*.14:p.wall?p.wall*.08:!p.ground?visual.face*Math.max(-.08,Math.min(.1,p.vy/3200)):Math.abs(p.vx)>270?visual.face*.045:0;
- visual.tilt=smooth(visual.tilt,tilt,9);cycle+=Math.abs(visual.vx)*dt/95;rest+=dt*6;const goal=Math.max(0,Math.min(s.level.width-W,visual.x-W*.5+Math.max(-W*.075,Math.min(W*.075,visual.vx*.18))));cam=smooth(cam,goal,6.5);camY=smooth(camY,verticalGoal(p),4.3);
+ visual.tilt=smooth(visual.tilt,tilt,9);cycle+=Math.abs(visual.vx)*dt/95;rest+=dt*6;
+ if(walk?.actionPose){const since=s.time-p.launch;let name='idle',t=0,phase=rest*.16;
+ if(p.climbing){name='climb';phase=s.time*1.65}else if(p.hang){name='hang'}else if(p.rope){name='swing';phase=s.time*.6}else if(s.swimming){name=Math.abs(p.vx)>22||Math.abs(p.vy)>60?'swim':'float';phase=s.time*(name==='swim'?1.35:.65)}else if(p.dash){name='dash'}else if(p.slide||p.h<45){name='slide'}else if(p.pound){name='pound'}else if(p.ground&&p.land>0){name='land';t=1-p.land/.20}else if(!p.ground){if(since<.10){name='takeoff';t=since/.10}else if(p.gliding){name='glide'}else if(p.vy<-80){name='rise'}else if(p.vy<100){name='apex'}else{name='fall'}}else if(p.attack){name='cast'}else if(Math.abs(p.vx)>18){name=Math.abs(p.vx)>265?'run':'walk';phase=cycle}
+ const target=walk.actionPose(name,t,phase,p.landStrength||1);const prev=visual.pose;const blend=1-Math.exp(-dt*(name==='land'?34:name==='takeoff'?30:18));visual.pose=walk.blendPose(prev,target,blend);visual.action=name;
+ }const goal=Math.max(0,Math.min(s.level.width-W,visual.x-W*.5+Math.max(-W*.075,Math.min(W*.075,visual.vx*.18))));cam=smooth(cam,goal,6.5);camY=smooth(camY,verticalGoal(p),4.3);
  const burst=(n,color)=>{for(let i=0;i<n&&particles.length<90;i++)particles.push({x:p.x+p.w/2,y:p.y+p.h,vx:Math.cos(i*2.4)*65-p.vx*.18,vy:-30-Math.abs(Math.sin(i*2.4))*90,r:2+i%3,life:.35+i%3*.12,color})};
  if(p.ground&&Math.abs(p.vx)>100){stepSound+=Math.abs(p.vx)*dt;if(stepSound>44){stepSound=0;tone(170);burst(3,'#c7bd86')}}else stepSound=0;
  for(const a of particles){a.life-=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=dt*180}particles=particles.filter(a=>a.life>0);
