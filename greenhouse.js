@@ -918,11 +918,17 @@ function mountLiveGreenhouse(c){
  button(tools,"Книги",()=>{compact(false);AcademyBooks.open()});
  button(tools,"Сумка" ,()=>{remember();renderInventory();});
  button(tools,"Практикум",()=>{compact(false);launch(teacher,"class")});
- button(tools,"Втеча з оранжереї",()=>{
-   compact(false);remember();clear();route=[];joy=[0,0];inStation=true;
+ function launchAdventure(reserve=false){
+   if(inStation||!h.isConnected)return;compact(false);remember();clear();route=[];joy=[0,0];inStation=true;speech.hidden=true;
    if(!globalThis.GreenhouseEscape){inStation=false;return;}
-   GreenhouseEscape.mount(h,()=>{inStation=false;prev=0;cv.focus({preventScroll:true});});
- });
+   GreenhouseEscape.mount(h,()=>{inStation=false;prev=0;rendered='';teacher.mode='patrol';teacher.wait=5;cv.focus({preventScroll:true});},{reserve});
+ }
+ function openRareNursery(){
+   if(inStation||!h.isConnected||!window.ReserveBotany)return;clear();route=[];joy=[0,0];inStation=true;h.inert=true;speech.hidden=true;
+   const closed=()=>{inStation=false;h.inert=false;rendered='';cv.focus({preventScroll:true})};
+   try{if(!ReserveBotany.open({onClose:closed}))closed()}catch(e){closed();console.warn(e)}
+ }
+ button(tools,"Втеча з оранжереї",()=>launchAdventure(false));
  const tutorButton=button(tools,"Професорка",summon);
  const speech=el(h,'div','position:absolute;z-index:6;pointer-events:none;max-width:min(200px,55vw);padding:9px 13px;border:1px solid #c2a778;border-radius:14px;background:#fcf1d9;color:#354331;box-shadow:0 3px 12px #1a251b44;font:14px Georgia,serif;text-align:center;transform:translate(-50%,-100%);');
  speech.hidden=true;
@@ -1057,6 +1063,7 @@ function mountLiveGreenhouse(c){
    selected=o;pnl.replaceChildren();pnl.hidden=false;
    const title=addText(pnl,o.name,"strong");
    title.style.cssText="display:block;font-size:14px;margin-bottom:5px";
+   if(o===teacher){button(pnl,"Ботанічна пригода",()=>launchAdventure(true));button(pnl,"Рідкісні рослини",openRareNursery);}
  }
  function offer(o){
    panelFor(o);

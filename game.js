@@ -805,6 +805,7 @@ function openAlchemy({backLabel="До уроків",onClose=()=>{},signal,pourId
   return frame;
 }
 for(const a of Object.values(Course.ingredients))GAME_DATA.items[a.id]??={name:a.name,category:"ingredient"}
+ReserveBotany.register(GAME_DATA.items);
 for(const recipe of Course.recipes){
   GAME_DATA.items[recipe.id]??={name:recipe.name,category:"potion",sellable:false,description:recipe.effect};
 }
@@ -1011,6 +1012,8 @@ function renderInventory() {
 
   addButton(content,'Мої книги',()=>AcademyBooks.open())
   FieldMagic.discoveries(content)
+  ReserveBotany.sync();
+  addButton(content,'Атлас рідкісних рослин',()=>AcademyBooks.open({reserveFlora:true}));
   if(player.potionUses){
     const log=document.createElement('details')
     addText(log,'Журнал практики зіллєваріння','summary')
@@ -1036,6 +1039,7 @@ function renderInventory() {
       "h3"
     );
 
+    if(/^reserve_(seed|plant)_/.test(entry.id)){const a=ReserveBotany.byId(Number(entry.id.split('_').at(-1))-1);if(a){const figure=ReserveBotany.illustration(a);figure.style.maxWidth='130px';content.append(figure);addText(content,item.description||a.story);addButton(content,'Вирощування · '+a.name,()=>ReserveBotany.open({id:a.id}));}}
     if(materials.has(entry.id)){
       const img=specimen({...materials.get(entry.id),methods:["whole"]})
       img.style.cssText+=";width:59px;height:53px;object-fit:contain;vertical-align:middle;margin-right:10px"

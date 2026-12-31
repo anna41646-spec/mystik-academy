@@ -214,3 +214,35 @@ for(let i=0;i<360&&!r.s.finished;i++)r.tick(dt,{right:true,run:true});assert.ok(
  for(let i=0;i<30;i++)r.tick(dt,{});assert.ok(p.h===60&&Math.abs(p.vx)<1,'release crouch');
  console.log('PASS crouch walk, reversal and standing');
 }
+
+ // Seven authored reserve sections: full movement and real interactions.
+ {
+ const dt=1/120,boot=id=>{const r=core.create(core.makeReserve(id),true);for(let i=0;i<20;i++)r.tick(dt,{});return r};
+ const wait=(r,n)=>{for(let i=0;i<n*120;i++)r.tick(dt,{})};
+ function drive(r,x,y,options={}){
+   const p=r.s.p;let jumpState=0;
+   for(let i=0;i<2400&&!r.s.finished;i++){
+     const dx=x-(p.x+p.w/2),dy=y-(p.y+p.h);
+     if(Math.abs(dx)<15&&Math.abs(dy)<20&&p.ground&&(!options.route||p.ground.routeId===options.route)){if(options.attack){r.tick(dt,{attack:true});r.tick(dt,{})}return}
+     const ice=!!p.ground?.ice,needJump=options.jump&&dy<-20;
+     if(p.ground&&needJump&&jumpState===0)jumpState=1;
+     const jump=jumpState===1&&(p.vy<0||!!p.ground);
+     if(jumpState===1&&!jump)jumpState=2;if(jumpState===2&&p.ground)jumpState=0;
+     const v=Math.max(-260,Math.min(260,dx*(ice?3:6))),err=v-p.vx;
+     const dir=ice?(Math.abs(dx)<7&&Math.abs(p.vx)<20?0:Math.sign(Math.abs(err)>12?err:dx)):Math.abs(dx)>3?Math.sign(dx):0;
+     r.tick(dt,{left:dir<0,right:dir>0,move:Math.max(.16,Math.min(1,Math.abs(dx)/(ice?100:45))),run:Math.abs(dx)>95,jump});
+   }
+   assert.ok(r.s.finished,'reserve '+r.s.level.id+' drive '+x+' '+y+' from '+p.x+' '+(p.y+p.h));
+ }
+ function fly(r,x,feet){drive(r,x,r.s.p.y+r.s.p.h);for(let i=0;i<300&&r.s.p.y+r.s.p.h>feet-20;i++)r.tick(dt,{up:true});assert.ok(r.s.p.y+r.s.p.h<=feet-20,'wind lift');for(let i=0;i<220&&!r.s.p.ground;i++)r.tick(dt,{});assert.ok(Math.abs(r.s.p.y+r.s.p.h-feet)<1,'wind landing')}
+ function fold(r,x,y,period){if((r.s.time%period)/period>.14)wait(r,period-r.s.time%period+.02);drive(r,x,y)}
+ function end(r,id){assert.ok(r.s.finished&&r.s.deaths===0,'new reserve '+(id+1)+' finished without falls');console.log('PASS new reserve '+(id+1))}
+ let r=boot(6);drive(r,610,410,{route:'lift',attack:true});wait(r,2.5);assert.ok(r.s.p.ground?.routeId==='lift'&&Math.abs(r.s.p.y+r.s.p.h-160)<1,'counterweight ride');drive(r,990,160,{attack:true});wait(r,.9);drive(r,1840,160);drive(r,1980,160);end(r,6);
+ r=boot(7);drive(r,1080,410,{attack:true});drive(r,2180,520,{attack:true});drive(r,2420,520);drive(r,2550,520);end(r,7);
+ r=boot(8);drive(r,365,410,{attack:true});drive(r,910,410);drive(r,1070,410,{attack:true});drive(r,1850,410);drive(r,2020,410);end(r,8);
+ r=boot(9);fly(r,430,190);drive(r,600,190);fly(r,1020,-45);drive(r,1280,-45);drive(r,1610,-45);end(r,9);
+ r=boot(11);drive(r,350,410,{attack:true});fold(r,880,410,6);drive(r,1215,410,{route:'flowerLift',attack:true});wait(r,2.6);assert.ok(r.s.p.ground?.routeId==='flowerLift','flower lift');drive(r,1640,180);fold(r,2090,180,5.8);drive(r,2290,180);drive(r,2440,180);end(r,11);
+ r=boot(16);drive(r,1020,410,{attack:true});wait(r,.9);drive(r,230,410);drive(r,1190,410,{attack:true});drive(r,1850,410);fold(r,2350,410,6.5);drive(r,2620,410);drive(r,2350,410);fold(r,1830,410,6.5);drive(r,1360,410,{attack:true});drive(r,1260,410);for(let i=0;i<225;i++)r.tick(dt,{up:true});assert.ok(Math.abs(r.s.p.y+r.s.p.h-100)<2,'autumn climb');drive(r,1275,100);for(let i=0;i<225;i++)r.tick(dt,{down:true});wait(r,.2);drive(r,1530,410,{attack:true});drive(r,1500,330,{jump:true});drive(r,1700,245,{jump:true});drive(r,1840,160,{jump:true});drive(r,1370,410);drive(r,1785,410);drive(r,1860,410);end(r,16);
+ r=boot(19);drive(r,470,410,{attack:true});wait(r,1);drive(r,1110,410,{attack:true});wait(r,2);drive(r,1810,410);fly(r,1980,180);drive(r,2160,180,{attack:true});drive(r,2270,180,{attack:true});drive(r,2970,180,{attack:true});drive(r,3210,180);end(r,19);
+ assert.equal(core.reserveOrder.length,13);
+ }

@@ -55,7 +55,7 @@ window.AcademyBooks=(()=>{
    addButton(d,'‹ Повернутися',()=>d.close())
    d.append(frame)
  }
- function open({ingredient,jump,leave,station=false,article=false,second=false,flora=false,desk,places,walkTo}={}){
+ function open({ingredient,jump,leave,station=false,article=false,second=false,flora=false,reserveFlora=false,desk,places,walkTo}={}){
    if(article&&ingredient==='alchemy_010')return volume(6)
    const d=dialog('Книги Академії')
    if(!ingredient&&player.location==='library')mark('library',1)
@@ -87,7 +87,8 @@ window.AcademyBooks=(()=>{
      {title:'Травознавство · польовий довідник',key:'flora',chapters:plants.map(p=>[p.a.name,[p.story,p.title+' · '+p.pot+' горщик. Освітлення — '+p.light.toLowerCase()+'. Вологість — '+p.water+' %.','Проростання — '+p.start+' с. Ріст — '+p.grow+' с.',p.part+' · '+p.sign+'. '+p.prep].join('|')])}]
    const entries=Object.values(Course.ingredients).filter(a=>a.id!=='alchemy_010')
    const atlas={key:'atlas',title:'Том II · Компоненти курсу',chapters:entries.map(a=>[a.name,a.article])}
-   volumes.push(atlas)
+   const reserveVolume={key:'reserveflora',title:'Атлас рідкісних рослин',chapters:GreenhouseEscapeCore.reserveChapters.map((m,i)=>{const a=ReserveBotany.byId(i);return a?[a.name,[a.story,'Де знайти: '+a.place,'Вирощування: '+a.water+'% вологості, '+a.lightName.toLowerCase()+'.','Властивості та застосування: '+a.use].join('|')]:[m[3],'Секція ще готується.']})};
+   volumes.push(reserveVolume,atlas)
    function note(key,i){
      const id=key+'-'+i,box=document.createElement('details')
      addText(box,'Моя нотатка'+(player.books?.notes?.[id]?' · ✓':''),'summary')
@@ -128,11 +129,13 @@ window.AcademyBooks=(()=>{
    const last=b=>b.key.startsWith('element')?ElementalState.normalize(player.elemental).marks[+b.key.slice(7)]:player.books?.last?.[b.key]||0
    function chapters(b){screen(()=>{
      text(b.title,'h2')
+     if(b.key==='reserveflora'){ReserveBotany.sync();text('Вигадані види академії. Знахідки відкриваються за завершені пригоди.');for(const a of ReserveBotany.list()){if(ReserveBotany.isFound(player,a.id))action(a.name+' · відкрито',()=>read(b,a.id));else text('Не відкрито · '+a.chapter)}action('Розсадник рідкісних рослин',()=>ReserveBotany.open());return}
      if(b.chapters[last(b)]&&player.books?.last?.[b.key]!=null)action('Продовжити · '+b.chapters[last(b)][0],()=>read(b,last(b)))
      search(b.chapters.map(([title,desc],i)=>[(i+1)+' · '+title,()=>read(b,i),desc]),'Пошук у книзі')
    })}
    function read(b,i){
      screen(()=>{
+       if(b.key==='reserveflora'&&!ReserveBotany.isFound(player,i)){text('Цей запис ще не відкрито.');return}
        function paint(){
          body.replaceChildren();body.scrollTop=0
          text(b.title+'  ·  '+(i+1)+' / '+b.chapters.length,'small')
@@ -146,6 +149,7 @@ window.AcademyBooks=(()=>{
            addText(figure,a.category+' · '+a.property,'figcaption')
          }
          if(b.key==='flora')body.append(specimen({...plants[i].a,methods:['whole']}))
+         if(b.key==='reserveflora'){const a=ReserveBotany.byId(i);body.append(ReserveBotany.illustration(a));action('Виростити в розсаднику',()=>ReserveBotany.open({id:i}));}
          for(const line of desc.split('|'))text(line)
          if(b.key==='flora')action('Компонент і рецепти',()=>card(plants[i].a))
          if(b===atlas)action('Компонент і рецепти',()=>card(entries[i]))
@@ -162,8 +166,8 @@ window.AcademyBooks=(()=>{
              reserve.textContent=store({...books,desks:{...books.desks,[desk.id]:[key,i]}})?'Видання на столі ✓':'Повторити'
            })
          }
-         if(i>0)action('‹ Попередня',()=>{i--;paint()})
-         if(i+1<b.chapters.length)action('Наступна ›',()=>{i++;paint()})
+         if(b.key!=='reserveflora'&&i>0)action('‹ Попередня',()=>{i--;paint()})
+         if(b.key!=='reserveflora'&&i+1<b.chapters.length)action('Наступна ›',()=>{i++;paint()})
          if(b===atlas){sources(entries[i]);preparation(entries[i])}
        }
        paint()
@@ -238,6 +242,7 @@ window.AcademyBooks=(()=>{
      search(topics.map((v,i)=>[v+' · с. '+(3+2*i)+'–'+(4+2*i),()=>volume(i+2)]),'Пошук у томі I')
    })}
    if(second){chapters(atlas);return}
+   if(reserveFlora){chapters(reserveVolume);return}
    if(flora){chapters(volumes.find(b=>b.key==='flora'));return}
    if(article&&ingredient){read(atlas,entries.indexOf(materials.get(ingredient)));return}
    if(ingredient){card(materials.get(ingredient));return}
@@ -288,7 +293,7 @@ window.AcademyBooks=(()=>{
          action(a.name+(note?' · ✓':''),()=>card(a))
          if(note)text(note.sign+' · '+note.property)
        }
-       text('Щоб додати запис, досліди врожай за столом гербарію в оранжереї.')
+       text('Щоб додати запис, досліди врожай за столом гербарію в оранжереї.');action('Атлас рідкісних рослин',()=>chapters(reserveVolume))
      }))
      action('Нотатки на полях',()=>screen(()=>{
        const notes=Object.entries(player.books?.notes||{})
