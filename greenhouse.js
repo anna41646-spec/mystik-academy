@@ -664,7 +664,9 @@ function drawProfessorEyelids(g,dir,phase){
  g.restore();
 }
 function approvedHerbalRig(assets,fallback,dialogue=false){
- const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
+ // Use the native 320 x 480 directional artwork instead of the old 128 x 192 texture.
+ // The logical 240 x 360 coordinates and ground anchor remain exactly the same.
+ const canvas=document.createElement('canvas');canvas.width=dialogue?640:320;canvas.height=dialogue?960:480;
  const g=canvas.getContext('2d',{willReadFrequently:true});
  const ok=(name,w,h)=>assets[name]?.naturalWidth===w&&assets[name]?.naturalHeight===h;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -673,23 +675,35 @@ function approvedHerbalRig(assets,fallback,dialogue=false){
  return function(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side',direction=null){
   if(start===null||t<previousTime)start=t;previousTime=t;
   const dir=Number.isInteger(direction)?((direction%8)+8)%8:heading==='back'?4:heading==='front'?0:side<0?6:2;
-  let kind='static',frame=0,gesture=gestures[action];
+  let kind=ok('static-hd',320,3840)?'static-hd':'static',frame=0,gesture=gestures[action];
   if(dialogue&&gesture!==undefined&&ok('gestures',640,768)){
    kind='gestures';frame=gesture;
+  }else if(dialogue&&ok('portrait',829,1414)){
+   kind='portrait';
   }else if(!reduced&&pace>.22&&ok('walk',896,1536)){
    kind='walk';frame=((Math.floor(phase*7/(2*Math.PI))%7)+7)%7;
-  }else if(!ok('static',128,1536)){
-   // Never cycle full body idle frames, even if the preferred atlas is missing.
+  }else if(kind==='static'&&!ok('static',128,1536)){
    if(ok('idle',1024,1536))kind='idle';
    else return fallback('idle',0,phase,side,pace,null,heading);
   }
-  const blink=kind==='static'&&!reduced&&professorEyeContours[dir]?professorBlinkPhase(t-start):0;
+  const blink=!reduced&&((kind==='static'||kind==='static-hd')&&professorEyeContours[dir]||kind==='portrait'&&ok('portrait-eyes',128,224))?professorBlinkPhase(t-start):0;
   const key=kind+':'+dir+':'+frame+':'+blink;if(key===last)return canvas;last=key;
+  g.setTransform(canvas.width/240,0,0,canvas.height/360,0,0);
   g.clearRect(0,0,240,360);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   if(kind==='gestures'){
     g.drawImage(assets.gestures,(frame%4)*160,Math.floor(frame/4)*192,160,192,0,48,240,288);
+  }else if(kind==='portrait'){
+    // Exact approved high-resolution portrait, with only registered eye patches changing.
+    const k=326/1414,x=(240-829*k)/2,y=354-326;
+    g.drawImage(assets.portrait,x,y,829*k,1414*k);
+    if(blink){
+     const r=blink*56;
+     g.drawImage(assets['portrait-eyes'],0,r,74,55,x+365*k,y+146*k,74*k,55*k);
+     g.drawImage(assets['portrait-eyes'],80,r,48,50,x+467*k,y+143*k,48*k,50*k);
+    }
   }else{
-    g.drawImage(assets[kind],(kind==='walk'?frame:0)*128,dir*192,128,192,0,9,240,360);
+    const hd=kind==='static-hd',w=hd?320:128,h=hd?480:192;
+    g.drawImage(assets[kind],(kind==='walk'?frame:0)*w,dir*h,w,h,0,9,240,360);
     if(blink)drawProfessorEyelids(g,dir,blink);
   }
   return canvas;
@@ -702,7 +716,7 @@ function mountLiveGreenhouse(c){
  const keys=['room','seats',...Object.keys(STATIONS)];
  const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
  const [sheet,stride]=await Promise.all(['tutor','tutor-stride'].map(k=>imgFromURL('./gh2/'+k+'.webp').catch(()=>null)));
- const newTutor=Object.fromEntries(await Promise.all(['static','idle','walk','gestures'].map(async k=>[k,await imgFromURL('./professor-herbology/'+k+'.webp').catch(()=>null)])));
+ const newTutor=Object.fromEntries(await Promise.all(['static','idle','walk','gestures','static-hd','portrait','portrait-eyes'].map(async k=>[k,await imgFromURL('./professor-herbology/'+k+'.webp').catch(()=>null)])));
  const bg=ims.room,idle=await imgFromURL('./heroine-approved-game.webp');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
@@ -820,8 +834,8 @@ function mountLiveGreenhouse(c){
  }
  function tutorHit(x,y){
    const a=teacher;if(!a.im)return false;
-   const u=Math.floor((x-a.left)*240/a.w),v=Math.floor((y-a.top)*360/a.h);
-   return u>=0&&u<240&&v>=0&&v<360&&a.im.getContext('2d').getImageData(u,v,1,1).data[3]>45;
+   const w=a.im.width,ht=a.im.height,u=Math.floor((x-a.left)*w/a.w),v=Math.floor((y-a.top)*ht/a.h);
+   return u>=0&&u<w&&v>=0&&v<ht&&a.im.getContext('2d').getImageData(u,v,1,1).data[3]>45;
  }
 
  const stools=seats.map(o=>({...sprite(o,ims.seats),owner:tables[Number(o.id.slice(4,6))-1]}));
