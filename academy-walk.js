@@ -324,23 +324,37 @@ function makeSideRun(staticImage,dir,running=true,variant='ground'){
    const knee=[hip[0]+dx*along+sign*dy*bend,hip[1]+dy*along-sign*dx*bend];
    return {hip,knee,ankle};
  }
+ // Flight poses in degrees, measured from vertical in the direction of travel.
+ // The thigh and shin lengths are identical to the already approved ground gait.
+ const leapKeys=[
+   [9,1,-29,-12,12], [18,-12,-30,-38,11], [38,-28,-18,-56,8],
+   [49,-37,-2,-62,5], [60,-41,18,-65,2], [66,-48,32,-66,-1],
+   [61,-44,31,-60,-2], [52,-39,23,-53,0], [40,-31,12,-43,3],
+   [28,-18,-1,-30,5], [19,-9,-8,-20,7], [12,-3,-9,-9,8]
+ ];
+ const rad=d=>d*Math.PI/180;
+ function leapLeg(frame,far){
+   const k=leapKeys[Math.max(0,Math.min(11,frame))],i=far?2:0;
+   const hip=[spec.hip[0]+(far?-sign*3:0),spec.hip[1]+(far?-1:0)];
+   const a=rad(k[i]),b=rad(k[i+1]);
+   const knee=[hip[0]+sign*Math.sin(a)*L1,hip[1]+Math.cos(a)*L1];
+   const ankle=[knee[0]+sign*Math.sin(b)*L2,knee[1]+Math.cos(b)*L2];
+   return {hip,knee,ankle};
+ }
  function bodyDrop(frame){
    if(crouching)return 30;
    // Frames 12..15 are a short, physical knee bend on landing, not a rescale.
-   if(airborne&&frame>=12)return [9,6,3,0][frame-12];
+   if(airborne&&frame>=12)return [13,9,4,0][frame-12];
    return 0;
  }
  function pose(t,far,frame){
+   if(airborne&&frame<12)return leapLeg(frame,far);
    t=((t%1)+1)%1;const support=t<stance,u=support?t/stance:(t-stance)/(1-stance);
    let stride=support?1-2*u:-Math.cos(Math.PI*u),lift=support?0:Math.pow(Math.sin(Math.PI*u),1.25)*(crouching?6:running?19:10);
    let reach=crouching?11:running?24:15;
    if(airborne){
-     // The extended leg retains the original standing scale; only the other
-     // knee tucks. One foot stays close to the fixed nominal foot plane.
-     const flight=frame<12,arc=flight?Math.sin(Math.PI*frame/11):0;
-     reach=flight?16:9;
-     stride=far?-.50-.20*arc:.44+.24*arc;
-     lift=flight?(far?3+15*arc:1+3*arc):0;
+     // Both feet approach the floor during the short landing compression.
+     reach=12;stride=far?-.42:.40;lift=0;
    }
    const hip=[spec.hip[0]+(far?-sign*3:0),spec.hip[1]+bodyDrop(frame)+(far?-1:0)];
    const ax=hip[0]+sign*(stride*reach-2),floor=spec.ground-lift-(far?1:0);
@@ -360,7 +374,7 @@ function makeSideRun(staticImage,dir,running=true,variant='ground'){
    drawLeg(pose(phase+.5,true,i),farThigh,farBoot);drawLeg(pose(phase,false,i),thigh,boot);
    // All actions share the same source, scale and nominal foot anchor.
    // Lower the hips for a crouch/landing, never shrink the body.
-   q.save();q.translate(spec.hip[0],spec.hip[1]+bodyDrop(i));q.rotate(sign*(crouching?.12:airborne?.025:running?.075:.025));q.translate(-spec.hip[0],-spec.hip[1]);q.drawImage(body,0,0,W,H);q.restore();frames.push({image:f,anchor:spec.ground});
+   q.save();q.translate(spec.hip[0],spec.hip[1]+bodyDrop(i));q.rotate(sign*(crouching?.12:airborne?rad(i<12?leapKeys[i][4]:[10,7,4,1][i-12]):running?.075:.025));q.translate(-spec.hip[0],-spec.hip[1]);q.drawImage(body,0,0,W,H);q.restore();frames.push({image:f,anchor:spec.ground});
  }
  for(const c of [src,thigh,boot,farThigh,farBoot,body])c.width=c.height=0;
  return frames;
@@ -476,8 +490,13 @@ function drawApprovedPlatformerHero(ctx,dir,state,p,s,cycle,x,y,height){
  case 'run':name='run';frame=Math.floor(cycle*16);break;
  case 'crouch':case 'crouchWalk':case 'slide':
    name='platform-crouch';frame=action==='crouchWalk'?Math.floor((state.crouchCycle||0)*16):0;break;
- case 'takeoff':case 'rise':case 'double':case 'wallJump':case 'apex':case 'fall':case 'glide':case 'pound':
-   name='platform-air';frame=Math.max(0,Math.min(11,Math.round((1+Math.max(-1,Math.min(1,p.vy/615)))*5.5)));break;
+ case 'takeoff':
+   name='platform-air';frame=Math.min(2,Math.floor(Math.max(0,s.time-p.launch)*30));break;
+ case 'rise':case 'double':case 'wallJump':
+   name='platform-air';frame=3+Math.min(2,Math.floor(Math.max(0,1-Math.abs(p.vy)/615)*3));break;
+ case 'apex':name='platform-air';frame=5+Math.min(2,Math.max(0,Math.round((p.vy+80)/90)));break;
+ case 'fall':case 'glide':case 'pound':
+   name='platform-air';frame=8+Math.min(3,Math.max(0,Math.floor((p.vy-100)/140)));break;
  case 'land':name='platform-air';frame=Math.max(12,Math.min(15,12+Math.floor((1-p.land/.20)*4)));break;
  case 'swim':case 'float':case 'dive':case 'swimUp':name='swim';frame=Math.floor(s.time*(action==='float'?5:10));break;
  case 'climb':case 'pullup':name='climb';frame=Math.floor(s.time*10);break;
