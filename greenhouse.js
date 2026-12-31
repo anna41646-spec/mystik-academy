@@ -625,34 +625,72 @@ function herbalRig(sheet,original,stride=null){
 }
 // New approved herbalism professor. The room uses full-body frames;
  // the lesson board uses the separate waist-up teaching portraits.
+// Static professor body: eyelids are the only idle animation.
+function professorBlinkPhase(t){
+ if(!Number.isFinite(t)||t<0)return 0;
+ const u=((t%4)+4)%4-3.76;
+ if(u<0)return 0;
+ return u<.035?1:u<.070?2:u<.135?3:u<.170?2:u<.205?1:0;
+}
+// Eye contours in the approved static atlas (128 x 192 per direction).
+// Every overlay is clipped to the individual eye; nothing else is redrawn differently.
+const professorEyeContours={
+ 0:[[56.3,30.5,64.0,36.1,'#da9f7b'],[69.2,30.3,77.0,36.0,'#d99d7a']],
+ 1:[[63.0,30.4,70.3,36.2,'#dba27f'],[74.0,30.0,80.8,35.6,'#d49c78']],
+ 2:[[69.0,30.9,76.8,36.2,'#d79e7b']],
+ 6:[[54.8,30.5,61.0,36.0,'#d9a07c']],
+ 7:[[50.1,29.9,55.8,35.6,'#d69d79'],[59.6,30.0,67.1,36.0,'#dda583']]
+};
+function drawProfessorEyelids(g,dir,phase){
+ if(!phase||!professorEyeContours[dir])return;
+ const amount=[0,.30,.70,1][phase]||0;if(!amount)return;
+ g.save();g.translate(0,9);g.scale(240/128,360/192);
+ for(const [x0,y0,x1,y1,tone] of professorEyeContours[dir]){
+  const w=x1-x0,h=y1-y0,cy=y0+h*.58;
+  g.save();
+  // Rounded upper/lower boundaries exclude hair, brows, cheeks and most of the glasses.
+  g.beginPath();g.moveTo(x0,cy);
+  g.bezierCurveTo(x0+w*.17,y0-h*.02,x0+w*.70,y0-h*.06,x1,y0+h*.34);
+  g.bezierCurveTo(x0+w*.79,y1+h*.05,x0+w*.20,y1+h*.03,x0,cy);g.closePath();g.clip();
+  const edge=y0+h*(.12+.85*amount);
+  const grad=g.createLinearGradient(0,y0,0,y1);
+  grad.addColorStop(0,tone);grad.addColorStop(1,'#edb08b');
+  g.beginPath();g.moveTo(x0,y0-h*.2);g.lineTo(x1,y0-h*.2);g.lineTo(x1,edge-h*.22);
+  g.bezierCurveTo(x0+w*.70,edge+h*.12,x0+w*.25,edge+h*.16,x0,edge-h*.13);g.closePath();
+  g.fillStyle=grad;g.fill();
+  g.beginPath();g.moveTo(x0,edge-h*.13);g.bezierCurveTo(x0+w*.25,edge+h*.16,x0+w*.70,edge+h*.12,x1,edge-h*.22);
+  g.strokeStyle='#493027';g.lineWidth=.65;g.lineCap='round';g.stroke();g.restore();
+ }
+ g.restore();
+}
 function approvedHerbalRig(assets,fallback,dialogue=false){
  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
  const g=canvas.getContext('2d',{willReadFrequently:true});
  const ok=(name,w,h)=>assets[name]?.naturalWidth===w&&assets[name]?.naturalHeight===h;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  const gestures={invite:0,hello:1,teach:2,point:3,read:4,page:5,praise:6,warn:7,sow:8,water:9,prune:10,transplant:11,inspect:12,think:13,applause:14,farewell:15,help:3};
- let last='',start=0,previous='',lastCue;
+ let last='',start=null,previousTime=null;
  return function(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side',direction=null){
-  if(action!==previous||lastCue!==cue||t<start){start=t;previous=action;lastCue=cue}
-  let dir=Number.isInteger(direction)?((direction%8)+8)%8:heading==='back'?4:heading==='front'?0:side<0?6:2;
+  if(start===null||t<previousTime)start=t;previousTime=t;
+  const dir=Number.isInteger(direction)?((direction%8)+8)%8:heading==='back'?4:heading==='front'?0:side<0?6:2;
   let kind='static',frame=0,gesture=gestures[action];
   if(dialogue&&gesture!==undefined&&ok('gestures',640,768)){
    kind='gestures';frame=gesture;
   }else if(!reduced&&pace>.22&&ok('walk',896,1536)){
    kind='walk';frame=((Math.floor(phase*7/(2*Math.PI))%7)+7)%7;
-  }else if(!reduced&&ok('idle',1024,1536)){
-   kind='idle';frame=Math.floor(Math.max(0,t-start)*2.5)%(dir===0?7:8);
   }else if(!ok('static',128,1536)){
-   return fallback(action,t,phase,side,pace,cue,heading);
+   // Never cycle full body idle frames, even if the preferred atlas is missing.
+   if(ok('idle',1024,1536))kind='idle';
+   else return fallback('idle',0,phase,side,pace,null,heading);
   }
-  const key=kind+':'+dir+':'+frame;if(key===last)return canvas;last=key;
+  const blink=kind==='static'&&!reduced&&professorEyeContours[dir]?professorBlinkPhase(t-start):0;
+  const key=kind+':'+dir+':'+frame+':'+blink;if(key===last)return canvas;last=key;
   g.clearRect(0,0,240,360);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   if(kind==='gestures'){
-    // A teaching portrait is deliberately waist-up, never used for walking.
     g.drawImage(assets.gestures,(frame%4)*160,Math.floor(frame/4)*192,160,192,0,48,240,288);
   }else{
-    // Common ground anchor at canvas (120,354).
-    g.drawImage(assets[kind],(kind==='static'?0:frame)*128,dir*192,128,192,0,9,240,360);
+    g.drawImage(assets[kind],(kind==='walk'?frame:0)*128,dir*192,128,192,0,9,240,360);
+    if(blink)drawProfessorEyelids(g,dir,blink);
   }
   return canvas;
  };
