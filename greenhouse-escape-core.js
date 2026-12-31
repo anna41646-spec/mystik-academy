@@ -104,7 +104,7 @@ function authoredLevel(id){
  }
  const width=Math.max(...platforms.map(o=>o.x+o.w))+60,last=platforms.at(-1),start=platforms[0],lowest=Math.max(...platforms.map(o=>o.y)),highest=Math.min(...platforms.map(o=>o.y));
  const exit={x:last.x+last.w/2,y:last.y,routeId:last.routeId};
- if(def.keyAt!=null){const k=platforms[def.keyAt];collectibles.push({x:k.x+k.w*.5,y:k.y-34,kind:'seed',id:'rootSeal',got:false});exit.requires='rootSeal'}
+ if(def.keyAt!=null){const k=platforms[def.keyAt];collectibles.push({x:k.x+k.w*.5,y:k.y-34,kind:'seed',id:'rootSeal',got:false});exit.requires='rootSeal';for(const o of platforms)if(o.routeId>=7){o.kind='light';o.active=false;o.rootSeal=true}}
  const rareAt=platforms[Math.floor(platforms.length*.63)];
  collectibles.push({x:rareAt.x+rareAt.w*.55,y:rareAt.y-44,kind:'plant',id:id===4?'windbell':id===2?'moonseed':'sunfern',got:false});
  const crystalAt=platforms[Math.floor(platforms.length*.82)];
@@ -253,7 +253,7 @@ function create(level=firstLevel(),easy=false){
    }
    for(const h of level.hazards||[]){const phase=((s.time+h.phase)%h.period)/h.period;h.warning=phase>.42&&phase<.58;h.active=phase>=.58&&phase<.88;if(h.active&&overlap(p,h))hurt()}
    for(const gate of level.gates||[]){if(gate.done||gate.phase!==s.phase)continue;if(p.attack&&Math.hypot(p.x+p.w/2-gate.x,p.y+p.h/2-gate.y)<85){gate.done=true;s.phase++;emit('phase')}else if(p.x>gate.x+55){p.x=gate.x+55;p.vx=0}}
-   for(const a of level.collectibles||[])if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<40){a.got=true;if(a.kind==='plant'){if(!s.herbarium.includes(a.id))s.herbarium.push(a.id)}else if(a.kind==='seed')s.inventory.push(a.id);else s.crystals++;emit('rare')}
+   for(const a of level.collectibles||[])if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<40){a.got=true;if(a.kind==='plant'){if(!s.herbarium.includes(a.id))s.herbarium.push(a.id)}else if(a.kind==='seed'){s.inventory.push(a.id);if(a.id==='rootSeal'){for(const o of level.platforms)if(o.rootSeal)o.active=true;emit('rootSeal')}}else s.crystals++;emit('rare')}
    for(const z of level.interactives||[])if(z.kind==='planter'&&!z.done&&s.inventory.includes(z.seed)&&p.attack&&Math.hypot(p.x+p.w/2-(z.x+z.w/2),p.y+p.h/2-(z.y+z.h/2))<95){const o=level.platforms.find(o=>o.kind==='growth'&&o.baseX===z.targetX);if(o){o.active=true;z.done=true;s.inventory.splice(s.inventory.indexOf(z.seed),1);emit('growth')}}
    for(const [i,z] of (level.sections||[]).entries())if((z.routeId!=null?p.ground?.routeId===z.routeId:p.x>=z.x)&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
    for(const cp of level.checkpoints)if(cp.routeId!=null?(p.ground?.routeId===cp.routeId&&cp.order>(s.checkpoint.order||0)):(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground)){s.checkpoint=cp;emit('checkpoint')}
