@@ -56,7 +56,7 @@ assert.equal(gl.gliding,false,'release stops glide');
 console.log('PASS carry x/y, wall launch, growth bridge, flex leaf and glide release');
 
 
-for(let id=0;id<core.chapters.length;id++){
+for(const id of [0,10]){
  const run=core.create(core.makeLevel(id),true);let until=0,last=0;
  for(let i=0;i<120*90&&!run.s.finished;i++){
    const p=run.s.p,t=run.s.time,g=p.ground,gate=run.s.level.gates?.[run.s.phase];
@@ -128,3 +128,43 @@ const dashStop=lab();for(let i=0;i<10;i++)dashStop.tick(dt,{});dashStop.tick(dt,
 const dashX=dashStop.s.p.x;for(let i=0;i<20;i++)dashStop.tick(dt,{});
 assert.ok(dashStop.s.p.vx===0&&dashStop.s.p.x-dashX<40,'dash stops promptly')
 console.log('PASS precision lab ground/air braking, narrow landing, reversal and dash stop')
+
+function authoredPilot(id){
+ const r=core.create(core.makeLevel(id),true),L=r.s.level;let k=0,lastBounce=-1,hold=false,wait=0,lastProgress=0;
+ for(let i=0;i<120*180&&!r.s.finished;i++){
+   const p=r.s.p,o=L.platforms[L.route[k]],cx=p.x+p.w/2,tx=o.x+o.w/2;
+   if((p.ground===o&&Math.abs(cx-tx)<18)||(o.kind==='mushroom'&&o.bounceAt>lastBounce&&Math.abs(cx-tx)<o.w/2+20)){
+     if(o.kind==='mushroom')lastBounce=o.bounceAt;
+     if(k<L.route.length-1){k++;hold=false;wait=2;lastProgress=i;}
+   }
+   const target=L.platforms[L.route[k]],dx=target.x+target.w/2-cx,same=p.ground===target,move=Math.min(1,Math.max(.22,Math.abs(dx)/40)),right=dx>8,left=dx<-8;
+   if(wait>0){wait--;hold=false}else if(!same&&p.ground)hold=true;
+   if(same)hold=false;
+   const jumpPress=!same&&!p.ground&&p.airJump&&p.vy>-30&&p.y+p.h>target.y+20&&p.jumpAge>.15;
+   r.tick(dt,{left,right,move,run:Math.abs(dx)>75,jump:hold||jumpPress,jumpPress,attack:i%25===0});
+   if(i-lastProgress>120*18)break;
+ }
+ return r;
+}
+for(let id=1;id<=8;id++){
+ const r=authoredPilot(id);
+ assert.equal(r.s.finished,true,'authored level '+(id+1));
+ assert.equal(r.s.deaths,0,'authored level '+(id+1)+' without respawn');
+ if(id===2)assert.ok(r.s.inventory.includes('rootSeal'),'mandatory reverse-route seal collected');
+ if(id===4)assert.ok(r.s.p.y<-750,'tower reaches actual upper summit');
+ if(id===8)assert.ok(r.s.level.platforms.some(o=>o.broken),'chasing roots destroy bridge');
+ console.log('PASS distinct chapter '+(id+1)+' / '+r.s.time.toFixed(2)+'s');
+}
+const arena=core.create(core.makeLevel(9),true);
+const route=[{id:0,x:200,phase:1},{id:0,x:1040},{id:3,x:1040},{id:4,x:1030,phase:2},{id:5,x:720},{id:6,x:415,phase:3},{id:5,x:720},{id:4,x:1030},{id:0,x:1430,phase:4},{id:0,x:795,phase:5},{id:0,x:1570}];let ak=0,ahold=false,awaitFrames=0,aprogress=0;
+for(let i=0;i<120*180&&!arena.s.finished;i++){
+ const p=arena.s.p,t=route[ak],o=arena.s.level.platforms[t.id],cx=p.x+p.w/2;
+ if(p.ground===o&&Math.abs(cx-t.x)<20&&(!t.phase||arena.s.phase>=t.phase)&&ak<route.length-1){ak++;ahold=false;awaitFrames=2;aprogress=i;}
+ const target=route[ak],dest=arena.s.level.platforms[target.id],dx=target.x-cx,same=p.ground===dest,move=Math.min(1,Math.max(.22,Math.abs(dx)/40)),right=dx>8,left=dx<-8;
+ if(awaitFrames>0){awaitFrames--;ahold=false}else if(!same&&p.ground&&p.y+p.h>=dest.y-8)ahold=true;if(same||target.id===0)ahold=false;
+ const jumpPress=!same&&!p.ground&&p.airJump&&p.vy>-30&&p.y+p.h>dest.y+20&&p.jumpAge>.15;
+ arena.tick(dt,{left,right,move,run:Math.abs(dx)>75,jump:ahold||jumpPress,jumpPress,attack:i%25===0});
+ if(i-aprogress>120*18)break;
+}
+assert.ok(arena.s.finished&&arena.s.phase===5&&arena.s.deaths===0,'five-stage arena navigation, magic and hold');
+console.log('PASS heart arena / '+arena.s.time.toFixed(2)+'s')
