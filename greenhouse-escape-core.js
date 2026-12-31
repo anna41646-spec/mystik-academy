@@ -329,16 +329,16 @@ function makeReserve(id){
  return L;
 }
 function create(level=firstLevel(),easy=false){
- const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:level.reserve?4:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,landStrength:0,launch:-10,climbing:false,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
+ const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:level.reserve?4:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,landStrength:0,launch:-10,launchType:'jump',pullup:0,hurtPose:0,pushing:false,climbing:false,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
  const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,objectives:[],air:8,swimming:false,easy};
  const emit=(type)=>s.events.push(type);
- function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.climbing=false;p.land=p.landStrength=0;p.launch=-10;s.swimming=false;s.air=8;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=level.reserve?4:easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
- function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
+ function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.climbing=false;p.land=p.landStrength=0;p.launch=-10;p.launchType='jump';p.pullup=p.hurtPose=0;p.pushing=false;s.swimming=false;s.air=8;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=level.reserve?4:easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
+ function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.hurtPose=.24;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
  const available=o=>o.broken||o.lock&&level.locks?.find(k=>k.id===o.lock)?.open?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
-   if(s.finished)return;s.time+=dt;p.climbing=false;s.beat=(s.time%0.5)/0.5;
+   if(s.finished)return;s.time+=dt;p.climbing=false;p.pushing=false;s.beat=(s.time%0.5)/0.5;
    const press=k=>(k==='jump'&&input.jumpPress)||input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
-   for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land','dash','dashCooldown'])p[k]=Math.max(0,p[k]-dt);
+   for(const k of ['buffer','coyote','slide','attack','immune','ropeLock','wallGrace','wallLock','land','dash','dashCooldown','pullup','hurtPose'])p[k]=Math.max(0,p[k]-dt);
    if(press('jump')){p.buffer=cfg.buffer;if(level.rhythm&&Math.min(s.beat,1-s.beat)<.2){s.rhythmHits++;emit('rhythm')}}
    if(press('attack')&&!p.attack){p.attack=.23;p.attackDir=input.up?'up':input.down&&!p.ground?'down':'forward';emit('attack');if(p.attackDir==='down')p.vy=720}
    for(const w of level.waterZones||[])w.y=approach(w.y,w.targetY,dt*100);
@@ -370,10 +370,10 @@ function create(level=firstLevel(),easy=false){
      const r=p.rope;r.angle=clamp(r.angle,-1.15,1.15);
      r.omega+=(-Math.sin(r.angle)*3.9+dir*3.1-r.omega*.26)*dt;r.angle+=r.omega*dt;
      p.x=r.x+Math.sin(r.angle)*r.length-p.w/2;p.y=r.y+Math.cos(r.angle)*r.length-p.h/2;
-     if(press('jump')||press('attack')){p.vx=Math.cos(r.angle)*r.omega*r.length+dir*120;p.vy=-300-Math.sin(r.angle)*r.omega*r.length;p.rope=null;p.ropeLock=.5;p.buffer=0;p.jumpCut=false;p.launch=s.time;emit('jump')}
+     if(press('jump')||press('attack')){p.vx=Math.cos(r.angle)*r.omega*r.length+dir*120;p.vy=-300-Math.sin(r.angle)*r.omega*r.length;p.rope=null;p.ropeLock=.5;p.buffer=0;p.jumpCut=false;p.launch=s.time;p.launchType='vine';emit('jump')}
      s.previous={...input};return;
    }
-   if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;emit('climb')}s.previous={...input};return}
+   if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;p.pullup=.22;emit('climb')}s.previous={...input};return}
    if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
    const newH=p.slide||input.down&&p.ground?32:60;
    if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&available(o)&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
@@ -383,8 +383,8 @@ function create(level=firstLevel(),easy=false){
    if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
    if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);p.vx=approach(p.vx,target,rate*dt);}
    else if(p.slide)p.vx=approach(p.vx,dir?dir*325*amount:0,(dir?2900:cfg.brake)*dt);
-   if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;p.launch=s.time;p.land=0;emit('jump')}
-   else if(level.allowDouble!==false&&p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;p.launch=s.time;p.land=0;emit('doubleJump')}
+   if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;p.launch=s.time;p.launchType=wall?'wall':'jump';p.land=0;emit('jump')}
+   else if(level.allowDouble!==false&&p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;p.launch=s.time;p.launchType='double';p.land=0;emit('doubleJump')}
    if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-195){p.vy=-195;p.jumpCut=false}}
    if(wet){p.dash=0;p.vy=approach(p.vy,input.down?165:input.up||input.jump?-210:-35,dt*700);p.vx=approach(p.vx,target,dt*1000);p.pound=false;}else if(!p.dash){const gravity=p.vy>55?cfg.fallGravity:Math.abs(p.vy)<55?cfg.apexGravity:cfg.gravity;p.vy=Math.min(cfg.fallCap,p.vy+gravity*dt);}
    for(const z of level.interactives||[])if(z.kind==='wind'&&overlap(p,z)&&input.up){p.vy=Math.max(-410,p.vy-z.lift*dt*1.6);p.pound=false}
@@ -393,7 +393,7 @@ function create(level=firstLevel(),easy=false){
    const oldWall=p.wall;p.wall=p.wallGrace?oldWall:0;
    const oldX=p.x;p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
    for(const o of level.platforms)if(o.solid&&available(o)&&overlap(p,o)){
-     if(o.pushable&&p.ground&&dir&&Math.abs(p.y+p.h-(o.y+o.h))<12){const nx=clamp(o.x+dir*dt*105,o.pushMin,o.pushMax);o.x=nx;o.baseX=nx;}
+     if(o.pushable&&p.ground&&dir&&Math.abs(p.y+p.h-(o.y+o.h))<12){const nx=clamp(o.x+dir*dt*105,o.pushMin,o.pushMax);o.x=nx;o.baseX=nx;p.pushing=true;}
      const side=oldX+p.w<=o.x+2?1:oldX>=o.x+o.w-2?-1:p.vx>=0?1:-1;p.x=side>0?o.x-p.w:o.x+o.w;p.wall=side;p.wallGrace=.1;p.vx=0;
      if(p.vy>0&&input.up&&Math.abs(p.y-o.y)<30&&!p.ropeLock)p.hang={o,side};
    }
@@ -407,7 +407,7 @@ function create(level=firstLevel(),easy=false){
  }
  if(ceiling>-Infinity){p.y=ceiling;p.vy=0}
  if(landing){const o=landing;p.y=landingY-p.h;if(o.kind==='fragile'&&p.pound){o.broken=true;p.ground=null;p.vy=cfg.fallCap;emit('break')}else{p.airJump=1;p.dashAir=1;p.pound=false;
- if(o.kind==='mushroom'){if(o.bounceX)p.vx=o.bounceX;p.vy=-o.bounce;p.jumpCut=false;p.glide=0;p.coyote=0;o.bounceAt=s.time;p.launch=s.time;p.land=0;emit('bounce')}
+ if(o.kind==='mushroom'){if(o.bounceX)p.vx=o.bounceX;p.vy=-o.bounce;p.jumpCut=false;p.glide=0;p.coyote=0;o.bounceAt=s.time;p.launch=s.time;p.launchType='bounce';p.land=0;emit('bounce')}
  else{if(!prevGround&&p.vy>85){p.land=.20;p.landStrength=clamp(p.vy/560,.25,1);if(p.vy>300)emit('land')}p.vy=0;p.ground=o;p.jumpCut=false;p.glide=0;p.coyote=cfg.coyote;p.wall=p.wallGrace=0}}
  }
    if(!p.ground&&!p.ropeLock&&input.up)for(const r of level.vines){
