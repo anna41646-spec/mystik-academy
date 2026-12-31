@@ -168,3 +168,37 @@ for(let i=0;i<120*180&&!arena.s.finished;i++){
 }
 assert.ok(arena.s.finished&&arena.s.phase===5&&arena.s.deaths===0,'five-stage arena navigation, magic and hold');
 console.log('PASS heart arena / '+arena.s.time.toFixed(2)+'s')
+
+function reserveGo(r,goal,max=15){
+ let state=0;const p=r.s.p,dest=typeof goal==="string"?r.s.level.platforms.find(o=>o.routeId===goal):goal;
+ for(let i=0;i<max*120&&!r.s.finished;i++){
+ const target=dest.tx??dest.x+dest.w*.5,gy=dest.y,dx=target-(p.x+p.w/2);
+ if((p.ground===dest&&Math.abs(dx)<22)||(dest.tx!=null&&Math.abs(dx)<12&&Math.abs(p.y+p.h-gy)<20)){if(dest.attack){r.tick(dt,{attack:true});r.tick(dt,{})}return true}
+ const gap=r.s.level.id===3&&p.ground&&((dx>0&&p.ground.x+p.ground.w-p.x-p.w<45&&target>p.ground.x+p.ground.w+20)||(dx<0&&p.x-p.ground.x<45&&target<p.ground.x-20));
+ let jump=false;
+ if(p.ground&&p.ground!==dest&&(gy<p.y+p.h-20&&Math.abs(dx)<300||gap)&&state===0&&(r.s.level.id!==3||!dest.down))state=1;
+ if(state===1){jump=p.vy<0||!!p.ground;if(!jump&&r.s.level.id===3&&Math.abs(dx)>60)jump=true;else if(!jump)state=2}if(state===2&&p.ground)state=0;
+ r.tick(dt,{left:dx<-4,right:dx>4,run:Math.abs(dx)>95,move:Math.min(1,Math.max(.15,Math.abs(dx)/45)),jump,down:dest.down===true});
+ }
+ return r.s.finished;
+}
+function reserveRun(id,route){const r=core.create(core.makeReserve(id),true);for(let i=0;i<12;i++)r.tick(dt,{});for(const n of route){if(n==='CLIMB'){for(let i=0;i<220;i++)r.tick(dt,{up:true});continue}assert.ok(reserveGo(r,n),'reserve '+(id+1)+' route '+JSON.stringify(n))}assert.ok(r.s.finished,'reserve exit '+(id+1));assert.equal(r.s.deaths,0,'reserve no falls '+(id+1));console.log('PASS reserve '+(id+1)+' / '+r.s.time.toFixed(2)+'s')}
+reserveRun(0,["step1","step2","step3","branch1","branch2","branch3","ivyBase","CLIMB","cross1","cross2","rest1","swing1","swing2","swing3","rest2","leaf1","leaf2","leaf3","balcony","leaf4","leaf5","leaf6","crown",{tx:970,y:-1808},{tx:1150,y:-1808}]);
+reserveRun(1,["bridge","root1","root2","root3","root4",{tx:660,y:-865},{tx:390,y:-865,down:true},"leftCave",{tx:180,y:-730},"center1","rightCave",{tx:1200,y:-515},"center2","lowerCave",{tx:500,y:-245},"lowerBridge","gateFloor","ramp","pool1","pool2",{tx:1855,y:195}]);
+reserveRun(2,["hall",{tx:1650,y:410},"pot","ledge","stair1","stair2","midRight",{tx:1900,y:-5},"midBridge","midLeft",{tx:390,y:-5},"stair3","stair4","stair5","upperLeft",{tx:350,y:-345},{tx:750,y:-345},{tx:1060,y:-345},"upperBridge","upperRight",{tx:2200,y:-345},"return1","return2","return3","return4","return5",{tx:1980,y:410},"pot","hall",{tx:740,y:410}]);
+reserveRun(3,["entry","firstBank",{tx:1650,y:410},{tx:2100,y:410,down:true},"high1","high2","high3","lower1","island1","island2","island3","island4","island5","herb1","herb2","herb3","altar",{tx:6020,y:410,attack:true},{tx:6510,y:410}]);
+{
+const r=core.create(core.makeReserve(4),true);for(let i=0;i<12;i++)r.tick(dt,{});
+function go(tx,gy,mode){let state=0;const p=r.s.p;for(let i=0;i<2400&&!r.s.finished;i++){const dx=tx-(p.x+p.w/2),dy=gy-(p.y+p.h);if(Math.abs(dx)<15&&Math.abs(dy)<25){if(mode==="attack"){r.tick(dt,{attack:true});r.tick(dt,{})}return true}let jump=false,up=false,down=false;
+if(r.s.swimming){up=dy<-10;down=dy>15;jump=up}
+else {if(p.ground&&(dy<-20||Math.abs(dx)>50&&((dx>0&&p.ground.x+p.ground.w-p.x-p.w<45)||(dx<0&&p.x-p.ground.x<45)))&&state===0)state=1;if(state===1){jump=p.vy<0||!!p.ground;if(!jump&&Math.abs(dx)>60)jump=true;else if(!jump)state=2}if(state===2&&p.ground)state=0;}
+r.tick(dt,{left:dx<-4,right:dx>4,run:Math.abs(dx)>95,move:Math.min(1,Math.max(.15,Math.abs(dx)/45)),jump,up,down});}return r.s.finished}
+for(const [x,y,m] of [[700,400],[970,400],[1320,390,"attack"],[1660,240],[1950,245],[2500,390],[2800,660,"attack"],[3100,660],[3150,505],[3330,410],[3735,400],[4180,410,"attack"],[4500,560],[5025,560]])assert.ok(go(x,y,m),'reserve reservoir '+x);
+assert.ok(r.s.finished&&r.s.deaths===0,'reserve reservoir complete');console.log('PASS reserve 5 / '+r.s.time.toFixed(2)+'s');
+}
+{
+const r=core.create(core.makeReserve(5),true);for(let i=0;i<12;i++)r.tick(dt,{});
+function go(name){const o=r.s.level.platforms.find(o=>o.routeId===name),p=r.s.p;let jump=false,seenBounce=o.bounceAt||0,prevGround=null;for(let i=0;i<1800&&!r.s.finished;i++){const dx=o.x+o.w/2-(p.x+p.w/2),dy=o.y-(p.y+p.h);if(p.ground===o&&Math.abs(dx)<22||o.kind==="mushroom"&&o.bounceAt>seenBounce&&Math.abs(dx)<o.w/2+20)return true;if(p.ground){if(p.ground!==prevGround){jump=false;prevGround=p.ground}if(p.ground!==o&&(dy<-20||Math.abs(dx)>50&&((dx>0&&p.ground.x+p.ground.w-p.x-p.w<45)||(dx<0&&p.x-p.ground.x<45))))jump=true;}else if(p.vy>0&&Math.abs(dx)<45)jump=false;r.tick(dt,{left:dx<-5,right:dx>5,run:Math.abs(dx)>80,move:Math.max(.18,Math.min(1,Math.abs(dx)/40)),jump});}return false}
+for(const n of ["small","middle","large","island1","cap1","cap2","cap3","upperLeft","cap4","upperMid","cap5","cap6","upperRest","finalCap","midAir","lastCap","finalIsland"])assert.ok(go(n),'reserve mushroom '+n);
+for(let i=0;i<360&&!r.s.finished;i++)r.tick(dt,{right:true,run:true});assert.ok(r.s.finished&&r.s.deaths===0,'reserve mushroom complete');console.log('PASS reserve 6 / '+r.s.time.toFixed(2)+'s');
+}
