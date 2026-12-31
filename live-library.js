@@ -174,7 +174,7 @@ walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));d
  lastIdle=still;
  dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(libraryColor(bg),ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
- drawWalk(ctx,dir,walk,px,py,h/304,moving);
+ drawWalk(ctx,dir,walk,px,py,h/304,moving,[x*(bg.naturalWidth||1672),y*(bg.naturalHeight||941),h*175/(304*Math.max(.001,s))]);
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){

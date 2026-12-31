@@ -260,16 +260,40 @@ const approvedHeroineFrames=(()=>{
  }
  return {load,ready,draw};
 })();
+/* Distance-driven animation clock. HERO-006/009.
+ * New 16-frame model targets .44H/cycle. Existing 8-frame artwork has not
+ * been calibrated against that model; its provisional stride is .88H.
+ * Never fake additional frames or claim exact contact locking for legacy art.
+ * Independent blink clock is available but no eye overlays are rendered until
+ * registered artwork exists. */
+function createHeroTiming(opts={}){
+ const rng=opts.random||Math.random,frames=opts.frames===16?16:8;
+ const stride=opts.stride|| (frames===16?.44:.88),opening=[1,.75,.35,0,0,.35,.75,1],dur=[20,25,25,35,25,35,40,35];
+ let phase=0,elapsed=0,next=2500+rng()*3500,blinkStart=-Infinity,double=false;
+ function update({dtMs=0,travelWorld=0,heightWorld=1,direction=0,moving=false,action='walk'}={}){
+   if(!Number.isFinite(dtMs)||dtMs<0||!Number.isFinite(travelWorld)||travelWorld<0||!Number.isFinite(heightWorld)||heightWorld<=0)throw RangeError('Invalid heroine timing input');
+   elapsed+=dtMs;if(moving&&(action==='walk'||action==='run'))phase=(phase+travelWorld/(heightWorld*(action==='run'?stride*1.35:stride)))%1;
+   if(elapsed>=next){blinkStart=elapsed;double=!double&&rng()<.10;next=elapsed+240+(double?150:2500+rng()*3500)}
+   let blink=-1,t=elapsed-blinkStart;if(t>=0&&t<240){let sum=0;for(let i=0;i<8;i++){sum+=dur[i];if(t<sum){blink=i;break}}}
+   if(![0,1,2,6,7].includes(direction))blink=-1;
+   return {phase,frame:Math.min(frames-1,Math.floor(phase*frames)),blinkFrame:blink,opening:blink<0?1:opening[blink]};
+ }
+ return {update,reset(){phase=elapsed=0;next=2500+rng()*3500;blinkStart=-Infinity;double=false}};
+}
 function createAcademyHeroineRoom(image){
- let disposed=false,phase=0,lastCycle=null,lastDir=0,stopped=0,wasMoving=false;
+ let disposed=false,lastCycle=null,lastDir=0,stopped=0,wasMoving=false,lastWorld=null,lastNow=null;
+ const timing=createHeroTiming({frames:8});
  approvedHeroineFrames.load();
- function render(ctx,dir,cycle,x,y,scale,moving=true){
+ function render(ctx,dir,cycle,x,y,scale,moving=true,world=null){
    if(disposed)return;
-   const now=performance.now()/1000,delta=lastCycle===null?0:Math.max(0,Math.min(.28,cycle-lastCycle));lastCycle=cycle;
+   const now=performance.now()/1000,dt=lastNow===null?0:Math.min(.10,Math.max(0,now-lastNow));lastNow=now;
+   const delta=lastCycle===null?0:Math.max(0,cycle-lastCycle);lastCycle=cycle;
    lastDir=((Math.round(dir)%8)+8)%8;
-   if(moving&&delta>0)phase=(phase+delta*1.3)%1;
+   let travel=delta*55,h=scale*175;
+   if(world&&world.every(Number.isFinite)&&world[2]>0){h=world[2];travel=lastWorld?Math.hypot(world[0]-lastWorld[0],world[1]-lastWorld[1]):0;lastWorld=world.slice(0,2);if(travel>h*.55)travel=0;}
+   const motion=timing.update({dtMs:dt*1000,travelWorld:travel,heightWorld:Math.max(1,h),direction:lastDir,moving:moving&&travel>0});
    if(wasMoving&&!moving)stopped=now;wasMoving=moving;
-   const height=scale*175,name=moving?'walk':'idle',frame=moving?Math.floor(phase*8):Math.floor((now-stopped)*5)%8;
+   const height=scale*175,name=moving?'walk':'idle',frame=moving?motion.frame:Math.floor((now-stopped)*5)%8;
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    if(!approvedHeroineFrames.draw(ctx,name,lastDir,frame,x,y,height)&&image.naturalWidth){
      const width=height*image.naturalWidth/image.naturalHeight;

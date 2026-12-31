@@ -1013,7 +1013,7 @@ function mountLiveGreenhouse(c){
  function drawCharacter(actor){
  if(actor===teacher){layer(actor);return;}
  
- const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving);
+ const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving,[X,Y,ht*175/304]);
  }
  for(const o of sorted)if(inFrontOf(o,first.x,first.y))layer(o);
  drawCharacter(first);
