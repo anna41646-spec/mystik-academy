@@ -383,7 +383,8 @@ function makeSideRun(staticImage,dir,running=true,variant='ground'){
 const approvedHeroineFrames=(()=>{
  const correctedWalk=new Map();
  const names=['static-hd','static','walk','idle','run','jump','swim','climb'],images={};let started=false;
- const load=()=>{if(started)return;started=true;for(const name of names){const im=new Image();im.decoding='async';images[name]=im;im.src='./heroine-frames/'+name+'.webp';}};
+ const request=name=>{if(!names.includes(name)||images[name])return;const im=new Image();im.decoding='async';images[name]=im;im.src='./heroine-frames/'+name+'.webp';};
+ const load=()=>{if(started)return;started=true;request('static-hd');request('static');};
  const ready=name=>{const im=images[name];return !!(im?.complete&&im.naturalWidth===(name==='static-hd'?288:name==='static'?144:1152)&&im.naturalHeight===(name==='static-hd'?3712:1856))};
  const groundRows={
  static:[[221],[222],[221],[221],[221],[221],[222],[221]],
@@ -419,7 +420,7 @@ const approvedHeroineFrames=(()=>{
      ctx.drawImage(images['static-hd'],0,row*464,288,464,x-groundX[row]*k,y-groundRows.static[row][0]*k,144*k,232*k);
      return true;
    }
-   if(!ready(name)){name='static';frame=0;if(!ready(name))return false}
+   request(name);if(!ready(name)){name='static';frame=0;if(ready('static-hd')){const row=((Math.round(dir)%8)+8)%8,k=height/196;ctx.drawImage(images['static-hd'],0,row*464,288,464,x-groundX[row]*k,y-groundRows.static[row][0]*k,144*k,232*k);return true;}if(!ready(name))return false}
    const im=images[name],row=((Math.round(dir)%8)+8)%8,col=name==='static'?0:((Math.floor(frame)%8)+8)%8,k=height/196;
    const grounded=groundRows[name],anchor=grounded?grounded[row][col]:222,ax=grounded?groundX[row]:72;
    ctx.drawImage(im,col*144,row*232,144,232,x-ax*k,y-anchor*k,144*k,232*k);

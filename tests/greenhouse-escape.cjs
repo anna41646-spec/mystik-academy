@@ -246,3 +246,15 @@ for(let i=0;i<360&&!r.s.finished;i++)r.tick(dt,{right:true,run:true});assert.ok(
  r=boot(19);drive(r,470,410,{attack:true});wait(r,1);drive(r,1110,410,{attack:true});wait(r,2);drive(r,1810,410);fly(r,1980,180);drive(r,2160,180,{attack:true});drive(r,2270,180,{attack:true});drive(r,2970,180,{attack:true});drive(r,3210,180);end(r,19);
  assert.equal(core.reserveOrder.length,13);
  }
+
+ // Reservoir: held magic, extended air, and safe checkpoint at the underwater lever.
+ {
+ const r=core.create(core.makeReserve(4),false),p=r.s.p;
+ p.x=1160;p.y=330;for(let i=0;i<180&&!r.s.objectives.includes('valve');i++)r.tick(dt,{right:true,attack:true});
+ assert.ok(r.s.objectives.includes('valve'),'hold magic activates valve on approach');
+ p.x=2765;p.y=560;p.vx=p.vy=0;p.ground=null;
+ for(let i=0;i<100&&!r.s.objectives.includes('underwater-lever');i++)r.tick(dt,{attack:true,down:true});
+ assert.ok(r.s.objectives.includes('underwater-lever'),'hold magic underwater');
+ assert.equal(r.s.checkpoint.routeId,'bottom2');assert.ok(r.s.air>20,'longer air supply');
+ console.log('PASS mobile reservoir controls and checkpoint');
+ }

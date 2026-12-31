@@ -297,7 +297,7 @@ function makeReserve(id){
    cp('firstBank',1,'Навчальна квітка');cp('arch',2,'Низький прохід');cp('high3',3,'Верхні гілки');cp('island5',4,'Кам’яні острови');cp('altar',5,'Ароматичний механізм');
    secret('tropical-niche',2910,238);L.exit={x:6510,y:410,routeId:'altar'};L.finish=L.exit.x;
  }else if(id===4){
-   L.width=5100;L.start={x:65,y:410};L.bounds={top:-850,bottom:850};L.mode='reservoir';L.waterZones=[];
+   L.width=5100;L.start={x:65,y:410};L.bounds={top:-850,bottom:850};L.mode='reservoir';L.waterZones=[];L.airMax=30;
    row([
     ['dock',0,410,540,'ground'],['pad1',625,400,170,'moving',{waterFloat:true,amp:24,ampY:0,period:1.2}],['pad2',885,400,180,'moving',{waterFloat:true,amp:18,ampY:0,period:1.4}],
     ['valveIsland',1110,390,400,'ground'],['upperPad',1580,400,185,'moving',{waterFloat:true,amp:16,ampY:0,period:1.3}],['upperBank',1810,245,310,'ground'],
@@ -311,6 +311,7 @@ function makeReserve(id){
    add('sluice',3165,405,50,'wall',{solid:true,h:255,lock:'sluice'});L.locks.push({id:'sluice',needs:['underwater-lever']});
    add('endDoor',4790,445,48,'wall',{solid:true,h:115,lock:'drain'});L.locks.push({id:'drain',needs:['drain']});
    cp('valveIsland',1,'Перший резервуар');cp('upperBank',2,'Підводний прохід');cp('sluiceBank',3,'Шлюз');cp('bank2',4,'Осушення');
+   L.objectives.find(z=>z.id==='underwater-lever').checkpoint={x:2785,y:660,routeId:'bottom2',order:2.5};
    secret('waterfall-cave',2320,625);L.exit={x:5025,y:560,routeId:'endFloor'};L.finish=L.exit.x;
  }else if(id===5){
    L.width=5400;L.start={x:65,y:410};L.bounds={top:-1650,bottom:820};L.mode='bounce';
@@ -443,9 +444,9 @@ function makeReserve(id){
 }
 function create(level=firstLevel(),easy=false){
  const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:level.reserve?4:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,landStrength:0,launch:-10,launchType:'jump',pullup:0,hurtPose:0,pushing:false,climbing:false,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
- const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,objectives:[],season:level.initialSeason||null,air:8,swimming:false,easy};
+ const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,objectives:[],season:level.initialSeason||null,air:level.airMax||8,swimming:false,easy};
  const emit=(type)=>s.events.push(type);
- function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.climbing=false;p.land=p.landStrength=0;p.launch=-10;p.launchType='jump';p.pullup=p.hurtPose=0;p.pushing=false;s.swimming=false;s.air=8;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=level.reserve?4:easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
+ function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.climbing=false;p.land=p.landStrength=0;p.launch=-10;p.launchType='jump';p.pullup=p.hurtPose=0;p.pushing=false;s.swimming=false;s.air=level.airMax||8;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=level.reserve?4:easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
  function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.hurtPose=.24;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
  const available=o=>o.broken||o.seasonOnly&&o.seasonOnly!==s.season||o.lock&&level.locks?.find(k=>k.id===o.lock)?.open?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
@@ -472,7 +473,7 @@ function create(level=firstLevel(),easy=false){
    if(p.ground){p.x+=p.ground.dx||0;p.y+=p.ground.dy||0;p.coyote=cfg.coyote}
    if(dir)p.face=dir;
    if(level.reserve){
-     for(const z of level.objectives)if((!z.done||z.season&&z.season!==s.season)&&(!z.needs||z.needs.every(k=>s.objectives.includes(k)))&&(!z.action||press(z.action))&&Math.hypot(p.x+p.w/2-z.x,p.y+p.h/2-z.y)<(z.action?72:43)){if(!z.done){z.done=true;s.objectives.push(z.id)}if(z.season){s.season=z.season;emit('season');}if(z.water){const w=level.waterZones.find(a=>a.id===z.water);if(w)w.targetY=z.waterTarget;}emit('objective')}
+     for(const z of level.objectives)if((!z.done||z.season&&z.season!==s.season)&&(!z.needs||z.needs.every(k=>s.objectives.includes(k)))&&(!z.action||(level.mode==='reservoir'?!!input[z.action]:press(z.action)))&&Math.hypot(p.x+p.w/2-z.x,p.y+p.h/2-z.y)<(z.action?(level.mode==='reservoir'?112:72):43)){if(!z.done){z.done=true;s.objectives.push(z.id)}if(z.season){s.season=z.season;emit('season');}if(z.water){const w=level.waterZones.find(a=>a.id===z.water);if(w)w.targetY=z.waterTarget;}if(z.checkpoint&&z.checkpoint.order>(s.checkpoint.order||0)){s.checkpoint={...z.checkpoint};s.air=level.airMax||8;emit('checkpoint')}emit('objective')}
      for(const lock of level.locks){const ready=lock.needs.every(k=>s.objectives.includes(k));if(ready&&!lock.open){lock.open=true;emit('unlockDoor')}}
      const ladder=level.climbs.find(z=>overlap(p,z)&&(!z.seasonOnly||z.seasonOnly===s.season)&&(!z.needs||z.needs.every(k=>s.objectives.includes(k))));
      if(ladder&&(input.up||input.down)&&!press('jump')){p.climbing=true;s.swimming=false;
@@ -493,7 +494,7 @@ function create(level=firstLevel(),easy=false){
    const newH=p.slide||input.down&&p.ground?32:60;
    if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&available(o)&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}}
    const amount=Number.isFinite(input.move)?clamp(Math.abs(input.move),0,1):1;
-   const wet=level.waterZones?.find(z=>p.x+p.w/2>z.x&&p.x+p.w/2<z.x+z.w&&p.y+p.h*.6>z.y&&p.y<z.bottom);s.swimming=!!wet;if(wet){s.air=p.y+13>wet.y?Math.max(0,s.air-dt):8;if(s.air===0){respawn();s.air=8;s.swimming=false;s.previous={...input};return}}else s.air=8;
+   const wet=level.waterZones?.find(z=>p.x+p.w/2>z.x&&p.x+p.w/2<z.x+z.w&&p.y+p.h*.6>z.y&&p.y<z.bottom);s.swimming=!!wet;if(wet){s.air=p.y+13>wet.y?Math.max(0,s.air-dt):level.airMax||8;if(s.air===0){respawn();s.air=level.airMax||8;s.swimming=false;s.previous={...input};return}}else s.air=level.airMax||8;
    const crouching=p.ground&&p.h<45;
    const target=dir*(wet?155:crouching?125:p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
    if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
