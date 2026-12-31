@@ -128,6 +128,14 @@ function createAcademyWalk(atlas){
    switch(name){
     case 'walk':case 'run':{const fast=name==='run',stride=fast?43:31;const step=i=>{const u=(phase+i*.5)%1,lift=u<.5?0:Math.sin((u-.5)*2*Math.PI)**2;const swing=u<.5?1-4*u:-Math.cos((u-.5)*2*Math.PI);return [stride*swing,267-(fast?26:15)*lift]};p.feet=[step(0),step(1)];p.hip=144+(fast?3:2)*Math.cos(2*tau*phase);p.arms=[wave*(fast?.88:.53),-wave*(fast?.88:.53)];p.lean=fast?.13:.035;p.cape=(fast?.37:.16)+.07*opp;break;}
     case 'idle':p.hip=144+.65*wave;p.arms=[-.08+.018*wave,.08-.018*wave];p.cape=.10+.025*wave;break;
+    case 'crouch':p.hip=169;p.feet=[[-18,267],[20,267]];p.arms=[.22,-.35];p.lean=.16;break;
+    case 'push':p.hip=147;p.feet=[[-21+wave*18,267-Math.max(0,opp)*12],[24-wave*18,267-Math.max(0,-opp)*12]];p.arms=[-1.42,-1.62];p.lean=.26;p.cape=.18;break;
+    case 'pullup':{const k=Math.sin(Math.PI*t);p.hip=144+20*k;p.feet=[[-20,267-33*k],[22,267-24*k]];p.arms=[-2.55*(1-t),-2.15*(1-t)];p.lean=.15*k;break;}
+    case 'hurt':p.hip=144;p.feet=[[-26,252],[16,242]];p.arms=[.76,-1.1];p.lean=-.18;p.cape=.30;break;
+    case 'double':p.hip=143;p.feet=[[-18,222],[28,217]];p.arms=[-1.25,-1.65];p.lean=.06;p.cape=.42;break;
+    case 'wallJump':p.hip=142;p.feet=[[-33,248],[26,229]];p.arms=[-1.42,-.45];p.lean=.20;p.cape=.32;break;
+    case 'swimUp':p.hip=144;p.turn=.36+.08*wave;p.feet=[[-14+wave*13,256+opp*12],[14-wave*13,256-opp*12]];p.arms=[-1.80+.8*wave,-1.80-.8*wave];p.cape=.33;break;
+    case 'dive':p.hip=144;p.turn=2.02+.08*wave;p.feet=[[-15+wave*12,253+opp*10],[15-wave*12,253-opp*10]];p.arms=[-1.65+.65*wave,-1.65-.65*wave];p.cape=.50;break;
     case 'cast':p.arms=[-.35,-1.55];p.feet=[[-18,267],[21,267]];p.lean=.12;p.cape=.23;break;
     case 'takeoff':{const k=Math.sin(Math.PI*t);p.hip=144+12*k-6*t;p.lean=.10*k;p.feet=[[-20,267],[15,267-18*t]];p.arms=[.6*k-.75*t,.4*k-.5*t];p.cape=.18+.24*t;break;}
     case 'rise':p.hip=142;p.feet=[[-27,249],[33,228]];p.arms=[-.72,-1.15];p.lean=.08;p.cape=.27;break;
