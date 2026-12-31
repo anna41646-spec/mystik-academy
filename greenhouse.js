@@ -629,7 +629,7 @@ function mountLiveGreenhouse(c){
  const keys=['room','seats',...Object.keys(STATIONS)];
  const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
  const [sheet,stride]=await Promise.all(['tutor','tutor-stride'].map(k=>imgFromURL('./gh2/'+k+'.webp').catch(()=>null)));
- const bg=ims.room,idle=await imgFromURL('./hero-idle-v0923.png');if(!h.isConnected)return;
+ const bg=ims.room,idle=await imgFromURL('./heroine-approved-game.webp');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
  function sprite(o,im){
@@ -743,7 +743,7 @@ function mountLiveGreenhouse(c){
  }
 
  const stools=seats.map(o=>({...sprite(o,ims.seats),owner:tables[Number(o.id.slice(4,6))-1]}));
- const drawWalk=createAcademyWalk(idle);
+ const drawWalk=createAcademyHeroineRoom(idle);
  const owner=typeof player==="undefined"?null:player;
  const restore=returnView?.owner===owner?returnView:null;
  returnView=null;
@@ -1013,7 +1013,7 @@ function mountLiveGreenhouse(c){
  function drawCharacter(actor){
  if(actor===teacher){layer(actor);return;}
  
- const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);
+ const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving);
  }
  for(const o of sorted)if(inFrontOf(o,first.x,first.y))layer(o);
  drawCharacter(first);

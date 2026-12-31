@@ -243,3 +243,22 @@ function createApprovedHeroineRig(img){
  }
  render.dispose=()=>{for(const c of all)c.width=c.height=0;all.length=0};return render;
 }
+
+// Common renderer for the approved heroine in the academy rooms.
+// The current artwork has a single three-quarter view. Movement still supports eight
+// directions; until real rear/side assets exist, face left or right using this same art.
+function createAcademyHeroineRoom(image){
+ let rig=null,lastFacing=2,disposed=false;
+ const poses=createAcademyWalk(image);
+ function render(ctx,dir,cycle,x,y,scale,moving=true){
+   if(disposed||!image.naturalWidth)return;
+   if(!rig)rig=createApprovedHeroineRig(image);
+   if(dir>=1&&dir<=3)lastFacing=2;else if(dir>=5&&dir<=7)lastFacing=6;
+   const height=scale*243,phase=((cycle%1)+1)%1;
+   const pose=moving?poses.actionPose('walk',0,phase):null;
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   rig(ctx,lastFacing,pose,x,y,height,moving?'walk':'idle');ctx.restore();
+ }
+ render.dispose=()=>{disposed=true;rig?.dispose();poses.dispose();rig=null};
+ return render;
+}

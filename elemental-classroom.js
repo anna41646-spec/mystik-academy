@@ -10,7 +10,7 @@ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 let remembered=null;
 function mountLiveElements(content){
  const host=add(content,"section",undefined,"elem-room live-library");add(host,"p","Завантаження магічного залу…");
- Promise.all([image(A+"ELEM-A03-approved.png"),image("./hero-idle-v0923.png"),image(A+"professor-eight-directions.png"),image(A+"professor-gestures.webp").catch(()=>null),image(A+"professor-walk.webp").catch(()=>null),fetch(A+"masks.json").then(r=>{if(!r.ok)throw Error("Немає опису ресурсів");return r.json();})]).then(async([bg,hero,prof,gestures,profWalk,masks])=>{
+ Promise.all([image(A+"ELEM-A03-approved.png"),image("./heroine-approved-game.webp"),image(A+"professor-eight-directions.png"),image(A+"professor-gestures.webp").catch(()=>null),image(A+"professor-walk.webp").catch(()=>null),fetch(A+"masks.json").then(r=>{if(!r.ok)throw Error("Немає опису ресурсів");return r.json();})]).then(async([bg,hero,prof,gestures,profWalk,masks])=>{
  const sprites=await Promise.all(masks.map(async o=>{const im=await image(A+o.id+".png");const c=el("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);return {...o,im,alpha:g.getImageData(0,0,c.width,c.height).data};}));
  if(host.isConnected)begin(host,bg,hero,prof,gestures,profWalk,sprites);
  }).catch(err=>{if(!host.isConnected)return;host.replaceChildren();add(host,"p",err.message);btn(host,"← Головний корпус",renderMainBuilding);btn(host,"Спробувати ще",()=>renderLocation("elements"));});
@@ -26,7 +26,7 @@ function begin(host,bg,hero,prof,gestures,profWalk,sprites){
  const owner=player, restore=remembered?.owner===owner?remembered:null;remembered=null;
  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||false;
  let pos=restore?.pos||[829,865],direction=restore?.direction??4,z=restore?.z||1,follow=restore?.follow??true,cycle=0,rest=0,route=[],selected=null,modal=null,stopPractice=null,CW=1,CH=1,offset=[0,0],base=1,dpr=1,last=0,raf=0,disposed=false,approachTarget=null,patrolTime=0,profP=[934,575],profDir=0,profMotion=0,profCycle=0;
- const drawWalk=createAcademyWalk(hero);
+ const drawWalk=createAcademyHeroineRoom(hero);
  const entities=sprites.filter(o=>o.id!=="center-magic"),Magic=sprites.find(o=>o.id==="center-magic");
  const stations=entities.filter(o=>["water","fire","earth","air","center-base","prof-desk","book-table"].includes(o.id));
  const npc={id:"professor",name:"Професорка "+name,approach:[922,615],box:[876,470,100,100]};
@@ -106,9 +106,9 @@ function begin(host,bg,hero,prof,gestures,profWalk,sprites){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#171711";ctx.fillRect(0,0,CW,CH);ctx.save();ctx.translate(...offset);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,W,H);
  for(const o of entities){const [x,y,w,h]=o.foot;if(w)shadow(x+w/2,y+h*.78,Math.max(8,w*.50),Math.max(3,h*.17));}
  const sorted=entities.map(o=>({depth:o.foot[1]+o.foot[3],fn:()=>drawSprite(o,t)}));
- sorted.push({depth:profP[1],fn:()=>drawProfessor(t)},{depth:pos[1],fn:()=>{const h=84+clamp((pos[1]-530)/400,0,1)*73,w=h*192/304;shadow(pos[0],pos[1],w*.26,5);if(d(pos,old)>.12)drawWalk(ctx,direction,cycle,pos[0],pos[1],h/304);else ctx.drawImage(hero,(Math.floor(rest)%12)*192,direction*304,192,304,pos[0]-w/2,pos[1]-h*267/304,w,h);}});
+ sorted.push({depth:profP[1],fn:()=>drawProfessor(t)},{depth:pos[1],fn:()=>{const h=84+clamp((pos[1]-530)/400,0,1)*73,w=h*192/304;shadow(pos[0],pos[1],w*.26,5);drawWalk(ctx,direction,cycle,pos[0],pos[1],h/304,d(pos,old)>.12);}});
  sorted.sort((a,b)=>a.depth-b.depth).forEach(o=>o.fn());ctx.restore();}
- function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);stopPractice?.();observer.disconnect();window.removeEventListener("resize",resize);}
+ function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);drawWalk.dispose?.();stopPractice?.();observer.disconnect();window.removeEventListener("resize",resize);}
  const observer=new ResizeObserver(resize);observer.observe(host);window.addEventListener("resize",resize);resize();raf=requestAnimationFrame(paint);
 }
 window.mountLiveElements=mountLiveElements;

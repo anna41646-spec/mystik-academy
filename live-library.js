@@ -1,11 +1,11 @@
 /* Full-screen 2.5D library with collision footprints. Coordinates refer to the unchanged background. */
 // Scene assets are owned by each mounted scene, not by the global game.
-const liveLibraryAssets = ['./library-room-v0924.png','./hero-idle-v0923.png','./library-furniture-v0924.png'];
+const liveLibraryAssets = ['./library-room-v0924.png','./heroine-approved-game.webp','./library-furniture-v0924.png'];
 function mountLiveLibrary(content){
 
  const colorCache=new WeakMap();function libraryColor(im){if(colorCache.has(im))return colorCache.get(im);if(!im.complete||!im.naturalWidth)return im;try{const a=document.createElement('canvas');const ratio=Math.min(1,2048/Math.max(im.naturalWidth,im.naturalHeight));a.width=Math.max(1,Math.round(im.naturalWidth*ratio));a.height=Math.max(1,Math.round(im.naturalHeight*ratio));const g=a.getContext('2d',{willReadFrequently:true});if(!g)throw Error('canvas unavailable');g.drawImage(im,0,0,a.width,a.height);const d=g.getImageData(0,0,a.width,a.height),p=d.data;const clamp=v=>Math.max(0,Math.min(255,v));for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;let r=clamp(p[i]*1.34),b=clamp(p[i+2]*1.34),g=clamp(p[i+1]*1.34);let y=.213*r+.715*g+.072*b;r=clamp(y+1.46*(r-y));g=clamp(y+1.46*(g-y));b=clamp(y+1.46*(b-y));r=.9*r+12.75;g=.9*g+12.75;b=.9*b+12.75;p[i]=.9393*r+.0769*g+.0189*b;p[i+1]=.0349*r+.9686*g+.0168*b;p[i+2]=.0272*r+.0534*g+.9131*b;}g.putImageData(d,0,0);colorCache.set(im,a);return a;}catch(e){console.warn('Library color fallback',e);colorCache.set(im,im);return im;}}
  const [bg,liveIdle,overlay]=liveLibraryAssets.map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
- const drawWalk=createAcademyWalk(liveIdle);
+ const drawWalk=createAcademyHeroineRoom(liveIdle);
  // Source polygons in a normalized 840 x 469 atlas; positions in the same scene units.
  const pieces=[{"poly": [[33, 397], [114, 397], [114, 601], [33, 601]], "dx": 0, "dy": 0, "foot": [37, 569, 109, 597]}, {"poly": [[232, 368], [435, 368], [435, 509], [232, 509]], "dx": 0, "dy": 0, "foot": [244, 463, 422, 504]}, {"poly": [[136, 524], [414, 524], [414, 712], [136, 712]], "dx": 0, "dy": 0, "foot": [149, 629, 401, 705]}, {"poly": [[505, 232], [745, 232], [745, 571], [505, 571]], "dx": 0, "dy": 0, "foot": [513, 517, 737, 564]}, {"poly": [[836, 526], [1096, 526], [1096, 716], [836, 716]], "dx": 0, "dy": 0, "foot": [848, 633, 1084, 710]}, {"poly": [[1121, 499], [1265, 499], [1265, 629], [1121, 629]], "dx": 0, "dy": 0, "foot": [1127, 588, 1258, 622]}];
  const host=document.createElement('section');host.className='live-library';host.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#080908';host.innerHTML=`<canvas aria-label="Інтерактивна бібліотека"></canvas><div class="live-loading">Завантаження бібліотеки…</div><div class="live-tools"><strong>Бібліотека</strong><button data-camera>Камера: вільна</button><button data-minus>−</button><button data-plus>+</button><button data-back>← Корпус</button></div><div class="live-joystick" aria-label="Джойстик"><div class="live-stick"></div></div><div class="live-actions"><button data-campus>Академія</button><button data-catalog>Книги</button><button data-book>Ефір</button><button data-secret>Символ</button><button data-profile>Герой</button><button data-lessons>Уроки</button><button data-inventory>Сумка</button><button data-quests>Завдання</button></div>`;content.append(host);
@@ -174,13 +174,7 @@ walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));d
  lastIdle=still;
  dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(libraryColor(bg),ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
- if(moving){
-   drawWalk(ctx,dir,walk,px,py,h/304);
- }else{
-   const sx=Math.floor(idle)%12*192,sy=dir*304;
-   const anchor=268;
-   ctx.drawImage(liveIdle,sx,sy,192,304,px-w/2,py-h*anchor/304,w,h);
- }
+ drawWalk(ctx,dir,walk,px,py,h/304,moving);
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){

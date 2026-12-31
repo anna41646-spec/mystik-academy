@@ -1095,6 +1095,10 @@ function renderProfile(returnTo) {
     f => f.id === player.faculty
   );
 
+  const portrait=document.createElement("img");
+  portrait.src="./heroine-approved-game.webp";portrait.alt="Головна героїня академії";
+  portrait.style.cssText="display:block;width:min(56%,230px);height:auto;max-height:340px;object-fit:contain;margin:4px auto 16px;filter:drop-shadow(0 6px 12px #0005)";
+  content.append(portrait);
   addText(content, player.name, "h3");
 
   addText(content, "Рівень: " + player.level);

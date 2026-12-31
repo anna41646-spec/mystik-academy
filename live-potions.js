@@ -1,7 +1,7 @@
 function mountLivePotions(content,choosePotion=false){
  const potionColorCache=new WeakMap();function potionColor(im){if(potionColorCache.has(im))return potionColorCache.get(im);if(!im.complete||!im.naturalWidth)return im;try{const a=document.createElement('canvas'),ratio=Math.min(1,2048/Math.max(im.naturalWidth,im.naturalHeight));a.width=Math.max(1,Math.round(im.naturalWidth*ratio));a.height=Math.max(1,Math.round(im.naturalHeight*ratio));const g=a.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,a.width,a.height);const d=g.getImageData(0,0,a.width,a.height),p=d.data;for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;let r=p[i],g=p[i+1],b=p[i+2],y=.213*r+.715*g+.072*b;r=y+.85*(r-y);g=y+.85*(g-y);b=y+.85*(b-y);p[i]=.97572*r+.03076*g+.00756*b;p[i+1]=.01396*r+.98744*g+.00672*b;p[i+2]=.01088*r+.02136*g+.96524*b;}g.putImageData(d,0,0);potionColorCache.set(im,a);return a;}catch(e){potionColorCache.set(im,im);return im;}}
- const [bg,liveIdle,overlay]=['./potions-room.png','./hero-idle-v0923.png','./potions-furniture.png'].map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
- const drawWalk=createAcademyWalk(liveIdle);
+ const [bg,liveIdle,overlay]=['./potions-room.png','./heroine-approved-game.webp','./potions-furniture.png'].map(src=>{const img=new Image();img.decoding='async';img.src=src;return img;});
+ const drawWalk=createAcademyHeroineRoom(liveIdle);
  // Shared borders run through transparent gaps in the 1672 x 941 artwork.
  // Each pixel belongs to one station, including the wisps above the front pots.
  const leftGap=[[0,492],[338,492],[347,549],[385,553],[414,576],[432,562],[465,522],[493,505],[525,498],[685,490]];
@@ -63,7 +63,7 @@ function mountLivePotions(content,choosePotion=false){
    potionColorCache.delete(img);
    img.onload=null;img.onerror=null;img.removeAttribute('src');}c.width=1;c.height=1;releaseSteam();}
  const observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
- const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./hero-idle-v0923.png'],[overlay,'меблі кабінету','./potions-furniture.png']];
+ const roomImages=[[bg,'фон кабінету','./potions-room.png'],[liveIdle,'героїня','./heroine-approved-game.webp'],[overlay,'меблі кабінету','./potions-furniture.png']];
  const roomFailures=new Set();
  function roomStatus(){
    if(disposed)return;
@@ -123,13 +123,7 @@ function mountLivePotions(content,choosePotion=false){
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.56-y*bh;centered=true;}if((follow||professor?.conversing)&&!pinch){const talking=professor?.conversing,near=talking&&Math.hypot((professor.pos.x-x)*bw,(professor.pos.y-y)*bh)<W*.75,fx=near?(x+professor.pos.x)/2:x,fy=near?(y+professor.pos.y)/2:y;const ease=1-Math.exp(-dt/(talking ? .19 : .065));ox+=(W*.5-fx*bw-ox)*ease;oy+=(H*(talking ? .38 : .56)-fy*bh-oy)*ease;dirty=true}limit(bw,bh);if(professor?.conversing)professor.positionPanel((oy+y*bh)/H);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}if(!dirty&&!moving&&host.dataset.moving!=='true')return;dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(potionColor(bg),ox,oy,bw,bh);animatedFurniture(t/1000);const drawHero=()=>{let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
- if(moving){
-   drawWalk(ctx,dir,walk,px,py,h/304);
- }else{
-   const sx=Math.floor(idle)%12*192,sy=dir*304;
-   const anchor=groundAnchor(liveIdle,sx,sy);
-   ctx.drawImage(liveIdle,sx,sy,192,304,px-w/2,py-h*anchor/304,w,h);
- }
+ drawWalk(ctx,dir,walk,px,py,h/304,moving);
  };
  if(professor?.ready){const np=professor.pos,heroFirst=y<=np.y,far=heroFirst?{x,y}:np,near=heroFirst?np:{x,y};const layer=p=>near.y<depthAt(p,near.x)?2:far.y<depthAt(p,far.x)?1:0;const stage=i=>drawFurniture(false,bw,bh,p=>layer(p)===i);stage(0);if(heroFirst)drawHero();else professor.draw(ctx,ox,oy,bw,bh);stage(1);if(heroFirst)professor.draw(ctx,ox,oy,bw,bh);else drawHero();stage(2);}else{drawFurniture(false,bw,bh);drawHero();drawFurniture(true,bw,bh);}
  }

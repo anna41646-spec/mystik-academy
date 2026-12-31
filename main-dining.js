@@ -164,12 +164,12 @@ function mountLiveDining(c){
  load().then(async p=>{if(!h.isConnected)return;
  if(!p){$("game-screen").classList.remove("library-full");h.replaceChildren();addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));return;}
  try{
- const final=await finalDiningImages();if(!h.isConnected)return;const [oldBg,buffet,idle]=await Promise.all([final?null:imgFromBlob(p.background),final?null:imgFromBlob(p.buffet),imgFromURL("./hero-idle-v0923.png")]);const hd=final?null:await hdTableImages();const bg=final?final[0]:oldBg,sprites=final?final.slice(1):hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
+ const final=await finalDiningImages();if(!h.isConnected)return;const [oldBg,buffet,idle]=await Promise.all([final?null:imgFromBlob(p.background),final?null:imgFromBlob(p.buffet),imgFromURL("./heroine-approved-game.webp")]);const hd=final?null:await hdTableImages();const bg=final?final[0]:oldBg,sprites=final?final.slice(1):hd||await Promise.all(T.map(t=>imgFromBlob(p[t[0]])));if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна їдальня");if(!ctx)throw Error("Canvas недоступний.");
  const floorLight=final?null:diningFloorLight(bg);
  const tables=T.map((t,i)=>{const im=sprites[i],box=FINAL_BOXES[i],w=final?box[2]:t[3],ht=final?box[3]:hd?Math.round(w*im.naturalHeight/im.naturalWidth):t[4],y=final?box[1]:t[2]+t[4]-ht;const mask=document.createElement("canvas");mask.width=w;mask.height=ht;const g=mask.getContext("2d");g.drawImage(im,0,0,w,ht);const o={x:final?box[0]:t[1],y,w,h:ht,depth:t[5],im,name:"Обідній стіл "+(i+1),poly:t[6],alpha:g.getImageData(0,0,w,ht).data.filter((_,i)=>i%4===3)};o.shadow=final?null:tableShadow(o,!!hd,floorLight);return o;});
- const drawWalk=createAcademyWalk(idle);
+ const drawWalk=createAcademyHeroineRoom(idle);
  let X=180,Y=610,dir=0,cycle=0,rest=0,route=[],joy=[0,0],joyId=null,follow=true,z=1,base=1,ox=0,oy=0,W=1,H=1,dpr=1,dragPoint=null,pinching=false,lookX=0,lookY=0,selected=null,prev=0,raf=0,disposed=false,lastNav=0,lastGoal=null;
  if(!valid(X,Y)){X=190;Y=655;}
  const tools=toolbar(h),pnl=panel(h);
@@ -206,7 +206,7 @@ function mountLiveDining(c){
  if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
  if(follow&&!pinching){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
  limit();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);if(!final){ctx.drawImage(buffet,0,0,SW,SH);for(const o of sorted)ctx.drawImage(o.shadow.canvas,o.shadow.x,o.shadow.y);}for(const o of sorted)if(o.depth<=Y)drawTable(o);
- const ht=1.15*(140+55*Math.max(0,Math.min(1,(Y-450)/450))),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();if(moving)drawWalk(ctx,dir,cycle,X,Y,ht/304);else ctx.drawImage(idle,(Math.floor(rest)%12)*192,dir*304,192,304,X-w/2,Y-ht*268/304,w,ht);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
+ const ht=1.15*(140+55*Math.max(0,Math.min(1,(Y-450)/450))),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving);for(const o of sorted)if(o.depth>Y)drawTable(o);ctx.restore();}
  const pointers=new Map();let start=null,pinch=null,hadPinch=false;
  const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
  function tap(x,y){x=(x-ox)/scale();y=(y-oy)/scale();const o=pick(x,y);if(o)select(o);else if(x>420&&x<970&&y>345&&y<460)select({name:"Буфет",x:450,w:480,depth:505});else{clear();navigate(x,y);}}
@@ -228,7 +228,7 @@ function mountLiveDining(c){
  cv.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.002),...point(e));};
  function moveJoy(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(a,b));joy=[a/n,b/n];stick.style.transform="translate("+joy[0]*29+"px,"+joy[1]*29+"px)";route=[];dragPoint=null;lastGoal=null;clear();}
  pad.onpointerdown=e=>{if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;pad.setPointerCapture(joyId);moveJoy(e);};pad.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==joyId)return;joyId=null;joy=[0,0];stick.style.transform="";};
- const ro=new ResizeObserver(resize);ro.observe(h);resize();const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
+ const ro=new ResizeObserver(resize);ro.observe(h);resize();const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);drawWalk.dispose?.();ro.disconnect();mo.disconnect();}raf=requestAnimationFrame(paint);
  }catch(e){if(!h.isConnected)return;$("game-screen").classList.remove("library-full");h.replaceChildren();addText(h,e.message||"Не вдалося відкрити їдальню.");addButton(h,"← Головний корпус",renderMainBuilding);install(h,()=>renderLocation("dining"));}
  });
 }
