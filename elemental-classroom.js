@@ -106,7 +106,7 @@ function begin(host,bg,hero,prof,gestures,profWalk,sprites){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#171711";ctx.fillRect(0,0,CW,CH);ctx.save();ctx.translate(...offset);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,W,H);
  for(const o of entities){const [x,y,w,h]=o.foot;if(w)shadow(x+w/2,y+h*.78,Math.max(8,w*.50),Math.max(3,h*.17));}
  const sorted=entities.map(o=>({depth:o.foot[1]+o.foot[3],fn:()=>drawSprite(o,t)}));
- sorted.push({depth:profP[1],fn:()=>drawProfessor(t)},{depth:pos[1],fn:()=>{const h=84+clamp((pos[1]-530)/400,0,1)*73,w=h*192/304;shadow(pos[0],pos[1],w*.26,5);drawWalk(ctx,direction,cycle,pos[0],pos[1],h/304,d(pos,old)>.12,[pos[0],pos[1],h*175/304]);}});
+ sorted.push({depth:profP[1],fn:()=>drawProfessor(t)},{depth:pos[1],fn:()=>{const h=84+clamp((pos[1]-530)/400,0,1)*73,w=h*192/304;shadow(pos[0],pos[1],h*175/304*.105,h*175/304*.035);drawWalk(ctx,direction,cycle,pos[0],pos[1],h/304,d(pos,old)>.12,[pos[0],pos[1],h*175/304]);}});
  sorted.sort((a,b)=>a.depth-b.depth).forEach(o=>o.fn());ctx.restore();}
  function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);drawWalk.dispose?.();stopPractice?.();observer.disconnect();window.removeEventListener("resize",resize);}
  const observer=new ResizeObserver(resize);observer.observe(host);window.addEventListener("resize",resize);resize();raf=requestAnimationFrame(paint);

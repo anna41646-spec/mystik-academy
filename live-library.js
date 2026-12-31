@@ -170,11 +170,11 @@ walk+=Math.hypot(dx,dy)*240/(heroScale(y)*(120+24*Math.sin(dir*Math.PI/4)**2));d
  let [bw,bh]=geometry();if(!centered&&bg.naturalWidth){ox=W/2-x*bw;oy=H*.57-y*bh;centered=true;}if(follow&&!pinch&&!drag){let vx=moving?a*bw:0,vy=moving?b*bh:0,mag=Math.hypot(vx,vy)||1;let ease=1-Math.exp(-dt*5);lookX+=(vx/mag*W*.19-lookX)*ease;lookY+=(vy/mag*H*.15-lookY)*ease;let nx=W*.5-x*bw-lookX,ny=H*.53-y*bh-lookY;let smooth=1-Math.exp(-dt*10);ox+=(nx-ox)*smooth;oy+=(ny-oy)*smooth;dirty=true}limit(bw,bh);
  if(!bg.complete||!bg.naturalWidth||!liveIdle.naturalWidth||!overlay.naturalWidth)return; if(moving!==wasMoving){if(!moving)idle=0;wasMoving=moving;} if(!moving)idle+=dt/0.30; dirty=true; if(!loading.hidden){loading.hidden=true;dirty=true}// Reuse the exact painted frame only while the scene and pose are stationary.
  const still=moving||selected?null:[W,H,bw,bh,ox,oy,x,y,dir,Math.floor(idle)%12].join(',');
- if(still!==null&&lastIdle===still)return;
+ // Idle blink clock is independent; do not skip the render based on legacy idle phase.
  lastIdle=still;
  dirty=false;if(host.dataset.moving!==String(moving))host.dataset.moving=String(moving);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(libraryColor(bg),ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,w*.215,h*.022,0,0,Math.PI*2);ctx.fill();
- drawWalk(ctx,dir,walk,px,py,h/304,moving,[x*(bg.naturalWidth||1672),y*(bg.naturalHeight||941),h*175/(304*Math.max(.001,s))]);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.fillStyle='#080908';ctx.fillRect(0,0,W,H);ctx.drawImage(libraryColor(bg),ox,oy,bw,bh);if(selected)effects(t,bw,bh);drawFurniture(false,bw,bh);let px=ox+x*bw,py=oy+y*bh,h=bh*heroScale(y)*304/240,w=h*192/304;ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(px,py,h*175/304*.105,h*175/304*.035,0,0,Math.PI*2);ctx.fill();
+ drawWalk(ctx,dir,walk,px,py,h/304,moving,[x*(bg.naturalWidth||1672),y*(bg.naturalHeight||941),(bg.naturalHeight||941)*heroScale(y)*175/240]);
  drawFurniture(true,bw,bh);
  }
  function drawFurniture(front,bw,bh){

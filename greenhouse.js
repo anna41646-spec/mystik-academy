@@ -726,7 +726,7 @@ function mountLiveGreenhouse(c){
  function updateTutor(t){
    const a=teacher;
    // Same depth curve as the heroine, measured between crown and feet.
-   a.h=.97*(166+112*Math.max(0,Math.min(1,(a.y-490)/555)));a.w=a.h*2/3;
+   a.h=.80*(166+112*Math.max(0,Math.min(1,(a.y-490)/555)));a.w=a.h*2/3;
    a.left=a.x-a.w*(a.pace>.22?.5:a.side<0?.53:.47);a.top=a.y-a.h*354/360;
    a.im=pose(a.gesture,t/1000,a.step,a.side,a.pace,null,a.heading);
  }
@@ -986,7 +986,7 @@ function mountLiveGreenhouse(c){
   else if(t-lastNav>180&&(!lastGoal||Math.hypot(gx-lastGoal[0],gy-lastGoal[1])>20||!route.length)){lastNav=t;lastGoal=[gx,gy];navigate(gx,gy);}
  }
  if(!pinching&&!manual&&route.length){let p=route[0];if(Math.hypot(p[0]-X,p[1]-Y)<3){route.shift();p=route[0];}if(p){dx=p[0]-X;dy=p[1]-Y;}}
- const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?196*dt*Math.min(1,n):Math.min(196*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
+ const n=Math.hypot(dx,dy),oldX=X,oldY=Y;if(n>.001){const step=manual?150*dt*Math.min(1,n):Math.min(150*dt,n);walk(dx/n*step,dy/n*step);}const moved=Math.hypot(X-oldX,Y-oldY),moving=moved>.02;
  if(moving){dir=(Math.round(Math.atan2(X-oldX,Y-oldY)*4/Math.PI)+8)%8;cycle+=moved/55;rest=0;}else{rest+=dt/.30;if(!manual&&n>1&&dt>0&&moved<.001)route=[];}
  if(moving){
    held=false;
@@ -995,7 +995,7 @@ function mountLiveGreenhouse(c){
      if(x<0||x>W||y<0||y>H)recenter(false);
    }
  }
- if(follow&&!pinching&&!held){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.10:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.08:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
+ if(follow&&!pinching&&!held){const s=scale(),ease=1-Math.exp(-dt*7),lead=1-Math.exp(-dt*5);lookX+=((moving?(X-oldX)/(moved||1)*W*.065:0)-lookX)*lead;lookY+=((moving?(Y-oldY)/(moved||1)*H*.055:0)-lookY)*lead;ox+=(W*.50-X*s-lookX-ox)*ease;oy+=(H*.55-Y*s-lookY-oy)*ease;}
  if(follow)keepInFrame();
  limit();
  tutorTick(dt,moving);if(inStation)return;
@@ -1013,7 +1013,7 @@ function mountLiveGreenhouse(c){
  function drawCharacter(actor){
  if(actor===teacher){layer(actor);return;}
  
- const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,w*.23,5.75,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving,[X,Y,ht*175/304]);
+ const ht=166+112*Math.max(0,Math.min(1,(Y-490)/555)),w=ht*192/304;ctx.fillStyle="rgba(30,18,8,.35)";ctx.beginPath();ctx.ellipse(X,Y,ht*175/304*.105,ht*175/304*.035,0,0,Math.PI*2);ctx.fill();drawWalk(ctx,dir,cycle,X,Y,ht/304,moving,[X,Y,ht*175/304]);
  }
  for(const o of sorted)if(inFrontOf(o,first.x,first.y))layer(o);
  drawCharacter(first);
