@@ -343,7 +343,7 @@ window.openGardenStation=function(requested,onClose,pose,plantId){
        ['Яку рослину додають до «Лавандового сну»?','Лавандову квітку','Срібну мелісу','Звір складники у книзі рецептів.']
      ]
      const q=garden.knowledge||0
-     heading='Усний залік · '+q+'/3';stage=tableImage(tab==='quiz'?'teacher':'table7')
+     heading='Усний залік · '+q+'/3';stage=typeof pose==='function'?'<canvas class="gs-tutor" width="240" height="360" aria-label="Професорка травознавства"></canvas>':tableImage('teacher')
      if(q<3){
        const [question,correct,other,wrong]=questions[q];text=question
        acts=condition(q%2?[correct,other]:[other,correct],correct,()=>{
@@ -469,10 +469,13 @@ window.openGardenStation=function(requested,onClose,pose,plantId){
      }
    }
    if(portrait){cancelAnimationFrame(portrait);portrait=0}
+   if(talking){
+     const speech=$('.gs-panel p');if(speech){speech.style.cssText+=';position:relative;background:#fff2d6;color:#354331;border:1px solid #baa47c;border-radius:15px;padding:12px 15px;box-shadow:0 3px 9px #302c1922;';speech.setAttribute('aria-label','Слова професорки');}
+   }
    const face=$('.gs-tutor')||$('.gc-mentor-motion')
    if(face&&typeof pose==='function'){
      const ctx=face.getContext('2d')
-     mood=activity?'teach':tab==='quiz'?'think':scene==='help'?'help':scene==='explain'?'praise':scene==='ask'?'think':scene==='welcome'?'hello':'teach'
+     mood=activity?(tab==='nursery'?'sow':tab==='care'?'water':tab==='harvest'?'prune':tab==='soil'?'transplant':'inspect'):tab==='quiz'?'think':scene==='help'?({0:'inspect',4:'sow',7:'water',10:'transplant',12:'inspect',13:'prune'}[s]||'point'):scene==='explain'?'praise':scene==='ask'?'think':scene==='welcome'?'hello':'teach'
      cue=face
      let last=-100
      const draw=t=>{

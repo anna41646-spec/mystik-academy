@@ -623,12 +623,48 @@ function herbalRig(sheet,original,stride=null){
    return canvas;
  };
 }
+// New approved herbalism professor. The room uses full-body frames;
+ // the lesson board uses the separate waist-up teaching portraits.
+function approvedHerbalRig(assets,fallback,dialogue=false){
+ const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;
+ const g=canvas.getContext('2d',{willReadFrequently:true});
+ const ok=(name,w,h)=>assets[name]?.naturalWidth===w&&assets[name]?.naturalHeight===h;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const gestures={invite:0,hello:1,teach:2,point:3,read:4,page:5,praise:6,warn:7,sow:8,water:9,prune:10,transplant:11,inspect:12,think:13,applause:14,farewell:15,help:3};
+ let last='',start=0,previous='',lastCue;
+ return function(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side',direction=null){
+  if(action!==previous||lastCue!==cue||t<start){start=t;previous=action;lastCue=cue}
+  let dir=Number.isInteger(direction)?((direction%8)+8)%8:heading==='back'?4:heading==='front'?0:side<0?6:2;
+  let kind='static',frame=0,gesture=gestures[action];
+  if(dialogue&&gesture!==undefined&&ok('gestures',640,768)){
+   kind='gestures';frame=gesture;
+  }else if(!reduced&&pace>.22&&ok('walk',896,1536)){
+   kind='walk';frame=((Math.floor(phase*7/(2*Math.PI))%7)+7)%7;
+  }else if(!reduced&&ok('idle',1024,1536)){
+   kind='idle';frame=Math.floor(Math.max(0,t-start)*2.5)%(dir===0?7:8);
+  }else if(!ok('static',128,1536)){
+   return fallback(action,t,phase,side,pace,cue,heading);
+  }
+  const key=kind+':'+dir+':'+frame;if(key===last)return canvas;last=key;
+  g.clearRect(0,0,240,360);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  if(kind==='gestures'){
+    // A teaching portrait is deliberately waist-up, never used for walking.
+    g.drawImage(assets.gestures,(frame%4)*160,Math.floor(frame/4)*192,160,192,0,48,240,288);
+  }else{
+    // Common ground anchor at canvas (120,354).
+    g.drawImage(assets[kind],(kind==='static'?0:frame)*128,dir*192,128,192,0,9,240,360);
+  }
+  return canvas;
+ };
+}
+
 function mountLiveGreenhouse(c){
  const h=section(c);addText(h,"Завантаження оранжереї…");
  (async()=>{try{
  const keys=['room','seats',...Object.keys(STATIONS)];
  const ims=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await imgFromURL('./gh2/'+k+'.webp')])));
  const [sheet,stride]=await Promise.all(['tutor','tutor-stride'].map(k=>imgFromURL('./gh2/'+k+'.webp').catch(()=>null)));
+ const newTutor=Object.fromEntries(await Promise.all(['static','idle','walk','gestures'].map(async k=>[k,await imgFromURL('./professor-herbology/'+k+'.webp').catch(()=>null)])));
  const bg=ims.room,idle=await imgFromURL('./heroine-approved-game.webp');if(!h.isConnected)return;
  h.replaceChildren();h.className="live-library";h.style.cssText="position:absolute;inset:0;overflow:hidden;touch-action:none;background:#191610;z-index:100";
  const cv=el(h,"canvas","position:absolute;inset:0;width:100%;height:100%;touch-action:none"),ctx=cv.getContext("2d");cv.setAttribute("aria-label","Інтерактивна оранжерея");if(!ctx)throw Error("Canvas недоступний.");
@@ -643,9 +679,9 @@ function mountLiveGreenhouse(c){
  return {...o,x,y,w,h:ht,im:o.u!=null?mask:im,detail:o.key,alpha};
  }
  const tables=T.map((o,i)=>({...sprite(o,ims[o.key]),name:names[i],approach:approaches[i]}));
- const pose=herbalRig(sheet,ims.teacher,stride);
+ const pose=approvedHerbalRig(newTutor,herbalRig(sheet,ims.teacher,stride));
  const teacher={name:'Професорка травознавства',detail:'teacher',x:814,y:580,side:-1,
-   path:[],step:0,pace:0,heading:'side',mode:'welcome',wait:.65,stop:0,gesture:'idle'};
+   path:[],step:0,pace:0,heading:'side',direction:6,walkPhase:0,lastX:null,lastY:null,mode:'welcome',wait:.65,stop:0,gesture:'idle'};
  const patrol=[[716,494],[617,532],[602,735],[633,921],[838,894],[852,728],[831,535]];
  function beside(x,y,sx,sy,r=106){
    const options=[];
@@ -727,8 +763,16 @@ function mountLiveGreenhouse(c){
    const a=teacher;
    // Same depth curve as the heroine, measured between crown and feet.
    a.h=.80*(166+112*Math.max(0,Math.min(1,(a.y-490)/555)));a.w=a.h*2/3;
-   a.left=a.x-a.w*(a.pace>.22?.5:a.side<0?.53:.47);a.top=a.y-a.h*354/360;
-   a.im=pose(a.gesture,t/1000,a.step,a.side,a.pace,null,a.heading);
+   a.left=a.x-a.w*.5;a.top=a.y-a.h*354/360;
+   const dx=a.lastX===null?0:a.x-a.lastX,dy=a.lastY===null?0:a.y-a.lastY,travel=Math.hypot(dx,dy);a.lastX=a.x;a.lastY=a.y;
+   const active=travel>.015&&travel<30;
+   if(active){
+     a.direction=(Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8;
+     a.walkPhase=(a.walkPhase+travel*2*Math.PI/Math.max(20,a.h*.91*.72))%(2*Math.PI);
+   }else if(['greet','talk','called','guide'].includes(a.mode)){
+     if(Math.hypot(X-a.x,Y-a.y)>5)a.direction=(Math.round(Math.atan2(X-a.x,Y-a.y)*4/Math.PI)+8)%8;
+   }
+   a.im=pose(a.gesture,t/1000,a.walkPhase,a.side,active?1:0,null,a.heading,a.direction);
  }
  function drawTutor(){
    const a=teacher;
@@ -785,6 +829,19 @@ function mountLiveGreenhouse(c){
    GreenhouseEscape.mount(h,()=>{inStation=false;prev=0;cv.focus({preventScroll:true});});
  });
  const tutorButton=button(tools,"Професорка",summon);
+ const speech=el(h,'div','position:absolute;z-index:6;pointer-events:none;max-width:min(200px,55vw);padding:9px 13px;border:1px solid #c2a778;border-radius:14px;background:#fcf1d9;color:#354331;box-shadow:0 3px 12px #1a251b44;font:14px Georgia,serif;text-align:center;transform:translate(-50%,-100%);');
+ speech.hidden=true;
+ const speechText=el(speech,'span','display:block');
+ el(speech,'span','position:absolute;left:calc(50% - 5px);bottom:-6px;width:10px;height:10px;background:#fcf1d9;border-right:1px solid #c2a778;border-bottom:1px solid #c2a778;transform:rotate(45deg)');
+ function updateTutorSpeech(){
+   const a=teacher,k=scale();
+   const line=a.mode==='greet'?'Вітаю! Підійди ближче, сьогодні досліджуємо рослини.':a.mode==='guide'?'Ходімо до робочого столу.':a.mode==='talk'?'Почнімо наш урок!':'';
+   if(!line||inStation){speech.hidden=true;return}
+   const x=a.x*k+ox,y=(a.y-a.h*.83)*k+oy;
+   if(x<0||x>W||y<30||y>H){speech.hidden=true;return}
+   speech.hidden=false;if(speechText.textContent!==line)speechText.textContent=line;
+   speech.style.left=Math.max(95,Math.min(W-95,x))+'px';speech.style.top=Math.max(105,y-8)+'px';
+ }
  const stations=button(tools,"Станції",()=>showMap());
  const more=button(tools,"Меню",()=>compact(!expanded));
  let expanded=false;
@@ -850,7 +907,7 @@ function mountLiveGreenhouse(c){
  function launch(o,action=STATIONS[o.detail]){
    if(inStation||!h.isConnected)return;
    if(typeof window.openGardenStation!=="function"){showDetail(o);return;}
-   inStation=true;held=true;route=[];pending=null;dragPoint=null;joy=[0,0];
+   inStation=true;speech.hidden=true;held=true;route=[];pending=null;dragPoint=null;joy=[0,0];
    h.inert=true;
    const closed=(tableKey,station)=>{
      if(!inStation)return;inStation=false;h.inert=false;
@@ -864,7 +921,7 @@ function mountLiveGreenhouse(c){
        else offer(o);
      }
    };
-   try{window.openGardenStation(action,closed,herbalRig(sheet,ims.teacher));}
+   try{window.openGardenStation(action,closed,approvedHerbalRig(newTutor,herbalRig(sheet,ims.teacher),true));}
    catch(error){closed();addText(pnl,"Не вдалося відкрити станцію. Повтори спробу.");console.error(error);}
  }
  const pad=el(h,"div","position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:96px;height:96px;border-radius:50%;background:#172a27a8;border:1px solid #c7a76c;z-index:5;touch-action:none");
@@ -999,7 +1056,7 @@ function mountLiveGreenhouse(c){
  if(follow)keepInFrame();
  limit();
  tutorTick(dt,moving);if(inStation)return;
- const frame=[teacher.x,teacher.y,Math.floor(t/50),toQuarter(ox),toQuarter(oy),z,W,H,dpr,X,Y,dir,Math.floor(rest)%12,selected?.detail].join(",");
+ const frame=[teacher.x,teacher.y,teacher.mode,Math.floor(t/50),toQuarter(ox),toQuarter(oy),z,W,H,dpr,X,Y,dir,Math.floor(rest)%12,selected?.detail].join(",");
  if(!moving&&!pending&&frame===rendered)return;
  rendered=moving?"":frame;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#191610";ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale(),scale());ctx.drawImage(bg,0,0,SW,SH);
@@ -1007,7 +1064,7 @@ function mountLiveGreenhouse(c){
   ctx.save();ctx.beginPath();selected.poly.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();
   ctx.fillStyle="rgba(255,215,120,.12)";ctx.shadowColor="#ffe99d";ctx.shadowBlur=10;ctx.fill();ctx.restore();
  }
- updateTutor(t);paintOrder.length=0;
+ updateTutor(t);updateTutorSpeech();paintOrder.length=0;
  const first=teacher.y<=Y?teacher:{x:X,y:Y},second=first===teacher?{x:X,y:Y}:teacher;
  function layer(o){paintOrder.push(o);if(o===teacher)drawTutor();else drawTable(o)}
  function drawCharacter(actor){
