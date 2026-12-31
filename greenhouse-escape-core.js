@@ -252,7 +252,7 @@ function makeReserve(id){
    row([
     ['entrance',720,-1750,410,'ground'],['bridge',1060,-1545,370,'ground'],['root1',1380,-1400,220,'leaf'],
     ['root2',1190,-1255,230,'leaf'],['root3',960,-1110,250,'leaf'],['root4',700,-970,300,'ground'],
-    ['tunnel',370,-865,575,'ground'],['roof',440,-958,220,'wall',{solid:true,h:53}],['leftCave',100,-730,350,'ground'],
+    ['tunnel',370,-865,575,'ground'],['roof',440,-958,180,'wall',{solid:true,h:53}],['leftCave',100,-730,350,'ground'],
     ['center1',450,-630,350,'ground'],['rightCave',850,-515,470,'ground'],['center2',665,-365,300,'ground'],
     ['lowerCave',390,-245,360,'ground'],['lowerBridge',715,-125,350,'ground'],['gateFloor',1000,0,410,'ground'],
     ['ramp',1360,0,320,'slope',{slope:155}],['pool1',1640,155,100,'leaf'],['pool2',1790,195,120,'ground']
@@ -266,12 +266,12 @@ function makeReserve(id){
    L.width=3300;L.start={x:65,y:410};L.bounds={top:-1000,bottom:700};L.mode='rooms';
    row([
     ['entry',0,410,460,'ground'],['hall',460,410,820,'ground'],['potRoom',1280,410,760,'ground'],
-    ['pot',1800,325,100,'ground',{pushable:true,h:85}],['ledge',1960,240,240,'ground'],
+    ['pot',1740,325,100,'ground',{pushable:true,solid:true,h:85,pushMin:1740,pushMax:1850}],['ledge',1960,240,240,'ground'],
     ['stair1',1800,160,200,'ground'],['stair2',1610,78,230,'ground'],['midRight',1380,-5,690,'ground'],
     ['midBridge',1000,-5,380,'ground'],['midLeft',240,-5,760,'ground'],
     ['stair3',290,-90,190,'ground'],['stair4',475,-175,200,'ground'],['stair5',660,-260,190,'ground'],
     ['upperLeft',180,-345,1000,'ground'],['upperBridge',1180,-345,560,'ground'],['upperRight',1740,-345,670,'ground'],
-    ['return1',2400,-225,220,'ground'],['return2',2570,-90,200,'ground'],['return3',2420,45,210,'ground'],['return4',2240,180,210,'ground'],['return5',2040,300,220,'ground'],
+    ['return1',2400,-225,220,'ground'],['return2',2570,-90,200,'ground'],['return3',2420,45,210,'ground'],['return4',2300,180,150,'ground'],['return5',2160,300,180,'ground'],
     ['final',-0,500,3300,'ground']
    ]);
    // Final door is in the main hall, rather than at the far right.
@@ -313,9 +313,9 @@ function create(level=firstLevel(),easy=false){
      for(const z of level.objectives)if(!z.done&&Math.hypot(p.x+p.w/2-z.x,p.y+p.h/2-z.y)<43){z.done=true;s.objectives.push(z.id);emit('objective')}
      for(const lock of level.locks){const ready=lock.needs.every(k=>s.objectives.includes(k));if(ready&&!lock.open){lock.open=true;emit('unlockDoor')}}
      const ladder=level.climbs.find(z=>overlap(p,z));
-     if(ladder&&input.up&&!press('jump')){
-       p.x=approach(p.x,ladder.x+ladder.w/2-p.w/2,dt*240);p.y=Math.max(ladder.top-p.h,p.y-dt*205);p.vx=p.vy=0;p.ground=null;p.coyote=0;
-       if(p.y<=ladder.top-p.h+.1){const top=level.platforms.find(o=>Math.abs(o.y-ladder.top)<1&&p.x+p.w/2>=o.x&&p.x+p.w/2<=o.x+o.w);if(top){p.ground=top;p.coyote=cfg.coyote}}
+     if(ladder&&(input.up||input.down)&&!press('jump')){
+       p.x=approach(p.x,ladder.x+ladder.w/2-p.w/2,dt*240);p.y=clamp(p.y+(input.down?1:-1)*dt*205,ladder.top-p.h,ladder.bottom-p.h);p.vx=p.vy=0;p.ground=null;p.coyote=0;
+       if(p.y<=ladder.top-p.h+.1||p.y>=ladder.bottom-p.h-.1){const surfaceY=input.down?ladder.bottom:ladder.top;const top=level.platforms.find(o=>Math.abs(o.y-surfaceY)<1&&p.x+p.w/2>=o.x&&p.x+p.w/2<=o.x+o.w);if(top){p.ground=top;p.coyote=cfg.coyote}}
        s.previous={...input};return;
      }
    }
@@ -345,6 +345,7 @@ function create(level=firstLevel(),easy=false){
    const oldWall=p.wall;p.wall=p.wallGrace?oldWall:0;
    const oldX=p.x;p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
    for(const o of level.platforms)if(o.solid&&available(o)&&overlap(p,o)){
+     if(o.pushable&&p.ground&&dir&&Math.abs(p.y+p.h-(o.y+o.h))<12){const nx=clamp(o.x+dir*dt*105,o.pushMin,o.pushMax);o.x=nx;o.baseX=nx;}
      const side=oldX+p.w<=o.x+2?1:oldX>=o.x+o.w-2?-1:p.vx>=0?1:-1;p.x=side>0?o.x-p.w:o.x+o.w;p.wall=side;p.wallGrace=.1;p.vx=0;
      if(p.vy>0&&input.up&&Math.abs(p.y-o.y)<30&&!p.ropeLock)p.hang={o,side};
    }
