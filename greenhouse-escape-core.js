@@ -223,7 +223,7 @@ const reserveChapters=[
  ['Перевернутий сад','forest.webp','Перемикай гравітацію між підлогою і стелею.','Невагома орхідея',5],
  ['Серце оранжереї','forest.webp','Віднови чотири стихії та пробуди центральний бутон.','Серце оранжереї',9]
 ];
-const reserveReady=6;
+const reserveReady=10;
 function makeReserve(id){
  if(!Number.isInteger(id)||id<0||id>=reserveReady)throw Error('Reserve chapter not implemented');
  const meta=reserveChapters[id],L={id,reserve:true,title:meta[0],bg:meta[1],theme:'#d6c18b',artTheme:meta[4],mode:'explore',platforms:[],sparks:[],plants:[],spirits:[],vines:[],checkpoints:[],hazards:[],gates:[],collectibles:[],interactives:[],sections:[],route:[],locks:[],climbs:[],objectives:[],chaseStart:Infinity,allowDouble:false};
@@ -324,6 +324,72 @@ function makeReserve(id){
    cp('island1',1,'Навчальні гриби');cp('upperLeft',2,'Зворотний відскок');cp('upperMid',3,'Вертикальний ланцюжок');cp('upperRest',4,'Високий острів');cp('midAir',5,'Фінальна прірва');
    token('golden-spore','Спори золотого пружногриба',5080,-1520);secret('high-mushroom-island',1550,-580);
    L.exit={x:5310,y:-1490,routeId:'finalIsland'};L.finish=L.exit.x;
+ }else if(id===6){
+   // A mechanical route: ride an actual counterweight lift, then grow a bridge.
+   L.width=2050;L.start={x:65,y:410};L.bounds={top:-600,bottom:750};L.mode='workshop';
+   row([
+    ['workbench',0,410,500,'ground'],
+    ['lift',500,410,230,'moving',{amp:0,ampY:0,period:1,liftTo:160,liftControl:'lift-crank',liftSpeed:115,mechanical:true}],
+    ['gallery',730,160,370,'ground',{mechanical:true}],
+    ['bridge',1100,160,310,'growth',{growth:0,active:false,revealWith:'bridge-crank',mechanical:true}],
+    ['landing',1410,160,640,'ground',{mechanical:true}],
+    ['hiddenShelf',1510,75,210,'leaf']
+   ]);
+   token('lift-crank','Механізм підйомника',610,377);L.objectives.at(-1).action='attack';
+   token('bridge-crank','Противага мосту',990,127);Object.assign(L.objectives.at(-1),{action:'attack',needs:['lift-crank']});
+   token('bronze-seed','Насіння бронзової ліани',1840,127);
+   L.climbs.push({id:'repair-ladder',x:420,y:145,w:100,h:265,top:160,bottom:410,needs:['lift-crank']});
+   // Recovery staircase avoids stranding the player below a used lift.
+   row([['repair1',280,325,170,'leaf'],['repair2',350,245,170,'leaf'],['repair3',430,160,300,'leaf']]);
+   cp('gallery',1,'Галерея противаг');cp('landing',2,'Міст механізмів');
+   secret('bronze-shelf',1610,43);
+   L.exit={x:1980,y:160,routeId:'landing'};L.finish=L.exit.x;
+ }else if(id===7){
+   // Long icy slopes, momentum, short dry stopping islands and two heat valves.
+   L.width=2630;L.start={x:65,y:410};L.bounds={top:-400,bottom:770};L.mode='frost';
+   row([
+    ['entry',0,410,430,'ground'],['frozenLake',430,410,530,'ground',{ice:true}],
+    ['warmIsland',960,410,280,'ground'],
+    ['iceSlope',1240,410,440,'slope',{slope:110,ice:true}],
+    ['frozenBasin',1680,520,380,'ground',{ice:true}],['warmBank',2060,520,570,'ground'],
+    ['frostShelf',1010,330,180,'leaf',{ice:true}],['secretShelf',1090,250,175,'leaf',{ice:true}]
+   ]);
+   token('warm-sun','Сонячний кристал',1080,377);L.objectives.at(-1).action='attack';
+   token('warm-water','Теплий струмок',2180,487);Object.assign(L.objectives.at(-1),{action:'attack',needs:['warm-sun']});
+   token('frost-seed','Насіння морозної троянди',2420,487);
+   add('frostDoor',2310,394,48,'wall',{solid:true,h:126,lock:'frost'});L.locks.push({id:'frost',needs:['warm-water']});
+   cp('warmIsland',1,'Острівець тепла');cp('warmBank',2,'Теплий струмок');
+   secret('frost-window',1170,217);
+   L.exit={x:2550,y:520,routeId:'warmBank'};L.finish=L.exit.x;
+ }else if(id===8){
+   // Two genuinely absent bridges become solid only when their lamps are lit.
+   L.width=2100;L.start={x:65,y:410};L.bounds={top:-450,bottom:740};L.mode='fireflies';
+   row([
+    ['duskGate',0,410,450,'ground'],['lightA',450,410,340,'light',{active:false,revealWith:'lamp-one'}],
+    ['fireflyIsland',790,410,380,'ground'],['lightB',1170,410,330,'light',{active:false,revealWith:'lamp-two'}],
+    ['moonBank',1500,410,600,'ground'],['hiddenLeaf',890,325,170,'leaf'],['hiddenRoom',1020,245,180,'leaf']
+   ]);
+   token('lamp-one','Пробуди першу світну квітку',365,377);L.objectives.at(-1).action='attack';
+   token('firefly','Світлячок-провідник',910,377);
+   token('lamp-two','Друга світна квітка',1070,377);Object.assign(L.objectives.at(-1),{action:'attack',needs:['firefly']});
+   token('light-seed','Насіння світлоцвіту',1850,377);
+   cp('fireflyIsland',1,'Острів світлячків');cp('moonBank',2,'Місячна галерея');
+   secret('light-hidden-room',1100,212);
+   L.exit={x:2020,y:410,routeId:'moonBank'};L.finish=L.exit.x;
+ }else if(id===9){
+   // Two updraft shafts; hold the existing contextual vine/up control.
+   L.width=1700;L.start={x:65,y:410};L.bounds={top:-650,bottom:760};L.mode='wind';
+   row([
+    ['windEntry',0,410,560,'ground'],['cloudBank',320,190,420,'leaf'],['breezeWalk',740,190,370,'ground'],
+    ['highTerrace',920,-45,510,'leaf'],['skyGarden',1430,-45,270,'ground'],
+    ['hiddenNest',1410,-130,180,'leaf']
+   ]);
+   L.interactives.push({kind:'wind',id:'updraft-a',x:350,y:60,w:160,h:350,lift:2400},{kind:'wind',id:'updraft-b',x:940,y:-175,w:155,h:365,lift:2400});
+   token('wind-flower','Збери насіння з першого потоку',600,157);
+   token('wind-seed','Вітряна кульбаба',1280,-78);L.objectives.at(-1).needs=['wind-flower'];
+   cp('cloudBank',1,'Перший повітряний ярус');cp('highTerrace',2,'Верхня тераса');
+   secret('wind-birds-nest',1500,-163);
+   L.exit={x:1610,y:-45,routeId:'skyGarden'};L.finish=L.exit.x;
  }
  L.required=L.objectives.map(o=>o.id);
  return L;
@@ -344,7 +410,9 @@ function create(level=firstLevel(),easy=false){
    for(const w of level.waterZones||[])w.y=approach(w.y,w.targetY,dt*100);
    for(const o of level.platforms){
  const ox=o.x,oy=o.y;
- if(o.kind==='moving'){o.x=o.baseX+Math.sin(s.time*o.period)*o.amp;o.y=o.baseY+Math.sin(s.time*o.period*.73)*(o.ampY||0)}
+ if(o.liftControl){o.y=approach(o.y,s.objectives.includes(o.liftControl)?o.liftTo:o.baseY,dt*(o.liftSpeed||110));}
+ else if(o.kind==='moving'){o.x=o.baseX+Math.sin(s.time*o.period)*o.amp;o.y=o.baseY+Math.sin(s.time*o.period*.73)*(o.ampY||0)}
+ if(o.revealWith)o.active=s.objectives.includes(o.revealWith);
  if(o.waterFloat){const water=level.waterZones?.find(z=>o.baseX+o.w/2>=z.x&&o.baseX+o.w/2<=z.x+z.w);if(water)o.y=water.y-10;}
  if(o.flex)o.y=approach(o.y,o.baseY+(p.ground===o?o.flex:0),dt*38);
  if(o.kind==='fold'){const phase=(s.time%o.period)/o.period;o.warning=phase>.57&&phase<.75;o.active=phase<.75}
@@ -359,7 +427,7 @@ function create(level=firstLevel(),easy=false){
    if(level.reserve){
      for(const z of level.objectives)if(!z.done&&(!z.needs||z.needs.every(k=>s.objectives.includes(k)))&&(!z.action||press(z.action))&&Math.hypot(p.x+p.w/2-z.x,p.y+p.h/2-z.y)<(z.action?72:43)){z.done=true;s.objectives.push(z.id);if(z.water){const w=level.waterZones.find(a=>a.id===z.water);if(w)w.targetY=z.waterTarget;}emit('objective')}
      for(const lock of level.locks){const ready=lock.needs.every(k=>s.objectives.includes(k));if(ready&&!lock.open){lock.open=true;emit('unlockDoor')}}
-     const ladder=level.climbs.find(z=>overlap(p,z));
+     const ladder=level.climbs.find(z=>overlap(p,z)&&(!z.needs||z.needs.every(k=>s.objectives.includes(k))));
      if(ladder&&(input.up||input.down)&&!press('jump')){p.climbing=true;s.swimming=false;
        p.x=approach(p.x,ladder.x+ladder.w/2-p.w/2,dt*240);p.y=clamp(p.y+(input.down?1:-1)*dt*205,ladder.top-p.h,ladder.bottom-p.h);p.vx=p.vy=0;p.ground=null;p.coyote=0;
        if(p.y<=ladder.top-p.h+.1||p.y>=ladder.bottom-p.h-.1){const surfaceY=input.down?ladder.bottom:ladder.top;const top=level.platforms.find(o=>Math.abs(o.y-surfaceY)<1&&p.x+p.w/2>=o.x&&p.x+p.w/2<=o.x+o.w);if(top){p.ground=top;p.coyote=cfg.coyote}}
@@ -382,7 +450,7 @@ function create(level=firstLevel(),easy=false){
    const crouching=p.ground&&p.h<45;
    const target=dir*(wet?155:crouching?125:p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
    if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
-   if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);p.vx=approach(p.vx,target,rate*dt);}
+   if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);const ice=p.ground?.ice&&!input.down;p.vx=approach(p.vx,target,rate*dt*(ice?(!dir?.19:turning?.27:.45):1));}
    else if(p.slide)p.vx=approach(p.vx,dir?dir*125*amount:0,(dir?1200:cfg.brake)*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;p.launch=s.time;p.launchType=wall?'wall':'jump';p.land=0;emit('jump')}
    else if(level.allowDouble!==false&&p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;p.launch=s.time;p.launchType='double';p.land=0;emit('doubleJump')}
