@@ -313,7 +313,7 @@ function makeReserve(id){
  }else if(id===5){
    L.width=5400;L.start={x:65,y:410};L.bounds={top:-1650,bottom:820};L.mode='bounce';
    row([
-    ['base',0,410,600,'ground'],['small',570,410,145,'mushroom',{bounce:480,bounceX:0}],['middle',815,330,170,'mushroom',{bounce:650,bounceX:0}],['large',1080,225,190,'mushroom',{bounce:820,bounceX:140}],
+    ['base',0,410,600,'ground'],['small',570,410,160,'mushroom',{bounce:625,bounceX:90}],['middle',775,335,180,'mushroom',{bounce:720,bounceX:110}],['large',1030,245,200,'mushroom',{bounce:850,bounceX:140}],
     ['island1',1380,0,290,'ground'],['cap1',1740,50,175,'mushroom',{bounce:780,bounceX:170}],['cap2',2070,-135,175,'mushroom',{bounce:820,bounceX:0}],['cap3',1870,-350,180,'mushroom',{bounce:820,bounceX:-120}],
     ['upperLeft',1480,-545,280,'ground'],['cap4',1830,-540,190,'mushroom',{bounce:860,bounceX:230}],['upperMid',2200,-755,390,'ground'],
     ['cap5',2700,-700,180,'mushroom',{bounce:880,bounceX:250}],['cap6',3050,-935,190,'mushroom',{bounce:840,bounceX:0}],['upperRest',3280,-1125,350,'ground'],
