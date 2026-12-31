@@ -199,13 +199,97 @@ function precisionLab(){
  add(2250,292,110,'wall',{solid:true,h:72});add(2500,320,120,'moving',{amp:40,ampY:25,period:2});add(2680,350,120,'slope',{slope:-60});add(2860,410,550);add(2950,155,30,'wall',{solid:true,h:180});add(3090,130,30,'wall',{solid:true,h:180});add(2980,125,110,'leaf');
  return {id:0,title:'Внутрішня лабораторія фізики',width:3500,finish:3450,bg:'forest.webp',theme:'#c7b66b',platforms,sparks:[],plants:[],spirits:[],vines:[{x:1800,y:100,length:200}],checkpoints:[],chaseStart:Infinity};
 }
+
+// Botanical reserve — independently authored maps. The legacy campaign remains unchanged.
+const reserveChapters=[
+ ['Вежа живого плюща','forest.webp','Піднімися під купол, знайди насіння та відкрий верхню галерею.','Живий плющ',4],
+ ['Підземелля коріння','moss.webp','Спустися в печеру та пробуди три кореневі замки.','Кришталевий корінь',2],
+ ['Лабіринт семи дверей','forest.webp','Знайди бронзовий, сонячний і срібний ключі.','Ключоцвіт',0],
+ ['Долина кусючих квітів','grove.webp','Вивчи ритм квітів та знайди заспокійливі рослини.','Сонна мімоза',6],
+ ['Затоплена оранжерея','falls.webp','Керуй шлюзами та рівнем води.','Місячне латаття',3],
+ ['Долина стрибучих грибів','dusk.webp','Керуй напрямком відскоків.','Золотий пружногриб',1],
+ ['Майстерня ботанічних механізмів','forest.webp','Піднімися ліфтами та запусти механізми.','Бронзова ліана',0],
+ ['Крижаний сад','falls.webp','Збережи рівновагу на льоду та поверни тепло.','Срібна морозна троянда',5],
+ ['Сад світлячків','dusk.webp','Освіти приховані платформи.','Світлоцвіт',7],
+ ['Оранжерея вітрів','forest.webp','Використовуй повітряні потоки.','Вітряна кульбаба',4],
+ ['Середина велетенського дерева','moss.webp','Досліди дупла й зовнішні гілки.','Дерево мудрості',2],
+ ['Сад мінливих пелюсток','grove.webp','Переходь між пелюстками в потрібний момент.','Годинникова квітка',6],
+ ['Королівство золотих бджіл','grove.webp','Допоможи бджолам запилити квіти.','Медова орхідея',6],
+ ['Пустельна оранжерея','moss.webp','Проведи воду до насіння та вирости мости.','Пустельна троянда',1],
+ ['Дзеркальна оранжерея','forest.webp','Знайди дві половини ключа у різних світах.','Дзеркальна лілія',5],
+ ['Подорож на велетенському равлику','grove.webp','Відкривай ворота й відновлюй шлях равлика.','Перлинна конвалія',4],
+ ['Сад чотирьох сезонів','forest.webp','Змінюй пори року та відкривай маршрути.','Чотирисезонна квітка',4],
+ ['Пробудження велетенського коріння','moss.webp','Утікай від коріння та підіймайся шахтою.','Велетенський швидкоріст',8],
+ ['Перевернутий сад','forest.webp','Перемикай гравітацію між підлогою і стелею.','Невагома орхідея',5],
+ ['Серце оранжереї','forest.webp','Віднови чотири стихії та пробуди центральний бутон.','Серце оранжереї',9]
+];
+const reserveReady=3;
+function makeReserve(id){
+ if(!Number.isInteger(id)||id<0||id>=reserveReady)throw Error('Reserve chapter not implemented');
+ const meta=reserveChapters[id],L={id,reserve:true,title:meta[0],bg:meta[1],theme:'#d6c18b',artTheme:meta[4],mode:'explore',platforms:[],sparks:[],plants:[],spirits:[],vines:[],checkpoints:[],hazards:[],gates:[],collectibles:[],interactives:[],sections:[],route:[],locks:[],climbs:[],objectives:[],chaseStart:Infinity,allowDouble:false};
+ const add=(name,x,y,w,kind='leaf',opts={})=>{const o={id:'GH-L'+String(id+1).padStart(2,'0')+'-'+name,routeId:name,x,y,w,h:kind==='ground'?85:24,kind,baseX:x,baseY:y,...opts};L.platforms.push(o);return o};
+ const row=(arr)=>arr.forEach(([n,x,y,w,k,o])=>add(n,x,y,w,k,o));
+ const cp=(name,order,label)=>{const o=L.platforms.find(a=>a.routeId===name);L.checkpoints.push({x:o.x+Math.min(50,o.w/2)-15,y:o.y,routeId:name,order});L.sections.push({x:o.x+o.w/2,y:o.y,routeId:name,name:label})};
+ const token=(name,label,x,y)=>{L.objectives.push({id:name,label,x,y,done:false});};
+ const secret=(name,x,y)=>L.collectibles.push({id:name,kind:'crystal',x,y,got:false});
+ if(id===0){
+   L.width=1440;L.start={x:65,y:410};L.bounds={top:-2030,bottom:690};L.mode='tower';
+   row([
+    ['base',0,410,660,'ground'],['step1',530,330,170,'ground'],['step2',680,252,156,'ground'],['step3',785,169,180,'ground'],
+    ['branch1',630,72,200,'leaf',{flex:6}],['branch2',465,-12,195,'leaf'],['branch3',300,-100,205,'leaf',{flex:5}],['ivyBase',105,-196,240,'ground'],
+    ['ivyLanding',90,-545,250,'ground'],['cross1',310,-625,180,'leaf'],['cross2',475,-714,170,'leaf'],['rest1',610,-800,330,'ground'],
+    ['swing1',920,-885,170,'leaf'],['swing2',1080,-970,175,'leaf',{flex:5}],['swing3',955,-1055,160,'leaf'],['rest2',710,-1140,280,'ground'],
+    ['leaf1',550,-1225,205,'leaf'],['leaf2',395,-1310,175,'leaf'],['leaf3',245,-1392,180,'leaf'],['balcony',40,-1472,240,'ground'],
+    ['leaf4',260,-1555,210,'leaf'],['leaf5',465,-1640,190,'leaf'],['leaf6',640,-1724,175,'leaf'],['crown',810,-1808,390,'ground']
+   ]);
+   L.climbs.push({id:'ivy',x:142,y:-565,w:135,h:370,top:-545,bottom:-196});
+   L.vines.push({x:1000,y:-1120,length:235},{x:1170,y:-1260,length:260},{x:875,y:-1435,length:290});
+   cp('ivyBase',1,'Стіна плюща');cp('rest1',2,'Підвісні ліани');cp('rest2',3,'Верхні гілки');cp('balcony',4,'Таємний балкон');
+   token('ivy-seed','Насіння живого плюща',970,-1840);secret('ivy-balcony',100,-1505);
+   L.exit={x:1150,y:-1808,routeId:'crown'};L.finish=L.exit.x;
+ }else if(id===1){
+   L.width=1920;L.start={x:895,y:-1750};L.bounds={top:-2050,bottom:720};L.mode='descent';
+   row([
+    ['entrance',720,-1750,410,'ground'],['bridge',1060,-1545,370,'ground'],['root1',1380,-1400,220,'leaf'],
+    ['root2',1190,-1255,230,'leaf'],['root3',960,-1110,250,'leaf'],['root4',700,-970,300,'ground'],
+    ['tunnel',370,-865,575,'ground'],['roof',440,-958,220,'wall',{solid:true,h:53}],['leftCave',100,-730,350,'ground'],
+    ['center1',450,-630,350,'ground'],['rightCave',850,-515,470,'ground'],['center2',665,-365,300,'ground'],
+    ['lowerCave',390,-245,360,'ground'],['lowerBridge',715,-125,350,'ground'],['gateFloor',1000,0,410,'ground'],
+    ['ramp',1360,0,320,'slope',{slope:155}],['pool1',1640,155,100,'leaf'],['pool2',1790,195,120,'ground']
+   ]);
+   L.climbs.push({id:'ladder',x:980,y:-1760,w:110,h:220,top:-1750,bottom:-1545});
+   cp('bridge',1,'Кореневий міст');cp('tunnel',2,'Вузький тунель');cp('leftCave',3,'Бічні печери');cp('lowerCave',4,'Третій паросток');cp('gateFloor',5,'Кореневий замок');
+   token('root-left','Лівий паросток',180,-762);token('root-right','Правий паросток',1200,-547);token('root-bottom','Нижній паросток',500,-277);
+   add('rootDoor',1250,-125,48,'wall',{solid:true,h:125,lock:'roots'});L.locks.push({id:'roots',needs:['root-left','root-right','root-bottom']});
+   secret('root-crystal',285,-762);L.exit={x:1855,y:195,routeId:'pool2'};L.finish=L.exit.x;
+ }else if(id===2){
+   L.width=3300;L.start={x:65,y:410};L.bounds={top:-1000,bottom:700};L.mode='rooms';
+   row([
+    ['entry',0,410,460,'ground'],['hall',460,410,820,'ground'],['potRoom',1280,410,760,'ground'],
+    ['pot',1800,325,100,'ground',{pushable:true,h:85}],['ledge',1960,240,240,'ground'],
+    ['stair1',1800,160,200,'ground'],['stair2',1610,78,230,'ground'],['midRight',1380,-5,690,'ground'],
+    ['midBridge',1000,-5,380,'ground'],['midLeft',240,-5,760,'ground'],
+    ['stair3',290,-90,190,'ground'],['stair4',475,-175,200,'ground'],['stair5',660,-260,190,'ground'],
+    ['upperLeft',180,-345,1000,'ground'],['upperBridge',1180,-345,560,'ground'],['upperRight',1740,-345,670,'ground'],
+    ['return1',2400,-225,220,'ground'],['return2',2570,-90,200,'ground'],['return3',2420,45,210,'ground'],['return4',2240,180,210,'ground'],['return5',2040,300,220,'ground'],
+    ['final',-0,500,3300,'ground']
+   ]);
+   // Final door is in the main hall, rather than at the far right.
+   cp('potRoom',1,'Кімната горщиків');cp('midLeft',2,'Бронзовий ключ');cp('midRight',3,'Сонячний механізм');cp('upperLeft',4,'Загадка рослин');cp('upperRight',5,'Срібний ключ');
+   token('bronze','Бронзовий ключ',390,-38);token('sun','Сонячний ключ',1900,-38);token('plant-a','Перший символ рослин',350,-377);token('plant-b','Другий символ рослин',750,-377);token('plant-c','Третій символ рослин',1060,-377);token('silver','Срібний ключ',2200,-377);
+   add('upperDoor',1770,-465,48,'wall',{solid:true,h:120,lock:'plants'});L.locks.push({id:'plants',needs:['plant-a','plant-b','plant-c']});
+   secret('bookcase-tunnel',240,-377);L.exit={x:740,y:410,routeId:'hall'};L.finish=L.exit.x;
+ }
+ L.required=L.objectives.map(o=>o.id);
+ return L;
+}
 function create(level=firstLevel(),easy=false){
- const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
- const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,easy};
+ const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:level.reserve?4:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
+ const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,objectives:[],easy};
  const emit=(type)=>s.events.push(type);
- function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
+ function respawn(){if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'){o.broken=false;o.stress=0;o.warning=false}p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=level.reserve?4:easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
  function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
- const available=o=>o.broken?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
+ const available=o=>o.broken||o.lock&&level.locks?.find(k=>k.id===o.lock)?.open?false:o.kind==='fold'?o.active!==false:o.kind==='growth'?o.growth>=.95:o.kind==='light'?o.active!==false:true;
  function tick(dt,input={}){
    if(s.finished)return;s.time+=dt;s.beat=(s.time%0.5)/0.5;
    const press=k=>(k==='jump'&&input.jumpPress)||input[k]&&!s.previous[k],dir=Number(!!input.right)-Number(!!input.left);
@@ -225,6 +309,16 @@ function create(level=firstLevel(),easy=false){
  if(p.ground&&!available(p.ground))p.ground=null;
    if(p.ground){p.x+=p.ground.dx||0;p.y+=p.ground.dy||0;p.coyote=cfg.coyote}
    if(dir)p.face=dir;
+   if(level.reserve){
+     for(const z of level.objectives)if(!z.done&&Math.hypot(p.x+p.w/2-z.x,p.y+p.h/2-z.y)<43){z.done=true;s.objectives.push(z.id);emit('objective')}
+     for(const lock of level.locks){const ready=lock.needs.every(k=>s.objectives.includes(k));if(ready&&!lock.open){lock.open=true;emit('unlockDoor')}}
+     const ladder=level.climbs.find(z=>overlap(p,z));
+     if(ladder&&input.up&&!press('jump')){
+       p.x=approach(p.x,ladder.x+ladder.w/2-p.w/2,dt*240);p.y=Math.max(ladder.top-p.h,p.y-dt*205);p.vx=p.vy=0;p.ground=null;p.coyote=0;
+       if(p.y<=ladder.top-p.h+.1){const top=level.platforms.find(o=>Math.abs(o.y-ladder.top)<1&&p.x+p.w/2>=o.x&&p.x+p.w/2<=o.x+o.w);if(top){p.ground=top;p.coyote=cfg.coyote}}
+       s.previous={...input};return;
+     }
+   }
    if(p.rope){
      const r=p.rope;r.angle=clamp(r.angle,-1.15,1.15);
      r.omega+=(-Math.sin(r.angle)*3.9+dir*3.1-r.omega*.26)*dt;r.angle+=r.omega*dt;
@@ -235,14 +329,14 @@ function create(level=firstLevel(),easy=false){
    if(p.hang){if(input.down){p.hang=null;p.vy=60;p.ropeLock=.4}else if(p.buffer||input.up){const h=p.hang;p.x=h.side>0?h.o.x+3:h.o.x+h.o.w-p.w-3;p.y=h.o.y-p.h;p.hang=null;p.buffer=0;p.vy=0;p.ground=h.o;emit('climb')}s.previous={...input};return}
    if(input.down&&p.ground&&p.slide<=0&&dir){p.slide=.48;emit('slide')}if(press('down')&&!p.ground&&!p.coyote&&p.vy>0){p.pound=true;p.vy=cfg.fallCap;emit('pound')}
    const newH=p.slide||input.down&&p.ground?32:60;
-   if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
+   if(newH!==p.h){const candidate={...p,y:p.y+p.h-newH,h:newH};if(!level.platforms.some(o=>o.solid&&available(o)&&overlap(candidate,o))){p.y=candidate.y;p.h=newH}else p.slide=Math.max(p.slide,.05)}
    const amount=Number.isFinite(input.move)?clamp(Math.abs(input.move),0,1):1;
    const target=dir*(p.ground?(input.run?cfg.run:cfg.walk):(input.run?cfg.airRun:cfg.airWalk))*amount;
    if(press('dash')&&!p.dashCooldown&&(p.ground||p.dashAir)){p.dash=.15;p.dashCooldown=.85;if(!p.ground)p.dashAir=0;p.vx=p.face*690;p.vy=0;emit('dash')}
    if(p.dash){p.vx=p.face*690;p.vy=0}else if(!p.slide&&!p.wallLock){const turning=dir&&p.vx*dir<0,rate=!dir?(p.ground?cfg.brake:cfg.airBrake):turning?(p.ground?cfg.groundTurn:cfg.airTurn):(p.ground?cfg.groundAccel:cfg.airAccel);p.vx=approach(p.vx,target,rate*dt);}
    else if(p.slide)p.vx=approach(p.vx,dir?dir*325*amount:0,(dir?2900:cfg.brake)*dt);
    if(p.buffer&&(p.coyote||p.wallGrace)){const wall=p.coyote?0:p.wall;p.vy=-cfg.jump;if(wall){p.vx=-wall*310;p.face=-wall;p.wallLock=.07;emit('wallJump')}p.buffer=p.coyote=p.wallGrace=0;p.ground=null;p.wall=0;p.glide=0;p.jumpCut=true;p.jumpAge=0;emit('jump')}
-   else if(p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
+   else if(level.allowDouble!==false&&p.buffer&&p.airJump&&!p.ground&&!p.coyote&&!p.wallGrace&&!p.rope&&!p.hang&&p.jumpAge>.12){p.airJump=0;p.buffer=0;p.vy=-525;p.pound=false;p.glide=0;p.jumpAge=0;p.jumpCut=true;emit('doubleJump')}
    if(p.jumpCut){p.jumpAge+=dt;if(!input.jump&&p.jumpAge>=cfg.jumpMin&&p.vy<-195){p.vy=-195;p.jumpCut=false}}
    if(!p.dash){const gravity=p.vy>55?cfg.fallGravity:Math.abs(p.vy)<55?cfg.apexGravity:cfg.gravity;p.vy=Math.min(cfg.fallCap,p.vy+gravity*dt);}
    for(const z of level.interactives||[])if(z.kind==='wind'&&overlap(p,z)&&input.up){p.vy=Math.max(-410,p.vy-z.lift*dt*1.6);p.pound=false}
@@ -250,7 +344,7 @@ function create(level=firstLevel(),easy=false){
    if(p.wall&&dir===p.wall&&p.vy>105)p.vy=105;
    const oldWall=p.wall;p.wall=p.wallGrace?oldWall:0;
    const oldX=p.x;p.x=clamp(p.x+p.vx*dt,0,level.width-p.w);
-   for(const o of level.platforms)if(o.solid&&!o.broken&&overlap(p,o)){
+   for(const o of level.platforms)if(o.solid&&available(o)&&overlap(p,o)){
      const side=oldX+p.w<=o.x+2?1:oldX>=o.x+o.w-2?-1:p.vx>=0?1:-1;p.x=side>0?o.x-p.w:o.x+o.w;p.wall=side;p.wallGrace=.1;p.vx=0;
      if(p.vy>0&&input.up&&Math.abs(p.y-o.y)<30&&!p.ropeLock)p.hang={o,side};
    }
@@ -291,10 +385,10 @@ function create(level=firstLevel(),easy=false){
    if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'&&!o.broken&&s.chase>o.x){o.broken=true;emit('break')}if(p.x<s.chase+35)respawn()}
    if(level.waterY!=null&&p.y+p.h>level.waterY)respawn();
    if(p.y>(level.bounds?.bottom||650)||p.y<((level.bounds?.top||-350)-300))respawn();
-   if((level.exit?(p.ground?.routeId===level.exit.routeId&&Math.abs(p.x+p.w/2-level.exit.x)<55&&(!level.exit.requires||s.inventory.includes(level.exit.requires))):(p.x>=level.finish&&p.ground))&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
+   if((!level.reserve||level.required.every(k=>s.objectives.includes(k)))&&(level.exit?(p.ground?.routeId===level.exit.routeId&&Math.abs(p.x+p.w/2-level.exit.x)<55&&(!level.exit.requires||s.inventory.includes(level.exit.requires))):(p.x>=level.finish&&p.ground))&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
    s.previous={...input};
  }
  return {s,tick,respawn};
 }
-G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,flora,precisionLab,create};
+G.GreenhouseEscapeCore={cfg,firstLevel,makeLevel,chapters,flora,precisionLab,create,reserveChapters,reserveReady,makeReserve};
 })(globalThis);
