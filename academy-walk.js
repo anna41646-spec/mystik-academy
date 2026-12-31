@@ -126,13 +126,16 @@ function createAcademyWalk(atlas){
    t=clamp(t,0,1);const wave=Math.sin(tau*phase),opp=Math.cos(tau*phase);
    const p={hip:144,lean:0,cape:.12,feet:[[-15,267],[17,267]],arms:[-.1,.1],bend:[1,1],turn:0,bob:0};
    switch(name){
+    case 'walk':case 'run':{const fast=name==='run',stride=fast?43:31;const step=i=>{const u=(phase+i*.5)%1,lift=u<.5?0:Math.sin((u-.5)*2*Math.PI)**2;const swing=u<.5?1-4*u:-Math.cos((u-.5)*2*Math.PI);return [stride*swing,267-(fast?26:15)*lift]};p.feet=[step(0),step(1)];p.hip=144+(fast?3:2)*Math.cos(2*tau*phase);p.arms=[wave*(fast?.88:.53),-wave*(fast?.88:.53)];p.lean=fast?.13:.035;p.cape=(fast?.37:.16)+.07*opp;break;}
+    case 'idle':p.hip=144+.65*wave;p.arms=[-.08+.018*wave,.08-.018*wave];p.cape=.10+.025*wave;break;
+    case 'cast':p.arms=[-.35,-1.55];p.feet=[[-18,267],[21,267]];p.lean=.12;p.cape=.23;break;
     case 'takeoff':{const k=Math.sin(Math.PI*t);p.hip=144+12*k-6*t;p.lean=.10*k;p.feet=[[-20,267],[15,267-18*t]];p.arms=[.6*k-.75*t,.4*k-.5*t];p.cape=.18+.24*t;break;}
     case 'rise':p.hip=142;p.feet=[[-27,249],[33,228]];p.arms=[-.72,-1.15];p.lean=.08;p.cape=.27;break;
     case 'apex':p.hip=143;p.feet=[[-34,233],[30,242]];p.arms=[-.44,-.8];p.lean=.02;p.cape=.33;break;
     case 'fall':p.hip=143;p.feet=[[-17,261],[24,249]];p.arms=[-.90,-.55];p.lean=.09;p.cape=.43;break;
     case 'land':{const k=Math.sin(Math.PI*Math.pow(t,.63))*impact;p.hip=144+25*k;p.feet=[[-18,267],[18,267]];p.lean=.17*k;p.arms=[-.3*k,.52*k];p.cape=.10+.22*k;break;}
-    case 'swim':p.hip=144;p.turn=-1.24+.09*wave;p.feet=[[-17+wave*19,249+opp*13],[17-wave*19,249-opp*13]];p.arms=[-1.25+1.05*wave,-1.25-1.05*wave];p.cape=.47+.12*wave;p.bob=opp*1.6;break;
-    case 'float':p.hip=144;p.turn=-.26;p.feet=[[-13+wave*13,256+opp*7],[15-wave*13,256-opp*7]];p.arms=[-.42+wave*.3,-.42-wave*.3];p.cape=.27+.08*wave;p.bob=wave*2;break;
+    case 'swim':p.hip=144;p.turn=1.24+.09*wave;p.feet=[[-17+wave*19,249+opp*13],[17-wave*19,249-opp*13]];p.arms=[-1.25+1.05*wave,-1.25-1.05*wave];p.cape=.47+.12*wave;p.bob=opp*1.6;break;
+    case 'float':p.hip=144;p.turn=.26;p.feet=[[-13+wave*13,256+opp*7],[15-wave*13,256-opp*7]];p.arms=[-.42+wave*.3,-.42-wave*.3];p.cape=.27+.08*wave;p.bob=wave*2;break;
     case 'climb':p.hip=144;p.feet=[[-15,238+wave*19],[19,238-wave*19]];p.arms=[-2.25+.52*wave,-2.25-.52*wave];p.cape=.06;p.lean=.05;break;
     case 'hang':p.hip=144;p.feet=[[-13,249],[19,240]];p.arms=[-2.7,-2.35];p.cape=.02;break;
     case 'swing':p.hip=143;p.feet=[[-28,247],[21,226]];p.arms=[-2.7,-2.4];p.cape=.30+.12*wave;break;
