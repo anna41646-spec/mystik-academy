@@ -26,16 +26,16 @@ function firstLevel(){
  return {width:6220,finish:6090,platforms,sparks,plants,spirits,vines,checkpoints,chaseStart:4850};
 }
 const chapters=[
- ['Пробудження оранжереї','forest.webp','Біг, стрибки та перші заклинання','#c7b66b'],
- ['Королівство гігантських грибів','dusk.webp','Пружні гриби й високі стрибки','#d9a276'],
- ['Сад хижих квітів','forest.webp','Вчасна магія та підкати','#d88d9b'],
- ['Лабіринт живих ліан','forest.webp','Ліани, стіни й таємні стежки','#98bd7d'],
- ['Затоплена оранжерея','falls.webp','Латаття та рухомі платформи','#86d0d5'],
- ['Підземне коріння','moss.webp','Корені, тунелі й вертикальні стрибки','#c6a579'],
- ['Долина отруйних спор','dusk.webp','Спори та захисні квіти','#baa2d9'],
- ['Нічний сад','dusk.webp','Світлові бутони й таємні платформи','#9ec9eb'],
- ['Велике переслідування','forest.webp','Швидка втеча від живого коріння','#e5b675'],
- ['Серце оранжереї','forest.webp','П’ять випробувань для відновлення рівноваги','#f6d996'],
+ ["Королівська оранжерея","forest.webp","Досліджуй оранжерею та живі мости","#c7b66b"],
+ ["Королівство гігантських грибів","dusk.webp","Стрибай між пружними грибами","#d9a276"],
+ ["Лабіринт живого коріння","moss.webp","Знайди печатку внизу і повернися до верхніх воріт","#d88d9b"],
+ ["Озеро отруйних лілій","falls.webp","Долай озеро по плавучих лататтях","#98bd7d"],
+ ["Вежа нескінченних ліан","forest.webp","Піднімайся ярусами до вершини","#86d0d5"],
+ ["Оранжерея догори дриґом","dusk.webp","Відкривай світлові брами дзеркального світу","#c6a579"],
+ ["Світ під листком","moss.webp","Точні стрибки між пелюстками","#baa2d9"],
+ ["Танець зачарованих квітів","dusk.webp","Рухайся в такт музичним платформам","#9ec9eb"],
+ ["Лють королеви оранжереї","forest.webp","Тікай від живого коріння","#e5b675"],
+ ["Серце зачарованої оранжереї","forest.webp","П’ять випробувань для відновлення рівноваги","#f6d996"],
  ['Танець зачарованої оранжереї','moss.webp','Бонусне ритмічне випробування','#e7c2ef']
 ];
 const layouts=[
@@ -88,7 +88,38 @@ function enrichLevel(L){
  }
  return L;
 }
+const courses={"1":{"mode":"bounce","path":[[0,410,330],[390,400,130,"mushroom",790],[570,300,150],[785,210,120,"mushroom",820],[955,110,170],[1190,40,130],[1400,130,135,"mushroom",730],[1585,210,160],[1810,135,125,"mushroom",785],[2010,55,180],[2260,135,165],[2490,230,130,"mushroom",750],[2680,300,195],[2950,410,320]],"sections":["Грибні ворота","Перший відскок","Грибні верхівки","Міст над прірвою","Пружні каскади","Спуск до галявини"],"stops":[0,2,4,7,9,13]},"2":{"mode":"return","path":[[0,410,300],[355,490,180],[595,570,190],[845,645,200],[1110,720,200],[1370,755,250],[1650,700,160],[1450,610,140],[1240,520,150],[1030,430,155],[820,340,155],[610,250,155],[400,160,155],[180,70,165],[0,-20,125]],"sections":["Вхід до коренів","Глибокий тунель","Кам’яне озеро","Печатка коренів","Зворотний підйом","Верхні ворота"],"stops":[0,2,4,5,9,14],"keyAt":5},"3":{"mode":"water","path":[[0,410,275],[350,410,135,"moving",20,18],[560,370,125,"moving",22,18],[760,400,115,"moving",12,24],[950,320,160],[1175,390,125,"moving",20,22],[1370,410,135,"moving",15,18],[1565,350,125,"moving",12,20],[1760,270,190],[2020,350,135,"moving",18,22],[2215,405,140,"moving",18,25],[2420,330,170],[2660,410,280]],"sections":["Берег","Плавучі латаття","Квітковий острів","Хиткі плоти","Водоспад","Протилежний берег"],"stops":[0,1,4,6,8,12]},"4":{"mode":"tower","path":[[0,410,215],[275,320,170],[510,230,170],[735,140,170],[520,50,160],[300,-40,160],[75,-130,165],[300,-220,165],[525,-310,165],[750,-400,165],[525,-490,165],[300,-580,165],[75,-670,175],[320,-760,240]],"sections":["Підніжжя","Перший ярус","Поворот між ліанами","Скляний купол","Високі гілки","Вершина вежі"],"stops":[0,2,4,7,10,13]},"5":{"mode":"mirror","path":[[0,410,300],[365,345,140],[570,265,140],[780,185,165],[1010,255,140],[1220,345,155],[1450,410,210],[1730,330,160],[1955,250,150],[2170,170,170],[2405,255,155],[2630,340,150],[2850,410,260]],"sections":["Дзеркальна брама","Сходи у відображення","Перший розлом","Перехрестя вимірів","Друга призма","Вихід"],"stops":[0,2,4,6,9,12]},"6":{"mode":"macro","path":[[0,410,215],[265,365,80],[400,320,80],[535,275,80],[670,350,90],[820,410,160],[1035,345,75],[1160,275,75],[1285,205,80],[1420,135,95],[1585,215,85],[1730,300,80],[1870,385,90],[2020,410,220]],"sections":["Краплі роси","Тонкі пелюстки","Піщаний берег","Стебло квітки","Листковий спуск","Повернення"],"stops":[0,2,5,8,10,13]},"7":{"mode":"rhythm","path":[[0,410,270],[340,365,110,"moving",12,20],[510,310,110,"moving",12,20],[680,255,115,"moving",12,20],[860,330,145],[1070,410,190],[1325,345,125,"moving",14,20],[1510,285,125,"moving",14,20],[1695,225,130,"moving",14,20],[1890,290,155],[2110,355,160],[2330,410,250]],"sections":["Тиха прелюдія","Ритмічні листки","Квітковий такт","Друга мелодія","Верхні бутони","Фінальний акорд"],"stops":[0,1,4,5,8,11]}};
+function authoredLevel(id){
+ const def=courses[id],meta=chapters[id],platforms=[],sparks=[],plants=[],spirits=[],vines=[],checkpoints=[],hazards=[],interactives=[],collectibles=[],sections=[],route=[];
+ for(const [i,t] of def.path.entries()){
+  const [x,y,w,kind='ground',a=0,b=0]=t,o={x,y,w,h:kind==='ground'?115:24,kind,baseX:x,baseY:y,routeId:i};
+  if(kind==='mushroom')o.bounce=a;
+  if(kind==='moving'){o.amp=a;o.ampY=b;o.period=id===7?Math.PI*2:1.55+i%3*.25;o.water=id===3;}
+  if(id===3&&kind==='ground'&&i!==0&&i!==def.path.length-1)o.water=true;
+  platforms.push(o);route.push(i);
+  const n=Math.min(4,Math.max(1,Math.floor(w/55)));
+  for(let j=0;j<n;j++)sparks.push({x:x+w*(j+1)/(n+1),y:y-35,got:false});
+  if(def.stops.includes(i)){const idx=def.stops.indexOf(i);sections.push({x:x+w/2,y,name:def.sections[idx],routeId:i});if(i!==0&&kind==='ground')checkpoints.push({x:x+w/2-15,y,routeId:i,order:i});}
+  if(i%4===2&&kind!=='mushroom'&&i!==def.keyAt)spirits.push({x:x+w/2,y:y-33,secret:i%8===6,got:false});
+ }
+ const width=Math.max(...platforms.map(o=>o.x+o.w))+60,last=platforms.at(-1),start=platforms[0],lowest=Math.max(...platforms.map(o=>o.y)),highest=Math.min(...platforms.map(o=>o.y));
+ const exit={x:last.x+last.w/2,y:last.y,routeId:last.routeId};
+ if(def.keyAt!=null){const k=platforms[def.keyAt];collectibles.push({x:k.x+k.w*.5,y:k.y-34,kind:'seed',id:'rootSeal',got:false});exit.requires='rootSeal'}
+ const rareAt=platforms[Math.floor(platforms.length*.63)];
+ collectibles.push({x:rareAt.x+rareAt.w*.55,y:rareAt.y-44,kind:'plant',id:id===4?'windbell':id===2?'moonseed':'sunfern',got:false});
+ const crystalAt=platforms[Math.floor(platforms.length*.82)];
+ collectibles.push({x:crystalAt.x+crystalAt.w*.45,y:crystalAt.y-65,kind:'crystal',id:'chapterCrystal'+id,got:false});
+ if(id===1){const a=platforms[9];spirits.push({x:a.x+a.w*.5,y:a.y-100,secret:true,got:false})}
+ if(id===3){for(const i of [4,8]){const a=platforms[i];plants.push({x:a.x+a.w-55,y:a.y-54,w:45,h:54,kind:'flower'})}}
+ if(id===4){for(const i of [2,6,10]){const a=platforms[i];vines.push({x:a.x+a.w*.5,y:a.y-245,length:185})}}
+ if(id===5){for(const i of [3,9]){const a=platforms[i],before=platforms[i-1];a.kind='light';a.active=false;plants.push({x:before.x+before.w*.6,y:before.y-48,w:42,h:48,kind:'light',targetX:a.baseX})}}
+ if(id===6){const a=platforms[5];interactives.push({x:a.x+a.w-20,y:a.y-210,w:90,h:230,kind:'wind',lift:1550})}
+ if(id===7){for(const i of [4,9]){const a=platforms[i];hazards.push({x:a.x+a.w-48,y:a.y-48,w:38,h:48,kind:'spores',period:2,phase:0})}}
+ return {id,title:meta[0],bg:meta[1],theme:meta[3],mode:def.mode,width,finish:exit.x,exit,start:{x:start.x+65,y:start.y},platforms,sparks,plants,spirits,vines,checkpoints,hazards,gates:[],collectibles,interactives,sections,route,bounds:{top:highest-300,bottom:lowest+240},chaseStart:Infinity,water:id===3,waterY:id===3?535:null,rhythm:id===7};
+}
+
 function makeLevel(id=0){
+ if(courses[id])return authoredLevel(id);
  if(id===0)return enrichLevel(Object.assign(firstLevel(),{id,title:chapters[0][0],theme:chapters[0][3],bg:chapters[0][1]}));
  const meta=chapters[id];if(!meta)throw Error('Unknown chapter');
  const platforms=[],sparks=[],plants=[],spirits=[],vines=[],checkpoints=[],hazards=[],gates=[];
@@ -143,8 +174,8 @@ function precisionLab(){
  return {id:0,title:'Внутрішня лабораторія фізики',width:3500,finish:3450,bg:'forest.webp',theme:'#c7b66b',platforms,sparks:[],plants:[],spirits:[],vines:[{x:1800,y:100,length:200}],checkpoints:[],chaseStart:Infinity};
 }
 function create(level=firstLevel(),easy=false){
- const p={x:65,y:410-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
- const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:65,y:410},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,easy};
+ const p={x:level.start?.x??65,y:(level.start?.y??410)-60,w:30,h:60,vx:0,vy:0,face:1,ground:null,coyote:0,buffer:0,glide:0,slide:0,attack:0,shield:easy?2:1,immune:0,wall:0,wallGrace:0,wallLock:0,land:0,gliding:false,jumpCut:false,jumpAge:0,airJump:1,dash:0,dashCooldown:0,dashAir:1,pound:false,rope:null,ropeLock:0,hang:null};
+ const s={level,p,time:0,sparks:0,spirits:0,secrets:0,deaths:0,checkpoint:{x:level.start?.x??65,y:level.start?.y??410,order:0},finished:false,events:[],chase:null,combo:0,lastSpark:-10,previous:{},phase:0,beat:0,rhythmHits:0,inventory:[],herbarium:[],crystals:0,visited:[],damage:0,easy};
  const emit=(type)=>s.events.push(type);
  function respawn(){p.x=s.checkpoint.x;p.y=s.checkpoint.y-60;p.h=60;p.vx=p.vy=0;p.rope=p.hang=p.ground=null;p.wall=p.wallGrace=p.wallLock=p.slide=p.attack=p.buffer=p.coyote=0;p.gliding=false;p.jumpCut=false;p.jumpAge=0;p.airJump=1;p.dash=p.dashCooldown=0;p.dashAir=1;p.pound=false;p.shield=easy?2:1;p.immune=1.1;s.deaths++;s.chase=null;emit('respawn')}
  function hurt(){if(p.immune)return;s.damage++;if(p.shield){p.shield--;p.immune=1.15;p.ground=null;p.coyote=0;p.vy=-250;p.vx=-p.face*140;emit('hurt')}else respawn()}
@@ -224,12 +255,13 @@ function create(level=firstLevel(),easy=false){
    for(const gate of level.gates||[]){if(gate.done||gate.phase!==s.phase)continue;if(p.attack&&Math.hypot(p.x+p.w/2-gate.x,p.y+p.h/2-gate.y)<85){gate.done=true;s.phase++;emit('phase')}else if(p.x>gate.x+55){p.x=gate.x+55;p.vx=0}}
    for(const a of level.collectibles||[])if(!a.got&&Math.hypot(p.x+p.w/2-a.x,p.y+p.h/2-a.y)<40){a.got=true;if(a.kind==='plant'){if(!s.herbarium.includes(a.id))s.herbarium.push(a.id)}else if(a.kind==='seed')s.inventory.push(a.id);else s.crystals++;emit('rare')}
    for(const z of level.interactives||[])if(z.kind==='planter'&&!z.done&&s.inventory.includes(z.seed)&&p.attack&&Math.hypot(p.x+p.w/2-(z.x+z.w/2),p.y+p.h/2-(z.y+z.h/2))<95){const o=level.platforms.find(o=>o.kind==='growth'&&o.baseX===z.targetX);if(o){o.active=true;z.done=true;s.inventory.splice(s.inventory.indexOf(z.seed),1);emit('growth')}}
-   for(const [i,z] of (level.sections||[]).entries())if(p.x>=z.x&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
-   for(const cp of level.checkpoints)if(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground){s.checkpoint=cp;emit('checkpoint')}
+   for(const [i,z] of (level.sections||[]).entries())if((z.routeId!=null?p.ground?.routeId===z.routeId:p.x>=z.x)&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
+   for(const cp of level.checkpoints)if(cp.routeId!=null?(p.ground?.routeId===cp.routeId&&cp.order>(s.checkpoint.order||0)):(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground)){s.checkpoint=cp;emit('checkpoint')}
    if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-420;emit('chase')}
    if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(p.x<s.chase+35)respawn()}
+   if(level.waterY!=null&&p.y+p.h>level.waterY)respawn();
    if(p.y>(level.bounds?.bottom||650)||p.y<((level.bounds?.top||-350)-300))respawn();
-   if(p.x>=level.finish&&p.ground&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
+   if((level.exit?(p.ground?.routeId===level.exit.routeId&&Math.abs(p.x+p.w/2-level.exit.x)<55&&(!level.exit.requires||s.inventory.includes(level.exit.requires))):(p.x>=level.finish&&p.ground))&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
    s.previous={...input};
  }
  return {s,tick,respawn};
