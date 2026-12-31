@@ -255,7 +255,7 @@ function makeReserve(id){
     ['tunnel',370,-865,575,'ground'],['roof',440,-958,180,'wall',{solid:true,h:53}],['leftCave',100,-730,350,'ground'],
     ['center1',450,-630,350,'ground'],['rightCave',850,-515,470,'ground'],['center2',665,-365,300,'ground'],
     ['lowerCave',390,-245,360,'ground'],['lowerBridge',715,-125,350,'ground'],['gateFloor',1000,0,410,'ground'],
-    ['ramp',1360,0,320,'slope',{slope:155}],['pool1',1640,155,100,'leaf'],['pool2',1790,195,120,'ground']
+    ['ramp',1360,0,320,'slope',{slope:155}],['pool1',1695,155,100,'leaf'],['pool2',1790,195,120,'ground']
    ]);
    L.climbs.push({id:'ladder',x:980,y:-1760,w:110,h:220,top:-1750,bottom:-1545});
    cp('bridge',1,'Кореневий міст');cp('tunnel',2,'Вузький тунель');cp('leftCave',3,'Бічні печери');cp('lowerCave',4,'Третій паросток');cp('gateFloor',5,'Кореневий замок');
