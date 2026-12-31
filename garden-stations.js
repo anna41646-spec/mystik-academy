@@ -264,6 +264,7 @@ window.openGardenStation=function(requested,onClose,pose,plantId){
      ;({stage,text,acts,heading}=activity)
      if(tab==='class'||!(garden.botany?.[id]?.run?.phase)){
        acts=primary('На швидкість · Врятуй паросток',timedPruning)+acts
+       if(window.ReserveBotany&&window.GardenRush?.rareModes){for(const [id,variant] of Object.entries(GardenRush.rareModes)){const a=ReserveBotany.byId(Number(id));if(a&&ReserveBotany.isFound(player,a.id))acts+=primary('Рідкісне тренування · '+a.name,()=>GardenRush.open({plant:{name:a.name,id:a.seed},i:variant.color,garden,mutate,render,rareId:a.id}));}}
      }
    }else if(tab==='teacher'){
      const [story,question,right,other,why,success]=fieldwork[which]

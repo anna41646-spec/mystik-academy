@@ -9,8 +9,9 @@ const levels=[
 const titles=['Перші паростки','Глибше коріння','Жовта хвиля','Дикий ріст','Буря в оранжереї']
 const leaves=[[105,193,-.16],[92,116,.26],[142,58,.68],[278,58,.68],[328,116,.26],[315,193,-.16]]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-function round(level){
- const [duration,count,reach,interval,spread]=levels[level]
+const rareModes={1:{name:'Кришталеве коріння',reach:.82,interval:1.12,spread:1.05,color:4},4:{name:'Місячне латаття',reach:1.06,interval:.78,spread:.90,color:1},5:{name:'Пружний гриб',reach:.88,interval:.9,spread:.95,color:2},8:{name:'Світлоцвіт',reach:1.03,interval:.85,spread:.76,color:3}};
+function round(level,rareId=null){
+ let [duration,count,reach,interval,spread]=levels[level];const variant=rareModes[rareId];if(variant){reach*=variant.reach;interval*=variant.interval;spread*=variant.spread;}
  return {level,duration,reach,interval,spread,time:0,next:2,status:'ready',cuts:0,misses:0,
  roots:Array.from({length:count},(_,i)=>({length:.16+.32*((i*3+1)%count)/count,speed:1+.05*Math.sin(i*4)})),
  leaves:leaves.map(()=>({age:0,rest:0})),particles:[],message:'',until:0}
@@ -151,7 +152,7 @@ function draw(g,s,plant,reduced){
  }
  s.particles=s.particles.filter(p=>t-p.time<.45)
 }
-function open({plant,i,garden,mutate,render}){
+function open({plant,i,garden,mutate,render,rareId=null}){
  if(document.getElementById('sprout-rush'))return
  const box=document.createElement('dialog')
  box.id='sprout-rush';box.setAttribute('aria-label','Врятуй паросток')
@@ -166,8 +167,9 @@ function open({plant,i,garden,mutate,render}){
  const $=q=>box.querySelector(q),card=$('.sr-card'),cv=$('canvas'),ctx=cv.getContext('2d')
  ctx.scale(2,2)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let records={...garden.rush?.records},max=clamp(garden.rush?.unlocked||0,0,4)
- let s=round(max),frame=0,revealTimer=0,last=0,dead=false,changed=false
+ const variant=rareModes[rareId],record=variant?garden.reserveRush?.[rareId]:garden.rush,makeRound=level=>round(level,variant?rareId:null);
+ let records={...record?.records},max=clamp(record?.unlocked||0,0,4)
+ let s=makeRound(max),frame=0,revealTimer=0,last=0,dead=false,changed=false
  function close(){
    if(dead)return
    dead=true;clearTimeout(revealTimer);cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',hidden)
@@ -185,7 +187,7 @@ function open({plant,i,garden,mutate,render}){
  document.addEventListener('visibilitychange',hidden)
  window.addEventListener('blur',pause);window.addEventListener('pagehide',pause)
  function paint(){
-   draw(ctx,s,i,reduced)
+   draw(ctx,s,variant?.color??i,reduced)
    $('.sr-clock i').style.width=(1-s.time/s.duration)*100+'%'
    $('.sr-top b').textContent='Рівень '+(s.level+1)+' · '+Math.ceil(s.duration-s.time)+' с'
    const n=s.leaves.filter(l=>l.age).length
@@ -211,15 +213,16 @@ function open({plant,i,garden,mutate,render}){
    function item(tag,t,fn){
      const el=document.createElement(tag);el.textContent=t;if(fn)el.onclick=fn;card.append(el);return el
    }
-   item('small',plant.name+'  ·  '+(s.level+1)+' / 5')
+   item('small',(variant?variant.name+' · рідкісна рослина':plant.name)+'  ·  '+(s.level+1)+' / 5')
    item('h2',ready?titles[s.level]:won?(s.level===4?'Майстриня оранжереї!':'Паросток врятовано!'):status==='pause'?'Пауза':status==='wall'?'Корінь торкнувся горщика':'Рослина загинула')
    if(ready){
      item('p','Протримайся '+s.duration+' с. Зрізай кінчики з позначкою ✂ до того, як вони торкнуться горщика. Прибирай жовті листки, доки не пожовтіли всі шість.')
+     if(variant)item('p',rareId===1?'Коріння росте швидше, зате листя жовтіє рідше.':rareId===4?'Листя потребує частішого догляду.':rareId===5?'Корені ростуть швидше, листя потребує уваги.':'Жовтизна швидше переходить між листками.');
      const bar=item('div','');bar.className='sr-levels'
      levels.forEach((_,j)=>{
        const b=document.createElement('button');b.textContent=(j+1)+(records[j]?' ✓':'')
        b.disabled=j>max;b.setAttribute('aria-pressed',j===s.level)
-       b.onclick=()=>{s=round(j);paint();panel()};bar.append(b)
+       b.onclick=()=>{s=makeRound(j);paint();panel()};bar.append(b)
      })
      item('button','Почати',play).className='sr-main'
    }else if(status==='pause'){
@@ -227,10 +230,10 @@ function open({plant,i,garden,mutate,render}){
    }else{
      item('p',won?'Зрізів — '+s.cuts+'. Точність — '+accuracy()+'%. Рекорд — '+records[s.level]+'%.':
       (status==='wall'?'Зрізай підсвічені корінці раніше. Не чекай червоного кільця.':'Жовтизна переходить на сусідні листки. Починай з тих, які вже мають червоне кільце.')+' Час — '+Math.floor(s.time)+' с із '+s.duration+'.')
-     if(won&&s.level<4)item('button','Наступний рівень',()=>{s=round(s.level+1);paint();panel()}).className='sr-main'
-     item('button','Спробувати ще',()=>{s=round(s.level);play()}).className=won?'':'sr-main'
+     if(won&&s.level<4)item('button','Наступний рівень',()=>{s=makeRound(s.level+1);paint();panel()}).className='sr-main'
+     item('button','Спробувати ще',()=>{s=makeRound(s.level);play()}).className=won?'':'sr-main'
    }
-   if(!ready)item('button','Вибрати рівень',()=>{s=round(s.level);paint();panel()})
+   if(!ready)item('button','Вибрати рівень',()=>{s=makeRound(s.level);paint();panel()})
    item('button','До практикуму',close)
  }
  function accuracy(){return Math.round(100*s.cuts/Math.max(1,s.cuts+s.misses))}
@@ -248,9 +251,8 @@ function open({plant,i,garden,mutate,render}){
      const next=Math.max(max,Math.min(4,s.level+1)),best=Math.max(records[s.level]||0,accuracy())
      const result={unlocked:next,records:{...records,[s.level]:best}}
      if(mutate((_,g)=>{
-       g.rush=result
-       g.botany??={};const entry=g.botany[plant.id]??={}
-       entry.pruned=true;entry.trimBest=Math.max(entry.trimBest||0,accuracy())
+       if(variant){g.reserveRush??={};g.reserveRush[rareId]=result}
+       else{g.rush=result;g.botany??={};const entry=g.botany[plant.id]??={};entry.pruned=true;entry.trimBest=Math.max(entry.trimBest||0,accuracy())}
      })){records=result.records;max=next;changed=true}
      else{close();return}
    }
@@ -286,5 +288,5 @@ function open({plant,i,garden,mutate,render}){
  }
  box.showModal();paint();panel()
 }
-return {open,levels,round,advance,cut,tip}
+return {open,levels,round,advance,cut,tip,rareModes}
 })()
