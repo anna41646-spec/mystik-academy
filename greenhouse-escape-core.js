@@ -299,7 +299,7 @@ function makeReserve(id){
    row([
     ['dock',0,410,540,'ground'],['pad1',625,400,170,'moving',{waterFloat:true,amp:24,ampY:0,period:1.2}],['pad2',885,400,180,'moving',{waterFloat:true,amp:18,ampY:0,period:1.4}],
     ['valveIsland',1110,390,400,'ground'],['upperPad',1580,400,185,'moving',{waterFloat:true,amp:16,ampY:0,period:1.3}],['upperBank',1810,245,310,'ground'],
-    ['bottom1',2080,660,640,'ground'],['airPocket',2470,390,165,'leaf'],['bottom2',2720,660,530,'ground'],['sluiceBank',3200,410,375,'ground'],
+    ['bottom1',2080,660,640,'ground'],['airPocket',2470,390,165,'leaf'],['bottom2',2720,660,530,'ground'],['waterStep',3060,505,220,'leaf'],['sluiceBank',3200,410,375,'ground'],
     ['raft',3630,400,210,'moving',{waterFloat:true,amp:110,ampY:0,period:.8}],['bank2',3990,410,375,'ground'],['endFloor',4360,560,740,'ground']
    ]);
    L.waterZones.push({id:'first',x:540,w:1270,y:410,baseY:410,targetY:410,bottom:720},{id:'second',x:2080,w:1120,y:330,baseY:330,targetY:330,bottom:690},{id:'third',x:3575,w:1525,y:410,baseY:410,targetY:410,bottom:720});
