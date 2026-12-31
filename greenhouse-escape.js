@@ -160,7 +160,7 @@ function mount(host,exit){
  const exitX=L.exit?.x??L.finish+30,exitY=(L.exit?.y??410)-57,locked=(L.reserve&&!L.required.every(k=>s.objectives.includes(k)))||(L.exit?.requires&&!s.inventory.includes(L.exit.requires))||(L.mode==='arena'&&s.phase<L.gates.length);g.strokeStyle=locked?'#aab4a0':'#d3e8a9';g.lineWidth=8;g.beginPath();g.ellipse(exitX,exitY,28,58,0,0,7);g.stroke();if(locked){g.fillStyle='#eee4ba';g.font='13px Georgia';g.textAlign='center';g.fillText(L.mode==='arena'?'Віднови всі печатки':'Виконай завдання',exitX,exitY-70)}
  const v=visual||{x:p.x+p.w/2,y:p.y+p.h,face:p.face,tilt:0,walk:0,land:0};const px=v.x,py=p.ground?p.y+p.h:v.y,dir=v.face>0?2:6,ht=89;
  g.save();g.translate(px,py);if(p.immune&&Math.floor(s.time*12)%2)g.globalAlpha=.5;
- if(heroineRig)heroineRig(g,dir,v.pose,0,0,ht,v.action||'idle');else if(art.hero){const k=ht/art.hero.height,w=art.hero.width*k;g.drawImage(art.hero,-w*.552,-ht,w,ht)}
+ if(!drawApprovedPlatformerHero(g,dir,v,p,s,cycle,0,0,ht)){if(heroineRig)heroineRig(g,dir,v.pose,0,0,ht,v.action||'idle');else if(art.hero){const k=ht/art.hero.height,w=art.hero.width*k;g.drawImage(art.hero,-w*.552,-ht,w,ht)}}
  
  if(s.swimming){g.strokeStyle='#d9f4e3a8';g.lineWidth=1;for(let i=0;i<4;i++){const t=(s.time*.75+i*.25)%1;g.globalAlpha=(1-t)*.65;g.beginPath();g.arc(-p.face*(16+18*t+i*3),-30-28*t,1.8+i%2,0,Math.PI*2);g.stroke()}g.globalAlpha=1}
  g.restore();
@@ -194,7 +194,7 @@ function mount(host,exit){
  if(s.finished)finish();draw()}previous=now;raf=requestAnimationFrame(frame)}
  function dispose(){life.abort();cancelAnimationFrame(raf);heroineRig?.dispose?.();walk?.dispose?.();try{audio?.close().catch(()=>{})}catch{}}
  card('Оранжерея','Завантаження пригоди…',[['Назад',leave]]);
- Promise.all([img('./forest.webp'),img('./heroine-approved-game.webp'),img('./grove.webp'),img('./ledges.webp')]).then(([bg,hero,grove,ledges])=>{if(!root.isConnected)return;art={bg,hero,grove,ledges,backgrounds:{'forest.webp':bg}};if(typeof createAcademyWalk==='function')walk=createAcademyWalk(hero);if(typeof createApprovedHeroineRig==='function')heroineRig=createApprovedHeroineRig(hero);menu();raf=requestAnimationFrame(frame)}).catch(()=>{if(root.isConnected)card('Не вдалося завантажити ресурси','Перевір доступність ігрових файлів.',[['Назад',leave]])});
+ Promise.all([img('./forest.webp'),img('./heroine-approved-game.webp'),img('./grove.webp'),img('./ledges.webp')]).then(([bg,hero,grove,ledges])=>{if(!root.isConnected)return;art={bg,hero,grove,ledges,backgrounds:{'forest.webp':bg}};if(typeof createAcademyWalk==='function')walk=createAcademyWalk(hero);if(typeof createApprovedHeroineRig==='function')heroineRig=createApprovedHeroineRig(hero);approvedHeroineFrames.load();menu();raf=requestAnimationFrame(frame)}).catch(()=>{if(root.isConnected)card('Не вдалося завантажити ресурси','Перевір доступність ігрових файлів.',[['Назад',leave]])});
  return {dispose};
 }
 G.GreenhouseEscape={mount};

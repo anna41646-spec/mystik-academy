@@ -247,33 +247,55 @@ function createApprovedHeroineRig(img){
 // Common renderer for the approved heroine in the academy rooms.
 // The current artwork has a single three-quarter view. Movement still supports eight
 // directions; until real rear/side assets exist, face left or right using this same art.
-function createAcademyHeroineRoom(image){
- let rig=null,lastFacing=2,disposed=false,amount=0,lastTime=0,phase=0,lastCycle=null;
- const poses=createAcademyWalk(image);
- const neutral=poses.actionPose('idle',0,0);
- function render(ctx,dir,cycle,x,y,scale,moving=true){
-   if(disposed||!image.naturalWidth)return;
-   if(!rig)rig=createApprovedHeroineRig(image);
-   const now=performance.now()/1000,dt=lastTime?Math.max(0,Math.min(.10,now-lastTime)):1/60;lastTime=now;
-   const delta=lastCycle===null?0:Math.max(0,Math.min(.28,cycle-lastCycle));lastCycle=cycle;
-   // Feet are driven by distance, not time; no walking in place.
-   const active=moving&&delta>0.00005;
-   if(active){phase=(phase+delta*1.30)%1;if(dir>=1&&dir<=3)lastFacing=2;else if(dir>=5&&dir<=7)lastFacing=6;}
-   amount+=(Number(active)-amount)*(1-Math.exp(-dt*(active?20:27)));
-   const height=scale*175;
-   const side=Math.abs(Math.sin(dir*Math.PI/4)),stride=11+side*7;
-   const p={...neutral,feet:[],arms:[],bend:[1,1]};
-   for(let i=0;i<2;i++){
-     const u=(phase+i*.5)%1,step=u<.5?1-4*u:-Math.cos((u-.5)*Math.PI*2);
-     const lift=u<.5?0:Math.sin((u-.5)*Math.PI*2)**2;
-     p.feet.push([(i?17:-15)+stride*step*amount,267-8.5*lift*amount]);
-     p.arms.push(neutral.arms[i]+Math.sin((phase+i*.5)*Math.PI*2)*.17*amount);
-   }
-   p.hip=144+.9*Math.cos(phase*Math.PI*4)*amount;
-   p.lean=.018*amount;p.cape=.12;p.turn=0;p.bob=0;
-   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   rig(ctx,lastFacing,p,x,y,height,amount>.035?'roomWalk':'idle');ctx.restore();
+// Approved full-body eight-direction frames. No limb stretching.
+const approvedHeroineFrames=(()=>{
+ const names=['static','walk','idle','run','jump','swim','climb'],images={};let started=false;
+ const load=()=>{if(started)return;started=true;for(const name of names){const im=new Image();im.decoding='async';images[name]=im;im.src='./heroine-frames/'+name+'.webp';}};
+ const ready=name=>{const im=images[name];return !!(im?.complete&&im.naturalWidth===(name==='static'?144:1152)&&im.naturalHeight===1856)};
+ function draw(ctx,name,dir,frame,x,y,height){
+   load();if(!ready(name)){name='static';frame=0;if(!ready(name))return false}
+   const im=images[name],row=((Math.round(dir)%8)+8)%8,col=name==='static'?0:((Math.floor(frame)%8)+8)%8,k=height/196;
+   ctx.drawImage(im,col*144,row*232,144,232,x-72*k,y-222*k,144*k,232*k);
+   return true;
  }
- render.dispose=()=>{disposed=true;rig?.dispose();poses.dispose();rig=null};
- return render;
+ return {load,ready,draw};
+})();
+function createAcademyHeroineRoom(image){
+ let disposed=false,phase=0,lastCycle=null,lastDir=0,stopped=0,wasMoving=false;
+ approvedHeroineFrames.load();
+ function render(ctx,dir,cycle,x,y,scale,moving=true){
+   if(disposed)return;
+   const now=performance.now()/1000,delta=lastCycle===null?0:Math.max(0,Math.min(.28,cycle-lastCycle));lastCycle=cycle;
+   lastDir=((Math.round(dir)%8)+8)%8;
+   if(moving&&delta>0)phase=(phase+delta*1.3)%1;
+   if(wasMoving&&!moving)stopped=now;wasMoving=moving;
+   const height=scale*175,name=moving?'walk':'idle',frame=moving?Math.floor(phase*8):Math.floor((now-stopped)*5)%8;
+   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   if(!approvedHeroineFrames.draw(ctx,name,lastDir,frame,x,y,height)&&image.naturalWidth){
+     const width=height*image.naturalWidth/image.naturalHeight;
+     ctx.drawImage(image,x-width*.55,y-height,width,height);
+   }
+   ctx.restore();
+ }
+ render.dispose=()=>{disposed=true};return render;
+}
+// Choose aerial frames according to physics.
+function drawApprovedPlatformerHero(ctx,dir,state,p,s,cycle,x,y,height){
+ let name,frame=0;const action=state?.action||'idle';
+ switch(action){
+ case 'idle':name='idle';frame=Math.floor(s.time*5);break;
+ case 'walk':name='walk';frame=Math.floor(cycle*8);break;
+ case 'run':name='run';frame=Math.floor(cycle*8);break;
+ case 'takeoff':name='jump';frame=Math.min(2,Math.floor(Math.max(0,s.time-p.launch)*30));break;
+ case 'rise':case 'double':case 'wallJump':name='jump';frame=2;break;
+ case 'apex':name='jump';frame=3;break;
+ case 'fall':case 'glide':case 'pound':name='jump';frame=4;break;
+ case 'land':name='jump';frame=Math.min(7,5+Math.floor((1-p.land/.20)*3));break;
+ case 'swim':case 'float':case 'dive':case 'swimUp':name='swim';frame=Math.floor(s.time*(action==='float'?5:10));break;
+ case 'climb':case 'pullup':name='climb';frame=Math.floor(s.time*10);break;
+ case 'hang':name='climb';frame=4;break;
+ case 'swing':name='climb';frame=3;break;
+ default:return false;
+ }
+ return approvedHeroineFrames.draw(ctx,name,dir,frame,x,y,height);
 }
