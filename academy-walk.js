@@ -248,16 +248,31 @@ function createApprovedHeroineRig(img){
 // The current artwork has a single three-quarter view. Movement still supports eight
 // directions; until real rear/side assets exist, face left or right using this same art.
 function createAcademyHeroineRoom(image){
- let rig=null,lastFacing=2,disposed=false;
+ let rig=null,lastFacing=2,disposed=false,amount=0,lastTime=0,phase=0,lastCycle=null;
  const poses=createAcademyWalk(image);
+ const neutral=poses.actionPose('idle',0,0);
  function render(ctx,dir,cycle,x,y,scale,moving=true){
    if(disposed||!image.naturalWidth)return;
    if(!rig)rig=createApprovedHeroineRig(image);
-   if(dir>=1&&dir<=3)lastFacing=2;else if(dir>=5&&dir<=7)lastFacing=6;
-   const height=scale*243,phase=((cycle%1)+1)%1;
-   const pose=moving?poses.actionPose('walk',0,phase):null;
+   const now=performance.now()/1000,dt=lastTime?Math.max(0,Math.min(.10,now-lastTime)):1/60;lastTime=now;
+   const delta=lastCycle===null?0:Math.max(0,Math.min(.28,cycle-lastCycle));lastCycle=cycle;
+   // Feet are driven by distance, not time; no walking in place.
+   const active=moving&&delta>0.00005;
+   if(active){phase=(phase+delta*1.30)%1;if(dir>=1&&dir<=3)lastFacing=2;else if(dir>=5&&dir<=7)lastFacing=6;}
+   amount+=(Number(active)-amount)*(1-Math.exp(-dt*(active?20:27)));
+   const height=scale*175;
+   const side=Math.abs(Math.sin(dir*Math.PI/4)),stride=11+side*7;
+   const p={...neutral,feet:[],arms:[],bend:[1,1]};
+   for(let i=0;i<2;i++){
+     const u=(phase+i*.5)%1,step=u<.5?1-4*u:-Math.cos((u-.5)*Math.PI*2);
+     const lift=u<.5?0:Math.sin((u-.5)*Math.PI*2)**2;
+     p.feet.push([(i?17:-15)+stride*step*amount,267-8.5*lift*amount]);
+     p.arms.push(neutral.arms[i]+Math.sin((phase+i*.5)*Math.PI*2)*.17*amount);
+   }
+   p.hip=144+.9*Math.cos(phase*Math.PI*4)*amount;
+   p.lean=.018*amount;p.cape=.12;p.turn=0;p.bob=0;
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   rig(ctx,lastFacing,pose,x,y,height,moving?'walk':'idle');ctx.restore();
+   rig(ctx,lastFacing,p,x,y,height,amount>.035?'roomWalk':'idle');ctx.restore();
  }
  render.dispose=()=>{disposed=true;rig?.dispose();poses.dispose();rig=null};
  return render;
