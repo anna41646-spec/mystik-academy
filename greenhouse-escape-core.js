@@ -288,7 +288,7 @@ function create(level=firstLevel(),easy=false){
    for(const [i,z] of (level.sections||[]).entries())if((z.gatePhase!=null?s.phase>z.gatePhase:z.routeId!=null?p.ground?.routeId===z.routeId:p.x>=z.x)&&!s.visited.includes(i)){s.visited.push(i);emit('section')}
    for(const cp of level.checkpoints)if(cp.routeId!=null?(p.ground?.routeId===cp.routeId&&cp.order>(s.checkpoint.order||0)):(cp.x>s.checkpoint.x&&p.x>=cp.x&&p.ground)){s.checkpoint=cp;emit('checkpoint')}
    if(p.x>=level.chaseStart&&s.chase===null){s.chase=p.x-(level.chaseLead||420);emit('chase')}
-   if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(p.x<s.chase+35)respawn()}
+   if(s.chase!==null){s.chase+=dt*(level.chaseSpeed||180);if(level.mode==='chase')for(const o of level.platforms)if(o.kind==='fragile'&&!o.broken&&s.chase>o.x){o.broken=true;emit('break')}if(p.x<s.chase+35)respawn()}
    if(level.waterY!=null&&p.y+p.h>level.waterY)respawn();
    if(p.y>(level.bounds?.bottom||650)||p.y<((level.bounds?.top||-350)-300))respawn();
    if((level.exit?(p.ground?.routeId===level.exit.routeId&&Math.abs(p.x+p.w/2-level.exit.x)<55&&(!level.exit.requires||s.inventory.includes(level.exit.requires))):(p.x>=level.finish&&p.ground))&&s.phase===(level.gates||[]).length){s.finished=true;emit('finish')}
