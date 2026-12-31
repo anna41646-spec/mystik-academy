@@ -248,7 +248,50 @@ function createApprovedHeroineRig(img){
 // The current artwork has a single three-quarter view. Movement still supports eight
 // directions; until real rear/side assets exist, face left or right using this same art.
 // Approved full-body eight-direction frames. No limb stretching.
+/* Interim two-foot cycle, made from the approved static artwork.
+ * Only rigid transforms; no limb stretching, full-body image regeneration, or mirroring.
+ * The true 16 independently drawn poses are still a separate art task. */
+function makeTwoFootWalk(staticImage,dir){
+ const specs=[
+ {p:[[56,166],[72,166],[72,222],[55,222]],q:[[72,166],[88,166],[88,222],[72,222]],a:[64,168],b:[80,168]},
+ {p:[[56,166],[72,166],[73,190],[75,202],[81,209],[81,222],[55,222]],e:[[55,167],[85,167],[85,198],[94,207],[94,223],[54,223]],a:[65,168],b:[77,168]},
+ {p:[[55,166],[75,166],[76,192],[80,202],[90,207],[90,222],[55,222]],e:[[55,167],[78,167],[78,191],[92,205],[92,223],[54,223]],a:[66,168],b:[61,166]},
+ {p:[[65,183],[82,180],[83,198],[94,207],[95,222],[65,222]],e:[[53,190],[65,185],[82,180],[84,198],[97,208],[97,223],[53,223]],a:[74,184],b:[64,187]},
+ {p:[[55,187],[71,187],[71,222],[55,222]],q:[[71,187],[87,187],[87,222],[71,222]],a:[63,188],b:[79,188]},
+ {p:[[66,186],[81,188],[82,221],[46,221],[46,209],[58,201]],e:[[49,188],[85,186],[88,223],[45,223],[45,208],[57,199]],a:[72,188],b:[81,188]},
+ {p:[[56,167],[84,167],[86,222],[48,222],[48,207],[58,200]],e:[[55,167],[87,167],[88,223],[46,223],[46,207],[56,198]],a:[72,168],b:[79,167]},
+ {p:[[67,168],[86,168],[87,222],[57,222],[57,209],[65,199]],e:[[55,168],[88,168],[90,223],[46,223],[46,209],[56,198]],a:[76,169],b:[64,169]}
+ ];
+ const s=specs[dir],W=144,H=232,create=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+ const src=create(),g=src.getContext('2d');g.drawImage(staticImage,0,dir*H,W,H,0,0,W,H);
+ const poly=(ctx,pts)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath()};
+ const patch=pts=>{const c=create(),q=c.getContext('2d');poly(q,pts);q.clip();q.drawImage(src,0,0);return c};
+ const near=patch(s.p),far=s.q?patch(s.q):patch(s.p);
+ if(!s.q){const q=far.getContext('2d');q.globalCompositeOperation='source-atop';q.fillStyle='rgba(20,12,8,.13)';q.fillRect(0,0,W,H)}
+ const body=create(),b=body.getContext('2d');b.drawImage(src,0,0);b.globalCompositeOperation='destination-out';b.fillStyle='#000';for(const p of s.e?[s.e]:[s.p,s.q]){poly(b,p);b.fill()}
+ const side=Math.sin(dir*Math.PI/4),depth=Math.cos(dir*Math.PI/4),front=dir===0||dir===4;
+ function foot(phase){let t=((phase%1)+1)%1,stance=t<.57;const u=stance?t/.57:(t-.57)/.43;return {stride:stance?1-2*u:-Math.cos(Math.PI*u),lift:stance?0:Math.sin(Math.PI*u)}}
+ const frames=[];
+ for(let i=0;i<16;i++){
+   const phase=i/16,legs=[foot(phase),foot(phase+.5)],f=create(),q=f.getContext('2d',{willReadFrequently:true});
+   const bob=.7*(1-Math.cos(4*Math.PI*phase));
+   const put=(img,origin,pivot,pose,index)=>{
+     const shiftX=side*1.5*pose.stride+(front?(index?1:-1)*.7:0),shiftY=depth*4*pose.stride-pose.lift*(front?7:9);
+     const angle=-side*.37*pose.stride+(front?(index?1:-1)*.025:0);
+     q.save();q.translate(pivot[0]+shiftX,pivot[1]+shiftY+bob);q.rotate(angle);q.translate(-origin[0],-origin[1]);q.drawImage(img,0,0);q.restore();
+   };
+   put(far,s.q?s.b:s.a,s.b,legs[1],1);put(near,s.a,s.a,legs[0],0);
+   q.drawImage(body,0,bob);
+   const pix=q.getImageData(0,0,W,H).data;let anchor=H-1;
+   outer:for(let y=H-1;y>=0;y--)for(let x=0;x<W;x++)if(pix[(y*W+x)*4+3]>128){anchor=y+1;break outer}
+   frames.push({image:f,anchor});
+ }
+ for(const temporary of [src,near,far,body])temporary.width=temporary.height=0;
+ return frames;
+}
+
 const approvedHeroineFrames=(()=>{
+ const correctedWalk=new Map();
  const names=['static','walk','idle','run','jump','swim','climb'],images={};let started=false;
  const load=()=>{if(started)return;started=true;for(const name of names){const im=new Image();im.decoding='async';images[name]=im;im.src='./heroine-frames/'+name+'.webp';}};
  const ready=name=>{const im=images[name];return !!(im?.complete&&im.naturalWidth===(name==='static'?144:1152)&&im.naturalHeight===1856)};
@@ -259,7 +302,20 @@ const approvedHeroineFrames=(()=>{
  };
  const groundX=[72,73,74,73.5,72,70,69,70];
  function draw(ctx,name,dir,frame,x,y,height){
-   load();if(!ready(name)){name='static';frame=0;if(!ready(name))return false}
+   load();
+   if(name==='walk'){
+     const row=((Math.round(dir)%8)+8)%8;
+     if(ready('static')){
+       try{
+         if(!correctedWalk.has(row))correctedWalk.set(row,makeTwoFootWalk(images.static,row));
+         const pose=correctedWalk.get(row)[((Math.floor(frame)%16)+16)%16],k=height/196;
+         ctx.drawImage(pose.image,x-groundX[row]*k,y-pose.anchor*k,144*k,232*k);
+         return true;
+       }catch(e){correctedWalk.delete(row)}
+     }
+     frame=Math.floor(frame/2);
+   }
+   if(!ready(name)){name='static';frame=0;if(!ready(name))return false}
    const im=images[name],row=((Math.round(dir)%8)+8)%8,col=name==='static'?0:((Math.floor(frame)%8)+8)%8,k=height/196;
    const grounded=groundRows[name],anchor=grounded?grounded[row][col]:222,ax=grounded?groundX[row]:72;
    ctx.drawImage(im,col*144,row*232,144,232,x-ax*k,y-anchor*k,144*k,232*k);
@@ -289,7 +345,7 @@ function createHeroTiming(opts={}){
 }
 function createAcademyHeroineRoom(image){
  let disposed=false,lastCycle=null,lastDir=null,lastWorld=null,lastNow=null,candidate=-1,turnAge=0,lastWalkingFrame=0;
- const timing=createHeroTiming({frames:8,stride:.72});
+ const timing=createHeroTiming({frames:16,stride:.72});
  approvedHeroineFrames.load();
  function render(ctx,dir,cycle,x,y,scale,moving=true,world=null){
    if(disposed)return;
@@ -326,7 +382,7 @@ function drawApprovedPlatformerHero(ctx,dir,state,p,s,cycle,x,y,height){
  let name,frame=0;const action=state?.action||'idle';
  switch(action){
  case 'idle':name='idle';frame=Math.floor(s.time*5);break;
- case 'walk':name='walk';frame=Math.floor(cycle*8);break;
+ case 'walk':name='walk';frame=Math.floor(cycle*16);break;
  case 'run':name='run';frame=Math.floor(cycle*8);break;
  case 'takeoff':name='jump';frame=Math.min(2,Math.floor(Math.max(0,s.time-p.launch)*30));break;
  case 'rise':case 'double':case 'wallJump':name='jump';frame=2;break;
