@@ -53,7 +53,7 @@ function begin(host,bg,hero,prof,gestures,profWalk,sprites){
  function navigate(q){route=findPath(pos,q);}
  function scale(){return base*z;}
  function limit(){const s=scale();offset[0]=CW>=W*s?(CW-W*s)/2:clamp(offset[0],CW-W*s,0);offset[1]=CH>=H*s?(CH-H*s)/2:clamp(offset[1],CH-H*s,0);}
- function resize(){const r=host.getBoundingClientRect();CW=Math.max(1,r.width);CH=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);base=Math.max(CW/W,CH/H);offset=[CW*.5-pos[0]*scale(),CH*.62-pos[1]*scale()];limit();}
+ function resize(){const r=host.getBoundingClientRect();CW=Math.max(1,r.width);CH=Math.max(1,r.height);dpr=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);base=Math.max(CW/W,CH/H);offset=[CW*.5-pos[0]*scale(),CH*.62-pos[1]*scale()];limit();}
  function zoom(next,x=CW/2,y=CH/2){const s=scale();z=clamp(next,Math.min(CW/W,CH/H)/base,2.8);const k=scale()/s;offset=[x-(x-offset[0])*k,y-(y-offset[1])*k];limit();}
  function point(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
  function world(p){return [(p[0]-offset[0])/scale(),(p[1]-offset[1])/scale()];}

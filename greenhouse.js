@@ -663,6 +663,43 @@ function drawProfessorEyelids(g,dir,phase){
  }
  g.restore();
 }
+/* Native-detail professor walk. Static approved texture, rigid boot movement.
+ * Two feet 180 degrees apart; no resizing of body parts. Only the hidden side boot
+ * is reconstructed from the visible boot. Keep legacy painted frames as fallback. */
+function createProfessorHDGait(atlas){
+ const W=320,H=480,parts=new Map();
+ const specs=[
+ {p:[[129,390],[160,390],[160,459],[128,459]],q:[[160,390],[191,390],[193,459],[160,459]],a:[145,392],b:[176,392]},
+ {p:[[125,389],[157,389],[160,420],[177,438],[178,460],[124,460]],q:[[157,389],[185,389],[190,428],[206,441],[206,458],[177,460],[177,438],[160,420]],a:[143,391],b:[173,391]},
+ {p:[[132,389],[162,389],[168,419],[196,438],[197,459],[131,459]],a:[147,391],b:[141,391]},
+ {p:[[150,411],[179,411],[186,430],[209,438],[209,459],[150,459]],q:[[126,411],[150,411],[150,459],[126,459]],a:[165,413],b:[138,413]},
+ {p:[[129,409],[159,409],[159,459],[127,459]],q:[[159,409],[193,409],[194,459],[159,459]],a:[144,410],b:[176,410]},
+ {p:[[157,411],[194,410],[195,459],[157,459]],q:[[137,411],[157,411],[157,459],[115,459],[115,438],[132,426]],a:[176,413],b:[149,413]},
+ {p:[[145,390],[176,390],[190,423],[190,459],[122,459],[122,438],[143,425]],a:[167,392],b:[173,392]},
+ {p:[[162,389],[191,389],[195,459],[143,459],[143,439],[158,420]],q:[[133,389],[162,389],[158,420],[143,439],[143,459],[112,459],[112,439],[128,427]],a:[177,391],b:[148,391]}
+ ];
+ function canvas(){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
+ function polygon(g,p){g.beginPath();for(let i=0;i<p.length;i++)i?g.lineTo(...p[i]):g.moveTo(...p[i]);g.closePath()}
+ function prepare(dir){
+  const s=specs[dir],src=canvas(),g=src.getContext('2d');g.drawImage(atlas,0,dir*H,W,H,0,0,W,H);
+  function patch(p){const c=canvas(),q=c.getContext('2d');polygon(q,p);q.clip();q.drawImage(src,0,0);return c}
+  const near=patch(s.p),far=patch(s.q||s.p),body=canvas(),b=body.getContext('2d');b.drawImage(src,0,0);b.globalCompositeOperation='destination-out';b.fillStyle='#000';for(const p of s.q?[s.p,s.q]:[s.p]){polygon(b,p);b.fill()}
+  if(!s.q){const q=far.getContext('2d');q.globalCompositeOperation='source-atop';q.fillStyle='rgba(25,15,8,.15)';q.fillRect(0,0,W,H)}
+  src.width=src.height=0;
+  return {near,far,body,s};
+ }
+ function draw(g,dir,frame){
+  if(!parts.has(dir))parts.set(dir,prepare(dir));const {near,far,body,s}=parts.get(dir);
+  const t=frame/16,side=Math.sin(dir*Math.PI/4),depth=Math.cos(dir*Math.PI/4);
+  const foot=(phase)=>{let p=((phase%1)+1)%1;const stance=p<.56,u=stance?p/.56:(p-.56)/.44;return {stride:stance?1-2*u:-Math.cos(Math.PI*u),lift:stance?0:Math.sin(Math.PI*u)}};
+  const a=foot(t),b=foot(t+.5),bob=(1-Math.cos(4*Math.PI*t))*.65;
+  g.save();g.translate(0,9);g.scale(240/W,360/H);g.translate(0,-bob);
+  function put(im,origin,pivot,f,hidden){g.save();g.translate(pivot[0]+side*f.stride*3,pivot[1]+depth*f.stride*3-f.lift*7+(hidden?1:0));g.rotate(-side*f.stride*.19);g.translate(-origin[0],-origin[1]);g.drawImage(im,0,0);g.restore()}
+  put(far,s.q?s.b:s.a,s.b,b,!s.q);put(near,s.a,s.a,a,false);g.drawImage(body,0,0);g.restore();
+ }
+ draw.dispose=()=>{for(const p of parts.values())for(const c of [p.near,p.far,p.body])c.width=c.height=0;parts.clear()};return draw;
+}
+
 function approvedHerbalRig(assets,fallback,dialogue=false){
  // Use the native 320 x 480 directional artwork instead of the old 128 x 192 texture.
  // The logical 240 x 360 coordinates and ground anchor remain exactly the same.
@@ -671,8 +708,8 @@ function approvedHerbalRig(assets,fallback,dialogue=false){
  const ok=(name,w,h)=>assets[name]?.naturalWidth===w&&assets[name]?.naturalHeight===h;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  const gestures={invite:0,hello:1,teach:2,point:3,read:4,page:5,praise:6,warn:7,sow:8,water:9,prune:10,transplant:11,inspect:12,think:13,applause:14,farewell:15,help:3};
- let last='',start=null,previousTime=null;
- return function(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side',direction=null){
+ let last='',start=null,previousTime=null,hdGait=null;
+ function render(action='idle',t=performance.now()/1000,phase=0,side=1,pace=0,cue=null,heading='side',direction=null){
   if(start===null||t<previousTime)start=t;previousTime=t;
   const dir=Number.isInteger(direction)?((direction%8)+8)%8:heading==='back'?4:heading==='front'?0:side<0?6:2;
   let kind=ok('static-hd',320,3840)?'static-hd':'static',frame=0,gesture=gestures[action];
@@ -680,6 +717,8 @@ function approvedHerbalRig(assets,fallback,dialogue=false){
    kind='gestures';frame=gesture;
   }else if(dialogue&&ok('portrait',829,1414)){
    kind='portrait';
+  }else if(!dialogue&&!reduced&&pace>.22&&ok('static-hd',320,3840)){
+   kind='walk-hd';frame=((Math.floor(phase*16/(2*Math.PI))%16)+16)%16;
   }else if(!reduced&&pace>.22&&ok('walk',896,1536)){
    kind='walk';frame=((Math.floor(phase*7/(2*Math.PI))%7)+7)%7;
   }else if(kind==='static'&&!ok('static',128,1536)){
@@ -690,7 +729,10 @@ function approvedHerbalRig(assets,fallback,dialogue=false){
   const key=kind+':'+dir+':'+frame+':'+blink;if(key===last)return canvas;last=key;
   g.setTransform(canvas.width/240,0,0,canvas.height/360,0,0);
   g.clearRect(0,0,240,360);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-  if(kind==='gestures'){
+  if(kind==='walk-hd'){
+    if(!hdGait)hdGait=createProfessorHDGait(assets['static-hd']);
+    hdGait(g,dir,frame);
+  }else if(kind==='gestures'){
     g.drawImage(assets.gestures,(frame%4)*160,Math.floor(frame/4)*192,160,192,0,48,240,288);
   }else if(kind==='portrait'){
     // Exact approved high-resolution portrait, with only registered eye patches changing.
@@ -707,7 +749,8 @@ function approvedHerbalRig(assets,fallback,dialogue=false){
     if(blink)drawProfessorEyelids(g,dir,blink);
   }
   return canvas;
- };
+ }
+ render.dispose=()=>{hdGait?.dispose();hdGait=null;canvas.width=canvas.height=0};return render;
 }
 
 function mountLiveGreenhouse(c){
@@ -985,7 +1028,7 @@ function mountLiveGreenhouse(c){
    rendered="";compact(false);
    const rotated=!firstSize && (W>H)!==(r.width>r.height);
    W=Math.max(1,r.width);H=Math.max(1,r.height);
-   dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+   dpr=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
    base=Math.max(W/SW,H/SH);z=Math.max(1,Math.min(z,H*.82/(base*278)));ox=W*.5-(rotated?X:px)*scale();oy=H*.5-(rotated?Y:py)*scale();limit();firstSize=false;
  }
  function keepInFrame(){
@@ -1163,7 +1206,7 @@ function mountLiveGreenhouse(c){
    if(choice&&(choice.approach?[choice.approach]:approachPoints(choice.poly)).some(a=>Math.hypot(X-a[0],Y-a[1])<42))offer(choice);
  }
 const mo=new MutationObserver(()=>{if(!h.isConnected)dispose();});mo.observe(c,{childList:true});function dispose(){if(disposed)return;disposed=true;if(window.gardenArt===art)delete window.gardenArt;cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();
- drawWalk.dispose?.();if(teacher.im)teacher.im.width=teacher.im.height=0;cv.width=cv.height=0;
+ drawWalk.dispose?.();pose.dispose?.();if(teacher.im)teacher.im.width=teacher.im.height=0;cv.width=cv.height=0;
  for(const o of stools)o.im.width=o.im.height=0;
  for(const o of sorted)o.alpha=null;
  for(const img of [idle,...Object.values(ims)]){

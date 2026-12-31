@@ -309,6 +309,7 @@ const approvedHeroineFrames=(()=>{
      if(ready('static-hd')||ready('static')){
        try{
          const source=ready('static-hd')?'static-hd':'static',key=source+':'+row;
+         if(source==='static-hd'){const lowKey='static:'+row;for(const f of correctedWalk.get(lowKey)||[])f.image.width=f.image.height=0;correctedWalk.delete(lowKey)}
          if(!correctedWalk.has(key)){
            // Bound the HD walk cache to three directions (~26 MB of decoded RGBA).
            while(correctedWalk.size>=3){const first=correctedWalk.keys().next().value;for(const f of correctedWalk.get(first))f.image.width=f.image.height=0;correctedWalk.delete(first)}
@@ -316,11 +317,13 @@ const approvedHeroineFrames=(()=>{
          }
          const frames=correctedWalk.get(key);correctedWalk.delete(key);correctedWalk.set(key,frames);
          const pose=frames[((Math.floor(frame)%16)+16)%16],k=height/196;
+         ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
          ctx.drawImage(pose.image,x-groundX[row]*k,y-pose.anchor*k,144*k,232*k);
          return true;
        }catch(e){for(const key of ['static-hd:'+row,'static:'+row]){for(const f of correctedWalk.get(key)||[])f.image.width=f.image.height=0;correctedWalk.delete(key)}}
      }
-     frame=Math.floor(frame/2);
+     if(ready('static-hd'))name='static';
+     else frame=Math.floor(frame/2);
    }
    if((name==='static'||name==='idle'&&Math.floor(frame)%8===0)&&ready('static-hd')){
      const row=((Math.round(dir)%8)+8)%8,k=height/196;
