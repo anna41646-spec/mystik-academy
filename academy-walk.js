@@ -117,6 +117,64 @@ function createAcademyWalk(atlas){
    }
    ctx.restore();
  }
+
+ // Platformer-only articulated animation. No changes to the academy's original walk.
+ // Angles are radians; the original approved profile textures are reused.
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ function actionPose(name,t,phase,impact=1){
+   t=clamp(t,0,1);const wave=Math.sin(tau*phase),opp=Math.cos(tau*phase);
+   const p={hip:144,lean:0,cape:.12,feet:[[-15,267],[17,267]],arms:[-.1,.1],bend:[1,1],turn:0,bob:0};
+   switch(name){
+    case 'takeoff':{const k=Math.sin(Math.PI*t);p.hip=144+12*k-6*t;p.lean=.10*k;p.feet=[[-20,267],[15,267-18*t]];p.arms=[.6*k-.75*t,.4*k-.5*t];p.cape=.18+.24*t;break;}
+    case 'rise':p.hip=142;p.feet=[[-27,249],[33,228]];p.arms=[-.72,-1.15];p.lean=.08;p.cape=.27;break;
+    case 'apex':p.hip=143;p.feet=[[-34,233],[30,242]];p.arms=[-.44,-.8];p.lean=.02;p.cape=.33;break;
+    case 'fall':p.hip=143;p.feet=[[-17,261],[24,249]];p.arms=[-.90,-.55];p.lean=.09;p.cape=.43;break;
+    case 'land':{const k=Math.sin(Math.PI*Math.pow(t,.63))*impact;p.hip=144+25*k;p.feet=[[-18,267],[18,267]];p.lean=.17*k;p.arms=[-.3*k,.52*k];p.cape=.10+.22*k;break;}
+    case 'swim':p.hip=144;p.turn=-1.24+.09*wave;p.feet=[[-17+wave*19,249+opp*13],[17-wave*19,249-opp*13]];p.arms=[-1.25+1.05*wave,-1.25-1.05*wave];p.cape=.47+.12*wave;p.bob=opp*1.6;break;
+    case 'float':p.hip=144;p.turn=-.26;p.feet=[[-13+wave*13,256+opp*7],[15-wave*13,256-opp*7]];p.arms=[-.42+wave*.3,-.42-wave*.3];p.cape=.27+.08*wave;p.bob=wave*2;break;
+    case 'climb':p.hip=144;p.feet=[[-15,238+wave*19],[19,238-wave*19]];p.arms=[-2.25+.52*wave,-2.25-.52*wave];p.cape=.06;p.lean=.05;break;
+    case 'hang':p.hip=144;p.feet=[[-13,249],[19,240]];p.arms=[-2.7,-2.35];p.cape=.02;break;
+    case 'swing':p.hip=143;p.feet=[[-28,247],[21,226]];p.arms=[-2.7,-2.4];p.cape=.30+.12*wave;break;
+    case 'glide':p.hip=144;p.feet=[[-30,254],[16,242]];p.arms=[-.95,-1.35];p.cape=.57;p.lean=.10;break;
+    case 'slide':p.hip=174;p.feet=[[-35,267],[42,267]];p.arms=[.68,-.65];p.lean=.30;p.cape=.34;break;
+    case 'dash':p.hip=143;p.feet=[[-35,254],[28,231]];p.arms=[.55,-1.05];p.lean=.32;p.cape=.72;break;
+    case 'pound':p.hip=144;p.feet=[[-7,267],[12,264]];p.arms=[-.85,-.95];p.cape=.48;break;
+    default:break;
+   }return p;
+ }
+ function blendPose(a,b,t){
+   if(!a)return b;const r={};for(const k of ['hip','lean','cape','turn','bob'])r[k]=mix(a[k],b[k],t);
+   for(const k of ['arms','bend'])r[k]=a[k].map((x,i)=>mix(x,b[k][i],t));
+   r.feet=a.feet.map((v,i)=>v.map((x,j)=>mix(x,b.feet[i][j],t)));return r;
+ }
+ draw.actionPose=actionPose;
+ draw.blendPose=blendPose;
+ draw.action=function(ctx,dir,pose,px,py,scale){
+   const d=2;if(!cache.has(d))cache.set(d,prepare(d));
+   const {farBoot,farThigh,arm,boot,thigh}=shared,{body,cape}=cache.get(d);
+   const h=pose.hip,lean=pose.lean;
+   ctx.save();ctx.translate(px,py);
+   ctx.scale(dir===6?-scale:scale,scale);
+   // Rotate swimming about the torso rather than the soles.
+   if(pose.turn){ctx.translate(0,-95);ctx.rotate(pose.turn);ctx.translate(0,95)}
+   ctx.translate(-96,-267+pose.bob);
+   function layer(img,x,y,a,dx=0,dy=0,sx=1,sy=1){ctx.save();ctx.translate(x+dx,y+dy);ctx.rotate(a);ctx.scale(sx,sy);ctx.drawImage(img,-x,-y);ctx.restore()}
+   function leg(i){
+     const hx=96+(i?3:-3),hy=h,fx=96+pose.feet[i][0],fy=pose.feet[i][1]-12;
+     let vx=fx-hx,vy=fy-hy,dist=Math.max(1,Math.hypot(vx,vy));
+     const bend=Math.sqrt(Math.max(0,56*56-dist*dist*.25))*(pose.bend[i]||1);
+     const kx=hx+vx*.5+bend*vy/dist,ky=hy+vy*.5-bend*vx/dist;
+     const a=-Math.atan2(kx-hx,ky-hy),b=-Math.atan2(fx-kx,fy-ky);
+     ctx.save();ctx.translate(hx,hy);ctx.rotate(a);ctx.scale(1.03,(Math.hypot(kx-hx,ky-hy)+3)/25);ctx.drawImage(i?thigh:farThigh,-85,-165);ctx.restore();
+     ctx.save();ctx.translate(fx,fy-Math.max(0,Math.sin(b)*16-1));ctx.rotate(b);ctx.scale(1,Math.hypot(fx-kx,fy-ky)/62);ctx.drawImage(i?boot:farBoot,-100,-257);ctx.restore();
+   }
+   function sleeve(i){layer(arm,97,111,pose.arms[i],i?0:-6,h-144,1,1)}
+   sleeve(0);layer(cape,81,120,pose.cape,0,h-144);
+   leg(0);leg(1);
+   layer(body,96,144,lean,0,h-144);sleeve(1);
+   ctx.restore();
+ };
  draw.dispose=()=>{
    for(const set of [...cache.values(),shared||{}]){
      for(const canvas of Object.values(set))canvas.width=canvas.height=0;
