@@ -1,0 +1,39 @@
+{
+  "level": "GH-L04",
+  "style": 4,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "entry": 0,
+    "firstBank": 1,
+    "arch": 1,
+    "roof": 0,
+    "high1": 1,
+    "high2": 1,
+    "high3": 1,
+    "lower1": 1,
+    "island1": 0,
+    "island2": 1,
+    "island3": 0,
+    "island4": 1,
+    "island5": 0,
+    "herbBank": 1,
+    "herb1": 1,
+    "herb2": 1,
+    "herb3": 1,
+    "altar": 1
+  },
+  "special": {
+    "flowerDoor": "gate"
+  },
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

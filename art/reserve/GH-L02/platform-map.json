@@ -1,0 +1,39 @@
+{
+  "level": "GH-L02",
+  "style": 1,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "entrance": 0,
+    "bridge": 1,
+    "root1": 1,
+    "root2": 1,
+    "root3": 1,
+    "root4": 0,
+    "tunnel": 0,
+    "roof": 0,
+    "leftCave": 0,
+    "center1": 0,
+    "rightCave": 0,
+    "center2": 0,
+    "lowerCave": 0,
+    "lowerBridge": 1,
+    "gateFloor": 0,
+    "ramp": 1,
+    "pool1": 1,
+    "pool2": 0
+  },
+  "special": {
+    "rootDoor": "gate"
+  },
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

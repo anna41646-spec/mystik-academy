@@ -1,0 +1,36 @@
+{
+  "level": "GH-L05",
+  "style": 5,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "dock": 0,
+    "pad1": 1,
+    "pad2": 1,
+    "valveIsland": 0,
+    "upperPad": 1,
+    "upperBank": 0,
+    "bottom1": 0,
+    "airPocket": 1,
+    "bottom2": 0,
+    "waterStep": 1,
+    "sluiceBank": 0,
+    "raft": 1,
+    "bank2": 0,
+    "endFloor": 0
+  },
+  "special": {
+    "sluice": "gate",
+    "endDoor": "gate"
+  },
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

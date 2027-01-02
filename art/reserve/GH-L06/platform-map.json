@@ -1,0 +1,45 @@
+{
+  "level": "GH-L06",
+  "style": 6,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "base": 2,
+    "small": 0,
+    "middle": 0,
+    "large": 1,
+    "island1": 2,
+    "cap1": 0,
+    "cap2": 1,
+    "cap3": 1,
+    "upperLeft": 2,
+    "cap4": 1,
+    "upperMid": 2,
+    "cap5": 1,
+    "cap6": 1,
+    "upperRest": 2,
+    "finalCap": 1,
+    "midAir": 2,
+    "lastCap": 1,
+    "finalIsland": 2,
+    "catch1": 2,
+    "catch2": 2,
+    "catch3": 2,
+    "catch4": 2,
+    "catch5": 2,
+    "catch6": 2,
+    "catch7": 2,
+    "catch8": 2
+  },
+  "special": {},
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

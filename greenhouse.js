@@ -928,6 +928,7 @@ function mountLiveGreenhouse(c){
    const closed=()=>{inStation=false;h.inert=false;rendered='';cv.focus({preventScroll:true})};
    try{if(!ReserveBotany.open({onClose:closed}))closed()}catch(e){closed();console.warn(e)}
  }
+ button(tools,"Ботанічна пригода",()=>launchAdventure(true));
  button(tools,"Втеча з оранжереї",()=>launchAdventure(false));
  const tutorButton=button(tools,"Професорка",summon);
  const speech=el(h,'div','position:absolute;z-index:6;pointer-events:none;max-width:min(200px,55vw);padding:9px 13px;border:1px solid #c2a778;border-radius:14px;background:#fcf1d9;color:#354331;box-shadow:0 3px 12px #1a251b44;font:14px Georgia,serif;text-align:center;transform:translate(-50%,-100%);');

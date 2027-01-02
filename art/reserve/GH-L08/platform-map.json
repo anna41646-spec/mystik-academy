@@ -1,0 +1,29 @@
+{
+  "level": "GH-L08",
+  "style": 8,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "entry": 2,
+    "frozenLake": 0,
+    "warmIsland": 2,
+    "iceSlope": 0,
+    "frozenBasin": 0,
+    "warmBank": 2,
+    "frostShelf": 1,
+    "secretShelf": 1
+  },
+  "special": {
+    "frostDoor": "gate"
+  },
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

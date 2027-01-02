@@ -5,7 +5,7 @@
   "sourceCommit": "1d15214d9003c6dd80e2f72ec3cc01e405d6db67",
   "reference": "IMG_4338.png — approved 10-panel concept sheet, visual reference only",
   "scope": "Велика ботанічна пригода / GH-L01–GH-L10",
-  "status": "approved-concepts; production art and integration pending",
+  "status": "GH-L01–GH-L10 integrated in 0.9.177; device acceptance pending",
   "constraints": {
     "physics": "immutable",
     "heroine": "approved assets and scale unchanged",
@@ -47,17 +47,15 @@
         "motion": "Повільне погойдування декоративного плюща, м’який серпанок, окрема анімація чіпкої ліани.",
         "avoid": "Кам'яні блоки з однаковим мохом; чорні силуети без деталей; важкі рами; зайвий декор."
       },
-      "status": "integrated-vector-first-pass; visual QA pending",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L01",
       "assets": {
         "far": "art/reserve/GH-L01/BG-FAR.webp",
-        "mid": "art/reserve/GH-L01/BG-MID.webp",
-        "foreground": "art/reserve/GH-L01/FG.webp",
         "platformAtlas": "art/reserve/GH-L01/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L01/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L01/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L01/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L01/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L01/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 0
       },
       "geometry": {
         "width": 1440,
@@ -447,16 +445,12 @@
         ]
       },
       "runtimeAssets": [
-        "art/reserve/GH-L01/BG-FAR.svg",
-        "art/reserve/GH-L01/BG-MID.svg",
-        "art/reserve/GH-L01/GROUND.svg",
-        "art/reserve/GH-L01/BRANCH.svg",
-        "art/reserve/GH-L01/BALCONY.svg",
-        "art/reserve/GH-L01/IVY.svg",
-        "art/reserve/GH-L01/LANTERN.svg",
-        "art/reserve/GH-L01/EXIT.svg"
+        "art/reserve/GH-L01/BG-FAR.webp",
+        "art/reserve/GH-L01/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
       ],
-      "implementationNote": "Standalone SVG layers and sprites are a preliminary scalable interpretation of approved panel 3; raster production art and iPhone acceptance remain pending."
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 1,
@@ -478,17 +472,15 @@
         "motion": "Листя, пилок і тонкі промені в отворах; без зміни колізій.",
         "avoid": "Темна печера, бетонні стіни, однакові прямокутні платформи."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L02",
       "assets": {
         "far": "art/reserve/GH-L02/BG-FAR.webp",
-        "mid": "art/reserve/GH-L02/BG-MID.webp",
-        "foreground": "art/reserve/GH-L02/FG.webp",
         "platformAtlas": "art/reserve/GH-L02/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L02/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L02/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L02/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L02/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L02/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 1
       },
       "geometry": {
         "width": 1920,
@@ -841,7 +833,14 @@
             "name": "Кореневий замок"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L02/BG-FAR.webp",
+        "art/reserve/GH-L02/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 2,
@@ -863,17 +862,15 @@
         "motion": "Окремі відкривання наявних замків, сонячні відблиски води й скла.",
         "avoid": "Однакові двері, плоска графіка, надмір золота, зміна маршруту або ключів."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L03",
       "assets": {
         "far": "art/reserve/GH-L03/BG-FAR.webp",
-        "mid": "art/reserve/GH-L03/BG-MID.webp",
-        "foreground": "art/reserve/GH-L03/FG.webp",
         "platformAtlas": "art/reserve/GH-L03/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L03/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L03/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L03/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L03/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L03/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 2
       },
       "geometry": {
         "width": 3300,
@@ -1283,7 +1280,14 @@
             "name": "Срібний ключ"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L03/BG-FAR.webp",
+        "art/reserve/GH-L03/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 3,
@@ -1305,17 +1309,15 @@
         "motion": "Розкриття/закриття квітів за наявним таймінгом; легке декоративне погойдування.",
         "avoid": "Різкі чорні контури, кислотні кольори, страшні монстри, нерозбірлива зона небезпеки."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L04",
       "assets": {
         "far": "art/reserve/GH-L04/BG-FAR.webp",
-        "mid": "art/reserve/GH-L04/BG-MID.webp",
-        "foreground": "art/reserve/GH-L04/FG.webp",
         "platformAtlas": "art/reserve/GH-L04/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L04/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L04/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L04/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L04/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L04/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 3
       },
       "geometry": {
         "width": 6600,
@@ -1668,7 +1670,14 @@
             "name": "Ароматичний механізм"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L04/BG-FAR.webp",
+        "art/reserve/GH-L04/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 4,
@@ -1690,17 +1699,15 @@
         "motion": "Плавучі платформи слідують наявній фізиці; хвилі, бульбашки, видимі потоки, поступове відкривання шлюзів.",
         "avoid": "Непрозора вода, що ховає героїню, фальшиві важелі, візуально нечітка межа води."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L05",
       "assets": {
         "far": "art/reserve/GH-L05/BG-FAR.webp",
-        "mid": "art/reserve/GH-L05/BG-MID.webp",
-        "foreground": "art/reserve/GH-L05/FG.webp",
         "platformAtlas": "art/reserve/GH-L05/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L05/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L05/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L05/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L05/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L05/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 4
       },
       "geometry": {
         "width": 5100,
@@ -2067,7 +2074,14 @@
             "name": "Осушення"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L05/BG-FAR.webp",
+        "art/reserve/GH-L05/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 5,
@@ -2089,17 +2103,15 @@
         "motion": "Стиснення й відновлення шапинки в момент наявної події bounce, без зміни сили стрибка.",
         "avoid": "Однакові гриби, надмірна фотореалістичність, розмиті поверхні опори."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L06",
       "assets": {
         "far": "art/reserve/GH-L06/BG-FAR.webp",
-        "mid": "art/reserve/GH-L06/BG-MID.webp",
-        "foreground": "art/reserve/GH-L06/FG.webp",
         "platformAtlas": "art/reserve/GH-L06/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L06/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L06/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L06/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L06/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L06/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 5
       },
       "geometry": {
         "width": 5400,
@@ -2514,7 +2526,14 @@
             "name": "Фінальна прірва"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L06/BG-FAR.webp",
+        "art/reserve/GH-L06/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 6,
@@ -2536,17 +2555,15 @@
         "motion": "Ліфт рухається за liftControl, міст росте за growth; листя піднімається разом з опорою.",
         "avoid": "Перетворення всього на металевий завод, зайві механізми без функції, заміна ліфта статичною картинкою."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L07",
       "assets": {
         "far": "art/reserve/GH-L07/BG-FAR.webp",
-        "mid": "art/reserve/GH-L07/BG-MID.webp",
-        "foreground": "art/reserve/GH-L07/FG.webp",
         "platformAtlas": "art/reserve/GH-L07/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L07/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L07/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L07/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L07/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L07/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 6
       },
       "geometry": {
         "width": 2050,
@@ -2761,7 +2778,14 @@
             "name": "Міст механізмів"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L07/BG-FAR.webp",
+        "art/reserve/GH-L07/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 7,
@@ -2783,17 +2807,15 @@
         "motion": "Тонке відбиття світла, теплий струмок оживає після відповідної активації; зберегти інерцію.",
         "avoid": "Неонова перенасиченість, повністю прозорі колізії, темний синій фон."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L08",
       "assets": {
         "far": "art/reserve/GH-L08/BG-FAR.webp",
-        "mid": "art/reserve/GH-L08/BG-MID.webp",
-        "foreground": "art/reserve/GH-L08/FG.webp",
         "platformAtlas": "art/reserve/GH-L08/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L08/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L08/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L08/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L08/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L08/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 7
       },
       "geometry": {
         "width": 2630,
@@ -2997,7 +3019,14 @@
             "name": "Теплий струмок"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L08/BG-FAR.webp",
+        "art/reserve/GH-L08/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 8,
@@ -3019,17 +3048,15 @@
         "motion": "Світіння наростає при активації, видима поява мостів за revealWith, повільний політ світлячків.",
         "avoid": "Постійно видимий твердий міст до активації, темні тіні, зайві годинникові механізми."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L09",
       "assets": {
         "far": "art/reserve/GH-L09/BG-FAR.webp",
-        "mid": "art/reserve/GH-L09/BG-MID.webp",
-        "foreground": "art/reserve/GH-L09/FG.webp",
         "platformAtlas": "art/reserve/GH-L09/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L09/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L09/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L09/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L09/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L09/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 8
       },
       "geometry": {
         "width": 2100,
@@ -3207,7 +3234,14 @@
             "name": "Місячна галерея"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L09/BG-FAR.webp",
+        "art/reserve/GH-L09/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     },
     {
       "id": 9,
@@ -3229,17 +3263,15 @@
         "motion": "Легкі пелюстки рухаються в напрямку потоку, героїня підіймається за наявною механікою updraft.",
         "avoid": "Суцільні стіни, однакові блоки, надмір руїн і візуальний шум."
       },
-      "status": "approved-concept",
+      "status": "integrated-webp",
       "assetRoot": "art/reserve/GH-L10",
       "assets": {
         "far": "art/reserve/GH-L10/BG-FAR.webp",
-        "mid": "art/reserve/GH-L10/BG-MID.webp",
-        "foreground": "art/reserve/GH-L10/FG.webp",
         "platformAtlas": "art/reserve/GH-L10/PLATFORMS.webp",
-        "platformAtlasMap": "art/reserve/GH-L10/PLATFORMS.json",
-        "interactiveAtlas": "art/reserve/GH-L10/INTERACTIVES.webp",
-        "interactiveAtlasMap": "art/reserve/GH-L10/INTERACTIVES.json",
-        "preview": "art/reserve/GH-L10/PREVIEW.webp"
+        "platformAtlasMap": "art/reserve/GH-L10/platform-map.json",
+        "interactiveAtlas": "art/reserve/objects.webp",
+        "preview": "art/reserve/map.webp",
+        "previewRow": 9
       },
       "geometry": {
         "width": 1700,
@@ -3405,7 +3437,36 @@
             "name": "Верхня тераса"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L10/BG-FAR.webp",
+        "art/reserve/GH-L10/PLATFORMS.webp",
+        "art/reserve/objects.webp",
+        "art/reserve/map.webp"
+      ],
+      "implementationNote": "Layered at runtime: camera-tracked scene, atmospheric effects, separate surfaces, interactive props and foreground. Platform map is reference data only."
     }
-  ]
+  ],
+  "runtimeVersion": "0.9.177",
+  "atlas": {
+    "renderer": "reserve-scenery.js",
+    "platformCell": [
+      640,
+      272
+    ],
+    "surface": [
+      64,
+      76,
+      512
+    ],
+    "objectCell": [
+      256,
+      256
+    ],
+    "objectColumns": 5,
+    "previewCell": [
+      360,
+      158
+    ]
+  }
 }

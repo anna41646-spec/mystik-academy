@@ -1,0 +1,43 @@
+{
+  "level": "GH-L03",
+  "style": 2,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "entry": 0,
+    "hall": 0,
+    "potRoom": 0,
+    "ledge": 0,
+    "stair1": 0,
+    "stair2": 0,
+    "midRight": 0,
+    "midBridge": 1,
+    "midLeft": 0,
+    "stair3": 0,
+    "stair4": 0,
+    "stair5": 0,
+    "upperLeft": 0,
+    "upperBridge": 1,
+    "upperRight": 0,
+    "return1": 0,
+    "return2": 0,
+    "return3": 0,
+    "return4": 0,
+    "return5": 0,
+    "final": 0
+  },
+  "special": {
+    "pot": "pot",
+    "upperDoor": "gate"
+  },
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

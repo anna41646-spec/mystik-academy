@@ -1,0 +1,28 @@
+{
+  "level": "GH-L07",
+  "style": 7,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "workbench": 1,
+    "lift": 0,
+    "gallery": 1,
+    "bridge": 1,
+    "landing": 1,
+    "hiddenShelf": 1,
+    "repair1": 1,
+    "repair2": 1,
+    "repair3": 1
+  },
+  "special": {},
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}

@@ -1,0 +1,26 @@
+{
+  "level": "GH-L09",
+  "style": 9,
+  "format": "WebP",
+  "atlas": "PLATFORMS.webp",
+  "cell": [
+    640,
+    272
+  ],
+  "surface": [
+    64,
+    76,
+    512
+  ],
+  "platforms": {
+    "duskGate": 0,
+    "lightA": 1,
+    "fireflyIsland": 1,
+    "lightB": 1,
+    "moonBank": 0,
+    "hiddenLeaf": 1,
+    "hiddenRoom": 0
+  },
+  "special": {},
+  "anchor": "Left of the walking edge at physical x, y. Slope, lift, flex, growth, water and bounce follow the engine."
+}
