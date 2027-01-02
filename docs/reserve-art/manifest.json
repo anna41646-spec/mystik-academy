@@ -1,0 +1,3400 @@
+{
+  "schemaVersion": 1,
+  "game": "Ignarion Magic Academy",
+  "sourceVersion": "0.9.175",
+  "sourceCommit": "1d15214d9003c6dd80e2f72ec3cc01e405d6db67",
+  "reference": "IMG_4338.png — approved 10-panel concept sheet, visual reference only",
+  "scope": "Велика ботанічна пригода / GH-L01–GH-L10",
+  "status": "approved-concepts; production art and integration pending",
+  "constraints": {
+    "physics": "immutable",
+    "heroine": "approved assets and scale unchanged",
+    "progress": "no reset",
+    "testAccess": "all implemented levels stay unlocked",
+    "styleNumbers": [
+      3,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "runtimeAssetFormat": "WebP with alpha where needed",
+    "runtimeLayerLimit": "one active level; bounded decoded cache"
+  },
+  "levels": [
+    {
+      "id": 0,
+      "code": "GH-L01",
+      "title": "Вежа живого плюща",
+      "style": {
+        "number": 3,
+        "title": "Мінімалістична кінематографічна",
+        "palette": [
+          "#f5e1bc",
+          "#d7c6b5",
+          "#a6b0a7",
+          "#617e77",
+          "#344f51"
+        ],
+        "background": "Висока світла оранжерея з великими арковими вікнами, теплим світанковим контровим світлом, тонким золотим серпанком і силуетами плюща. Вертикальна композиція від нижнього саду до верхівки вежі; не горизонтальний повтор панелі.",
+        "platforms": "Темні приглушені бірюзово-зелені силуети гілок, балконів та листя з тонким світлим краєм опори. Ліана має бути виразною по всій довжині.",
+        "props": "Квітки-ліхтарики, сонячний диск за склом, кілька дрібних листків. Верхівка з рідкісним насінням.",
+        "motion": "Повільне погойдування декоративного плюща, м’який серпанок, окрема анімація чіпкої ліани.",
+        "avoid": "Кам'яні блоки з однаковим мохом; чорні силуети без деталей; важкі рами; зайвий декор."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L01",
+      "assets": {
+        "far": "art/reserve/GH-L01/BG-FAR.webp",
+        "mid": "art/reserve/GH-L01/BG-MID.webp",
+        "foreground": "art/reserve/GH-L01/FG.webp",
+        "platformAtlas": "art/reserve/GH-L01/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L01/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L01/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L01/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L01/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 1440,
+        "bounds": {
+          "top": -2030,
+          "bottom": 690
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 1150,
+          "y": -1808,
+          "routeId": "crown"
+        },
+        "platforms": [
+          {
+            "id": "GH-L01-base",
+            "routeId": "base",
+            "x": 0,
+            "y": 410,
+            "w": 660,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L01-step1",
+            "routeId": "step1",
+            "x": 530,
+            "y": 330,
+            "w": 170,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 530,
+            "baseY": 330
+          },
+          {
+            "id": "GH-L01-step2",
+            "routeId": "step2",
+            "x": 680,
+            "y": 252,
+            "w": 156,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 680,
+            "baseY": 252
+          },
+          {
+            "id": "GH-L01-step3",
+            "routeId": "step3",
+            "x": 785,
+            "y": 169,
+            "w": 180,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 785,
+            "baseY": 169
+          },
+          {
+            "id": "GH-L01-branch1",
+            "routeId": "branch1",
+            "x": 630,
+            "y": 72,
+            "w": 200,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 630,
+            "baseY": 72,
+            "flex": 6
+          },
+          {
+            "id": "GH-L01-branch2",
+            "routeId": "branch2",
+            "x": 465,
+            "y": -12,
+            "w": 195,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 465,
+            "baseY": -12
+          },
+          {
+            "id": "GH-L01-branch3",
+            "routeId": "branch3",
+            "x": 300,
+            "y": -100,
+            "w": 205,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 300,
+            "baseY": -100,
+            "flex": 5
+          },
+          {
+            "id": "GH-L01-ivyBase",
+            "routeId": "ivyBase",
+            "x": 105,
+            "y": -196,
+            "w": 240,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 105,
+            "baseY": -196
+          },
+          {
+            "id": "GH-L01-ivyLanding",
+            "routeId": "ivyLanding",
+            "x": 90,
+            "y": -545,
+            "w": 250,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 90,
+            "baseY": -545
+          },
+          {
+            "id": "GH-L01-cross1",
+            "routeId": "cross1",
+            "x": 310,
+            "y": -625,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 310,
+            "baseY": -625
+          },
+          {
+            "id": "GH-L01-cross2",
+            "routeId": "cross2",
+            "x": 475,
+            "y": -714,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 475,
+            "baseY": -714
+          },
+          {
+            "id": "GH-L01-rest1",
+            "routeId": "rest1",
+            "x": 610,
+            "y": -800,
+            "w": 330,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 610,
+            "baseY": -800
+          },
+          {
+            "id": "GH-L01-swing1",
+            "routeId": "swing1",
+            "x": 920,
+            "y": -885,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 920,
+            "baseY": -885
+          },
+          {
+            "id": "GH-L01-swing2",
+            "routeId": "swing2",
+            "x": 1080,
+            "y": -970,
+            "w": 175,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1080,
+            "baseY": -970,
+            "flex": 5
+          },
+          {
+            "id": "GH-L01-swing3",
+            "routeId": "swing3",
+            "x": 955,
+            "y": -1055,
+            "w": 160,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 955,
+            "baseY": -1055
+          },
+          {
+            "id": "GH-L01-rest2",
+            "routeId": "rest2",
+            "x": 710,
+            "y": -1140,
+            "w": 280,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 710,
+            "baseY": -1140
+          },
+          {
+            "id": "GH-L01-leaf1",
+            "routeId": "leaf1",
+            "x": 550,
+            "y": -1225,
+            "w": 205,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 550,
+            "baseY": -1225
+          },
+          {
+            "id": "GH-L01-leaf2",
+            "routeId": "leaf2",
+            "x": 395,
+            "y": -1310,
+            "w": 175,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 395,
+            "baseY": -1310
+          },
+          {
+            "id": "GH-L01-leaf3",
+            "routeId": "leaf3",
+            "x": 245,
+            "y": -1392,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 245,
+            "baseY": -1392
+          },
+          {
+            "id": "GH-L01-balcony",
+            "routeId": "balcony",
+            "x": 40,
+            "y": -1472,
+            "w": 240,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 40,
+            "baseY": -1472
+          },
+          {
+            "id": "GH-L01-leaf4",
+            "routeId": "leaf4",
+            "x": 260,
+            "y": -1555,
+            "w": 210,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 260,
+            "baseY": -1555
+          },
+          {
+            "id": "GH-L01-leaf5",
+            "routeId": "leaf5",
+            "x": 465,
+            "y": -1640,
+            "w": 190,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 465,
+            "baseY": -1640
+          },
+          {
+            "id": "GH-L01-leaf6",
+            "routeId": "leaf6",
+            "x": 640,
+            "y": -1724,
+            "w": 175,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 640,
+            "baseY": -1724
+          },
+          {
+            "id": "GH-L01-crown",
+            "routeId": "crown",
+            "x": 810,
+            "y": -1808,
+            "w": 390,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 810,
+            "baseY": -1808
+          }
+        ],
+        "objectives": [
+          {
+            "id": "ivy-seed",
+            "label": "Насіння живого плюща",
+            "x": 970,
+            "y": -1840,
+            "done": false
+          }
+        ],
+        "climbs": [
+          {
+            "id": "ivy",
+            "x": 142,
+            "y": -565,
+            "w": 135,
+            "h": 370,
+            "top": -545,
+            "bottom": -196
+          }
+        ],
+        "vines": [
+          {
+            "x": 1000,
+            "y": -1120,
+            "length": 235
+          },
+          {
+            "x": 1170,
+            "y": -1260,
+            "length": 260
+          },
+          {
+            "x": 875,
+            "y": -1435,
+            "length": 290
+          }
+        ],
+        "checkpoints": [
+          {
+            "x": 140,
+            "y": -196,
+            "routeId": "ivyBase",
+            "order": 1
+          },
+          {
+            "x": 645,
+            "y": -800,
+            "routeId": "rest1",
+            "order": 2
+          },
+          {
+            "x": 745,
+            "y": -1140,
+            "routeId": "rest2",
+            "order": 3
+          },
+          {
+            "x": 75,
+            "y": -1472,
+            "routeId": "balcony",
+            "order": 4
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [],
+        "collectibles": [
+          {
+            "id": "ivy-balcony",
+            "kind": "crystal",
+            "x": 100,
+            "y": -1505,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 225,
+            "y": -196,
+            "routeId": "ivyBase",
+            "name": "Стіна плюща"
+          },
+          {
+            "x": 775,
+            "y": -800,
+            "routeId": "rest1",
+            "name": "Підвісні ліани"
+          },
+          {
+            "x": 850,
+            "y": -1140,
+            "routeId": "rest2",
+            "name": "Верхні гілки"
+          },
+          {
+            "x": 160,
+            "y": -1472,
+            "routeId": "balcony",
+            "name": "Таємний балкон"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "code": "GH-L02",
+      "title": "Підземелля коріння",
+      "style": {
+        "number": 1,
+        "title": "Намальований світлий ліс",
+        "palette": [
+          "#e3ead3",
+          "#b6cf9c",
+          "#769d79",
+          "#567c68",
+          "#8e7651"
+        ],
+        "background": "Мальований світлий ліс у переплетених коренях. Початок високо, спуск крізь світлі зелені яруси, підземні порожнини зі світлом крізь отвори та кореневий грот.",
+        "platforms": "Справжні вигнуті корені, стовбури, природні деревні проходи; верх опори відповідає фізиці. Низький тунель має читатися як простір для присідання.",
+        "props": "Три паростки, кореневі двері, кристали тільки як локальні акценти, папороть, коренева драбина.",
+        "motion": "Листя, пилок і тонкі промені в отворах; без зміни колізій.",
+        "avoid": "Темна печера, бетонні стіни, однакові прямокутні платформи."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L02",
+      "assets": {
+        "far": "art/reserve/GH-L02/BG-FAR.webp",
+        "mid": "art/reserve/GH-L02/BG-MID.webp",
+        "foreground": "art/reserve/GH-L02/FG.webp",
+        "platformAtlas": "art/reserve/GH-L02/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L02/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L02/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L02/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L02/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 1920,
+        "bounds": {
+          "top": -2050,
+          "bottom": 720
+        },
+        "start": {
+          "x": 895,
+          "y": -1750
+        },
+        "exit": {
+          "x": 1855,
+          "y": 195,
+          "routeId": "pool2"
+        },
+        "platforms": [
+          {
+            "id": "GH-L02-entrance",
+            "routeId": "entrance",
+            "x": 720,
+            "y": -1750,
+            "w": 410,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 720,
+            "baseY": -1750
+          },
+          {
+            "id": "GH-L02-bridge",
+            "routeId": "bridge",
+            "x": 1060,
+            "y": -1545,
+            "w": 370,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1060,
+            "baseY": -1545
+          },
+          {
+            "id": "GH-L02-root1",
+            "routeId": "root1",
+            "x": 1380,
+            "y": -1400,
+            "w": 220,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1380,
+            "baseY": -1400
+          },
+          {
+            "id": "GH-L02-root2",
+            "routeId": "root2",
+            "x": 1190,
+            "y": -1255,
+            "w": 230,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1190,
+            "baseY": -1255
+          },
+          {
+            "id": "GH-L02-root3",
+            "routeId": "root3",
+            "x": 960,
+            "y": -1110,
+            "w": 250,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 960,
+            "baseY": -1110
+          },
+          {
+            "id": "GH-L02-root4",
+            "routeId": "root4",
+            "x": 700,
+            "y": -970,
+            "w": 300,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 700,
+            "baseY": -970
+          },
+          {
+            "id": "GH-L02-tunnel",
+            "routeId": "tunnel",
+            "x": 370,
+            "y": -865,
+            "w": 575,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 370,
+            "baseY": -865
+          },
+          {
+            "id": "GH-L02-roof",
+            "routeId": "roof",
+            "x": 440,
+            "y": -958,
+            "w": 180,
+            "h": 53,
+            "kind": "wall",
+            "baseX": 440,
+            "baseY": -958,
+            "solid": true
+          },
+          {
+            "id": "GH-L02-leftCave",
+            "routeId": "leftCave",
+            "x": 100,
+            "y": -730,
+            "w": 350,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 100,
+            "baseY": -730
+          },
+          {
+            "id": "GH-L02-center1",
+            "routeId": "center1",
+            "x": 450,
+            "y": -630,
+            "w": 350,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 450,
+            "baseY": -630
+          },
+          {
+            "id": "GH-L02-rightCave",
+            "routeId": "rightCave",
+            "x": 850,
+            "y": -515,
+            "w": 470,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 850,
+            "baseY": -515
+          },
+          {
+            "id": "GH-L02-center2",
+            "routeId": "center2",
+            "x": 665,
+            "y": -365,
+            "w": 300,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 665,
+            "baseY": -365
+          },
+          {
+            "id": "GH-L02-lowerCave",
+            "routeId": "lowerCave",
+            "x": 390,
+            "y": -245,
+            "w": 360,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 390,
+            "baseY": -245
+          },
+          {
+            "id": "GH-L02-lowerBridge",
+            "routeId": "lowerBridge",
+            "x": 715,
+            "y": -125,
+            "w": 350,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 715,
+            "baseY": -125
+          },
+          {
+            "id": "GH-L02-gateFloor",
+            "routeId": "gateFloor",
+            "x": 1000,
+            "y": 0,
+            "w": 410,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1000,
+            "baseY": 0
+          },
+          {
+            "id": "GH-L02-ramp",
+            "routeId": "ramp",
+            "x": 1360,
+            "y": 0,
+            "w": 320,
+            "h": 24,
+            "kind": "slope",
+            "baseX": 1360,
+            "baseY": 0,
+            "slope": 155
+          },
+          {
+            "id": "GH-L02-pool1",
+            "routeId": "pool1",
+            "x": 1695,
+            "y": 155,
+            "w": 100,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1695,
+            "baseY": 155
+          },
+          {
+            "id": "GH-L02-pool2",
+            "routeId": "pool2",
+            "x": 1790,
+            "y": 195,
+            "w": 120,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1790,
+            "baseY": 195
+          },
+          {
+            "id": "GH-L02-rootDoor",
+            "routeId": "rootDoor",
+            "x": 1250,
+            "y": -125,
+            "w": 48,
+            "h": 125,
+            "kind": "wall",
+            "baseX": 1250,
+            "baseY": -125,
+            "solid": true,
+            "lock": "roots"
+          }
+        ],
+        "objectives": [
+          {
+            "id": "root-left",
+            "label": "Лівий паросток",
+            "x": 180,
+            "y": -762,
+            "done": false
+          },
+          {
+            "id": "root-right",
+            "label": "Правий паросток",
+            "x": 1200,
+            "y": -547,
+            "done": false
+          },
+          {
+            "id": "root-bottom",
+            "label": "Нижній паросток",
+            "x": 500,
+            "y": -277,
+            "done": false
+          }
+        ],
+        "climbs": [
+          {
+            "id": "ladder",
+            "x": 980,
+            "y": -1760,
+            "w": 110,
+            "h": 220,
+            "top": -1750,
+            "bottom": -1545
+          }
+        ],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 1095,
+            "y": -1545,
+            "routeId": "bridge",
+            "order": 1
+          },
+          {
+            "x": 405,
+            "y": -865,
+            "routeId": "tunnel",
+            "order": 2
+          },
+          {
+            "x": 135,
+            "y": -730,
+            "routeId": "leftCave",
+            "order": 3
+          },
+          {
+            "x": 425,
+            "y": -245,
+            "routeId": "lowerCave",
+            "order": 4
+          },
+          {
+            "x": 1035,
+            "y": 0,
+            "routeId": "gateFloor",
+            "order": 5
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [
+          {
+            "id": "roots",
+            "needs": [
+              "root-left",
+              "root-right",
+              "root-bottom"
+            ]
+          }
+        ],
+        "collectibles": [
+          {
+            "id": "root-crystal",
+            "kind": "crystal",
+            "x": 285,
+            "y": -762,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1245,
+            "y": -1545,
+            "routeId": "bridge",
+            "name": "Кореневий міст"
+          },
+          {
+            "x": 657.5,
+            "y": -865,
+            "routeId": "tunnel",
+            "name": "Вузький тунель"
+          },
+          {
+            "x": 275,
+            "y": -730,
+            "routeId": "leftCave",
+            "name": "Бічні печери"
+          },
+          {
+            "x": 570,
+            "y": -245,
+            "routeId": "lowerCave",
+            "name": "Третій паросток"
+          },
+          {
+            "x": 1205,
+            "y": 0,
+            "routeId": "gateFloor",
+            "name": "Кореневий замок"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "code": "GH-L03",
+      "title": "Лабіринт семи дверей",
+      "style": {
+        "number": 2,
+        "title": "Тепла казкова 2.5D",
+        "palette": [
+          "#f3e5c4",
+          "#d6bd86",
+          "#a7bf8c",
+          "#7c9a6a",
+          "#967c55"
+        ],
+        "background": "Три яруси елегантної академічної оранжереї: нижня галерея, середній поверх із рослинами, верхні тераси; світлий вапняк, скло, дерево, тепла бронза.",
+        "platforms": "Об'ємні тераси, аркові мости, декоративні сходи з чіткою плоскою ігровою опорою.",
+        "props": "Різні двері, ключі, ботанічні символи, горщики та підсвічені замки. Не додавати нових дверей, які виглядають інтерактивними, але не працюють.",
+        "motion": "Окремі відкривання наявних замків, сонячні відблиски води й скла.",
+        "avoid": "Однакові двері, плоска графіка, надмір золота, зміна маршруту або ключів."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L03",
+      "assets": {
+        "far": "art/reserve/GH-L03/BG-FAR.webp",
+        "mid": "art/reserve/GH-L03/BG-MID.webp",
+        "foreground": "art/reserve/GH-L03/FG.webp",
+        "platformAtlas": "art/reserve/GH-L03/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L03/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L03/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L03/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L03/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 3300,
+        "bounds": {
+          "top": -1000,
+          "bottom": 700
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 740,
+          "y": 410,
+          "routeId": "hall"
+        },
+        "platforms": [
+          {
+            "id": "GH-L03-entry",
+            "routeId": "entry",
+            "x": 0,
+            "y": 410,
+            "w": 460,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L03-hall",
+            "routeId": "hall",
+            "x": 460,
+            "y": 410,
+            "w": 820,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 460,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L03-potRoom",
+            "routeId": "potRoom",
+            "x": 1280,
+            "y": 410,
+            "w": 760,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1280,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L03-pot",
+            "routeId": "pot",
+            "x": 1740,
+            "y": 325,
+            "w": 100,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1740,
+            "baseY": 325,
+            "pushable": true,
+            "solid": true,
+            "pushMin": 1740,
+            "pushMax": 1850
+          },
+          {
+            "id": "GH-L03-ledge",
+            "routeId": "ledge",
+            "x": 1960,
+            "y": 240,
+            "w": 240,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1960,
+            "baseY": 240
+          },
+          {
+            "id": "GH-L03-stair1",
+            "routeId": "stair1",
+            "x": 1800,
+            "y": 160,
+            "w": 200,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1800,
+            "baseY": 160
+          },
+          {
+            "id": "GH-L03-stair2",
+            "routeId": "stair2",
+            "x": 1610,
+            "y": 78,
+            "w": 230,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1610,
+            "baseY": 78
+          },
+          {
+            "id": "GH-L03-midRight",
+            "routeId": "midRight",
+            "x": 1380,
+            "y": -5,
+            "w": 690,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1380,
+            "baseY": -5
+          },
+          {
+            "id": "GH-L03-midBridge",
+            "routeId": "midBridge",
+            "x": 1000,
+            "y": -5,
+            "w": 380,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1000,
+            "baseY": -5
+          },
+          {
+            "id": "GH-L03-midLeft",
+            "routeId": "midLeft",
+            "x": 240,
+            "y": -5,
+            "w": 760,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 240,
+            "baseY": -5
+          },
+          {
+            "id": "GH-L03-stair3",
+            "routeId": "stair3",
+            "x": 290,
+            "y": -90,
+            "w": 190,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 290,
+            "baseY": -90
+          },
+          {
+            "id": "GH-L03-stair4",
+            "routeId": "stair4",
+            "x": 475,
+            "y": -175,
+            "w": 200,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 475,
+            "baseY": -175
+          },
+          {
+            "id": "GH-L03-stair5",
+            "routeId": "stair5",
+            "x": 660,
+            "y": -260,
+            "w": 190,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 660,
+            "baseY": -260
+          },
+          {
+            "id": "GH-L03-upperLeft",
+            "routeId": "upperLeft",
+            "x": 180,
+            "y": -345,
+            "w": 1000,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 180,
+            "baseY": -345
+          },
+          {
+            "id": "GH-L03-upperBridge",
+            "routeId": "upperBridge",
+            "x": 1180,
+            "y": -345,
+            "w": 560,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1180,
+            "baseY": -345
+          },
+          {
+            "id": "GH-L03-upperRight",
+            "routeId": "upperRight",
+            "x": 1740,
+            "y": -345,
+            "w": 670,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1740,
+            "baseY": -345
+          },
+          {
+            "id": "GH-L03-return1",
+            "routeId": "return1",
+            "x": 2400,
+            "y": -225,
+            "w": 220,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2400,
+            "baseY": -225
+          },
+          {
+            "id": "GH-L03-return2",
+            "routeId": "return2",
+            "x": 2570,
+            "y": -90,
+            "w": 200,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2570,
+            "baseY": -90
+          },
+          {
+            "id": "GH-L03-return3",
+            "routeId": "return3",
+            "x": 2420,
+            "y": 45,
+            "w": 210,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2420,
+            "baseY": 45
+          },
+          {
+            "id": "GH-L03-return4",
+            "routeId": "return4",
+            "x": 2300,
+            "y": 180,
+            "w": 150,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2300,
+            "baseY": 180
+          },
+          {
+            "id": "GH-L03-return5",
+            "routeId": "return5",
+            "x": 2160,
+            "y": 300,
+            "w": 180,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2160,
+            "baseY": 300
+          },
+          {
+            "id": "GH-L03-final",
+            "routeId": "final",
+            "x": 0,
+            "y": 500,
+            "w": 3300,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 500
+          },
+          {
+            "id": "GH-L03-upperDoor",
+            "routeId": "upperDoor",
+            "x": 1770,
+            "y": -465,
+            "w": 48,
+            "h": 120,
+            "kind": "wall",
+            "baseX": 1770,
+            "baseY": -465,
+            "solid": true,
+            "lock": "plants"
+          }
+        ],
+        "objectives": [
+          {
+            "id": "bronze",
+            "label": "Бронзовий ключ",
+            "x": 390,
+            "y": -38,
+            "done": false
+          },
+          {
+            "id": "sun",
+            "label": "Сонячний ключ",
+            "x": 1900,
+            "y": -38,
+            "done": false
+          },
+          {
+            "id": "plant-a",
+            "label": "Перший символ рослин",
+            "x": 350,
+            "y": -377,
+            "done": false
+          },
+          {
+            "id": "plant-b",
+            "label": "Другий символ рослин",
+            "x": 750,
+            "y": -377,
+            "done": false
+          },
+          {
+            "id": "plant-c",
+            "label": "Третій символ рослин",
+            "x": 1060,
+            "y": -377,
+            "done": false
+          },
+          {
+            "id": "silver",
+            "label": "Срібний ключ",
+            "x": 2200,
+            "y": -377,
+            "done": false
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 1315,
+            "y": 410,
+            "routeId": "potRoom",
+            "order": 1
+          },
+          {
+            "x": 275,
+            "y": -5,
+            "routeId": "midLeft",
+            "order": 2
+          },
+          {
+            "x": 1415,
+            "y": -5,
+            "routeId": "midRight",
+            "order": 3
+          },
+          {
+            "x": 215,
+            "y": -345,
+            "routeId": "upperLeft",
+            "order": 4
+          },
+          {
+            "x": 1775,
+            "y": -345,
+            "routeId": "upperRight",
+            "order": 5
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [
+          {
+            "id": "plants",
+            "needs": [
+              "plant-a",
+              "plant-b",
+              "plant-c"
+            ]
+          }
+        ],
+        "collectibles": [
+          {
+            "id": "bookcase-tunnel",
+            "kind": "crystal",
+            "x": 240,
+            "y": -377,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1660,
+            "y": 410,
+            "routeId": "potRoom",
+            "name": "Кімната горщиків"
+          },
+          {
+            "x": 620,
+            "y": -5,
+            "routeId": "midLeft",
+            "name": "Бронзовий ключ"
+          },
+          {
+            "x": 1725,
+            "y": -5,
+            "routeId": "midRight",
+            "name": "Сонячний механізм"
+          },
+          {
+            "x": 680,
+            "y": -345,
+            "routeId": "upperLeft",
+            "name": "Загадка рослин"
+          },
+          {
+            "x": 2075,
+            "y": -345,
+            "routeId": "upperRight",
+            "name": "Срібний ключ"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "code": "GH-L04",
+      "title": "Долина кусючих квітів",
+      "style": {
+        "number": 4,
+        "title": "Акварельна книжкова ілюстрація",
+        "palette": [
+          "#f7efdc",
+          "#e7c2cf",
+          "#b8d5c6",
+          "#88ae8b",
+          "#758f8d"
+        ],
+        "background": "Повітряний весняний ботанічний сад, акварельні заливки, м'які розмиті контури далеких рослин, тонка мальована архітектура.",
+        "platforms": "Мальовані острівці, гілки й квіткові тераси; ігровий верх трохи чіткіший за декоративне середовище.",
+        "props": "Кусючі квіти з впізнаваною формою та різними станами: спокій, попередження, небезпека; три трави й ароматичний механізм.",
+        "motion": "Розкриття/закриття квітів за наявним таймінгом; легке декоративне погойдування.",
+        "avoid": "Різкі чорні контури, кислотні кольори, страшні монстри, нерозбірлива зона небезпеки."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L04",
+      "assets": {
+        "far": "art/reserve/GH-L04/BG-FAR.webp",
+        "mid": "art/reserve/GH-L04/BG-MID.webp",
+        "foreground": "art/reserve/GH-L04/FG.webp",
+        "platformAtlas": "art/reserve/GH-L04/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L04/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L04/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L04/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L04/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 6600,
+        "bounds": {
+          "top": -650,
+          "bottom": 750
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 6510,
+          "y": 410,
+          "routeId": "altar"
+        },
+        "platforms": [
+          {
+            "id": "GH-L04-entry",
+            "routeId": "entry",
+            "x": 0,
+            "y": 410,
+            "w": 850,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-firstBank",
+            "routeId": "firstBank",
+            "x": 960,
+            "y": 410,
+            "w": 520,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 960,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-arch",
+            "routeId": "arch",
+            "x": 1550,
+            "y": 410,
+            "w": 620,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1550,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-roof",
+            "routeId": "roof",
+            "x": 1750,
+            "y": 318,
+            "w": 300,
+            "h": 50,
+            "kind": "wall",
+            "baseX": 1750,
+            "baseY": 318,
+            "solid": true
+          },
+          {
+            "id": "GH-L04-high1",
+            "routeId": "high1",
+            "x": 2220,
+            "y": 325,
+            "w": 145,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 2220,
+            "baseY": 325
+          },
+          {
+            "id": "GH-L04-high2",
+            "routeId": "high2",
+            "x": 2380,
+            "y": 238,
+            "w": 160,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 2380,
+            "baseY": 238
+          },
+          {
+            "id": "GH-L04-high3",
+            "routeId": "high3",
+            "x": 2580,
+            "y": 155,
+            "w": 250,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2580,
+            "baseY": 155
+          },
+          {
+            "id": "GH-L04-lower1",
+            "routeId": "lower1",
+            "x": 2860,
+            "y": 270,
+            "w": 240,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2860,
+            "baseY": 270
+          },
+          {
+            "id": "GH-L04-island1",
+            "routeId": "island1",
+            "x": 3160,
+            "y": 370,
+            "w": 230,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3160,
+            "baseY": 370
+          },
+          {
+            "id": "GH-L04-island2",
+            "routeId": "island2",
+            "x": 3495,
+            "y": 330,
+            "w": 180,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3495,
+            "baseY": 330
+          },
+          {
+            "id": "GH-L04-island3",
+            "routeId": "island3",
+            "x": 3770,
+            "y": 270,
+            "w": 250,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3770,
+            "baseY": 270
+          },
+          {
+            "id": "GH-L04-island4",
+            "routeId": "island4",
+            "x": 4100,
+            "y": 350,
+            "w": 240,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4100,
+            "baseY": 350
+          },
+          {
+            "id": "GH-L04-island5",
+            "routeId": "island5",
+            "x": 4450,
+            "y": 410,
+            "w": 410,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4450,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-herbBank",
+            "routeId": "herbBank",
+            "x": 4950,
+            "y": 410,
+            "w": 380,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4950,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-herb1",
+            "routeId": "herb1",
+            "x": 5110,
+            "y": 325,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 5110,
+            "baseY": 325
+          },
+          {
+            "id": "GH-L04-herb2",
+            "routeId": "herb2",
+            "x": 5340,
+            "y": 240,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 5340,
+            "baseY": 240
+          },
+          {
+            "id": "GH-L04-herb3",
+            "routeId": "herb3",
+            "x": 5520,
+            "y": 325,
+            "w": 210,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 5520,
+            "baseY": 325
+          },
+          {
+            "id": "GH-L04-altar",
+            "routeId": "altar",
+            "x": 5750,
+            "y": 410,
+            "w": 850,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 5750,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L04-flowerDoor",
+            "routeId": "flowerDoor",
+            "x": 6200,
+            "y": 295,
+            "w": 75,
+            "h": 115,
+            "kind": "wall",
+            "baseX": 6200,
+            "baseY": 295,
+            "solid": true,
+            "lock": "calm"
+          }
+        ],
+        "objectives": [
+          {
+            "id": "calm-a",
+            "label": "Заспокійлива рослина",
+            "x": 5190,
+            "y": 290,
+            "done": false
+          },
+          {
+            "id": "calm-b",
+            "label": "Ароматний листок",
+            "x": 5420,
+            "y": 208,
+            "done": false
+          },
+          {
+            "id": "calm-c",
+            "label": "Сонна мімоза",
+            "x": 5620,
+            "y": 290,
+            "done": false
+          },
+          {
+            "id": "calm-mechanism",
+            "label": "Ароматичний механізм",
+            "x": 6020,
+            "y": 378,
+            "done": false,
+            "needs": [
+              "calm-a",
+              "calm-b",
+              "calm-c"
+            ],
+            "action": "attack"
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 995,
+            "y": 410,
+            "routeId": "firstBank",
+            "order": 1
+          },
+          {
+            "x": 1585,
+            "y": 410,
+            "routeId": "arch",
+            "order": 2
+          },
+          {
+            "x": 2615,
+            "y": 155,
+            "routeId": "high3",
+            "order": 3
+          },
+          {
+            "x": 4485,
+            "y": 410,
+            "routeId": "island5",
+            "order": 4
+          },
+          {
+            "x": 5785,
+            "y": 410,
+            "routeId": "altar",
+            "order": 5
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [
+          {
+            "id": "calm",
+            "needs": [
+              "calm-mechanism"
+            ]
+          }
+        ],
+        "collectibles": [
+          {
+            "id": "tropical-niche",
+            "kind": "crystal",
+            "x": 2910,
+            "y": 238,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1220,
+            "y": 410,
+            "routeId": "firstBank",
+            "name": "Навчальна квітка"
+          },
+          {
+            "x": 1860,
+            "y": 410,
+            "routeId": "arch",
+            "name": "Низький прохід"
+          },
+          {
+            "x": 2705,
+            "y": 155,
+            "routeId": "high3",
+            "name": "Верхні гілки"
+          },
+          {
+            "x": 4655,
+            "y": 410,
+            "routeId": "island5",
+            "name": "Кам’яні острови"
+          },
+          {
+            "x": 6175,
+            "y": 410,
+            "routeId": "altar",
+            "name": "Ароматичний механізм"
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "code": "GH-L05",
+      "title": "Затоплена оранжерея",
+      "style": {
+        "number": 5,
+        "title": "Насичений ілюстрований мультяшний стиль",
+        "palette": [
+          "#dbebc1",
+          "#79bbd0",
+          "#569e93",
+          "#7caa54",
+          "#d0a063"
+        ],
+        "background": "Світла мультяшна затоплена оранжерея з великими формами, дерев'яними містками, широким скляним дахом, прозорими бірюзовими резервуарами.",
+        "platforms": "Плавуче латаття, дерев'яні причали й підводні виступи з виразними поверхнями.",
+        "props": "Три функціональні вентилі/важелі, шлюзи, повітряна кишеня, бульбашки і водна рослинність. Рівень води змінюється відповідно до waterZones.",
+        "motion": "Плавучі платформи слідують наявній фізиці; хвилі, бульбашки, видимі потоки, поступове відкривання шлюзів.",
+        "avoid": "Непрозора вода, що ховає героїню, фальшиві важелі, візуально нечітка межа води."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L05",
+      "assets": {
+        "far": "art/reserve/GH-L05/BG-FAR.webp",
+        "mid": "art/reserve/GH-L05/BG-MID.webp",
+        "foreground": "art/reserve/GH-L05/FG.webp",
+        "platformAtlas": "art/reserve/GH-L05/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L05/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L05/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L05/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L05/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 5100,
+        "bounds": {
+          "top": -850,
+          "bottom": 850
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 5025,
+          "y": 560,
+          "routeId": "endFloor"
+        },
+        "platforms": [
+          {
+            "id": "GH-L05-dock",
+            "routeId": "dock",
+            "x": 0,
+            "y": 410,
+            "w": 540,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L05-pad1",
+            "routeId": "pad1",
+            "x": 625,
+            "y": 400,
+            "w": 170,
+            "h": 24,
+            "kind": "moving",
+            "baseX": 625,
+            "baseY": 400,
+            "waterFloat": true,
+            "amp": 24,
+            "ampY": 0,
+            "period": 1.2
+          },
+          {
+            "id": "GH-L05-pad2",
+            "routeId": "pad2",
+            "x": 885,
+            "y": 400,
+            "w": 180,
+            "h": 24,
+            "kind": "moving",
+            "baseX": 885,
+            "baseY": 400,
+            "waterFloat": true,
+            "amp": 18,
+            "ampY": 0,
+            "period": 1.4
+          },
+          {
+            "id": "GH-L05-valveIsland",
+            "routeId": "valveIsland",
+            "x": 1110,
+            "y": 390,
+            "w": 400,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1110,
+            "baseY": 390
+          },
+          {
+            "id": "GH-L05-upperPad",
+            "routeId": "upperPad",
+            "x": 1580,
+            "y": 400,
+            "w": 185,
+            "h": 24,
+            "kind": "moving",
+            "baseX": 1580,
+            "baseY": 400,
+            "waterFloat": true,
+            "amp": 16,
+            "ampY": 0,
+            "period": 1.3
+          },
+          {
+            "id": "GH-L05-upperBank",
+            "routeId": "upperBank",
+            "x": 1810,
+            "y": 245,
+            "w": 310,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1810,
+            "baseY": 245
+          },
+          {
+            "id": "GH-L05-bottom1",
+            "routeId": "bottom1",
+            "x": 2080,
+            "y": 660,
+            "w": 640,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2080,
+            "baseY": 660
+          },
+          {
+            "id": "GH-L05-airPocket",
+            "routeId": "airPocket",
+            "x": 2470,
+            "y": 390,
+            "w": 165,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 2470,
+            "baseY": 390
+          },
+          {
+            "id": "GH-L05-bottom2",
+            "routeId": "bottom2",
+            "x": 2720,
+            "y": 660,
+            "w": 530,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2720,
+            "baseY": 660
+          },
+          {
+            "id": "GH-L05-waterStep",
+            "routeId": "waterStep",
+            "x": 3060,
+            "y": 505,
+            "w": 220,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 3060,
+            "baseY": 505
+          },
+          {
+            "id": "GH-L05-sluiceBank",
+            "routeId": "sluiceBank",
+            "x": 3200,
+            "y": 410,
+            "w": 375,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3200,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L05-raft",
+            "routeId": "raft",
+            "x": 3630,
+            "y": 400,
+            "w": 210,
+            "h": 24,
+            "kind": "moving",
+            "baseX": 3630,
+            "baseY": 400,
+            "waterFloat": true,
+            "amp": 110,
+            "ampY": 0,
+            "period": 0.8
+          },
+          {
+            "id": "GH-L05-bank2",
+            "routeId": "bank2",
+            "x": 3990,
+            "y": 410,
+            "w": 375,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3990,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L05-endFloor",
+            "routeId": "endFloor",
+            "x": 4360,
+            "y": 560,
+            "w": 740,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4360,
+            "baseY": 560
+          },
+          {
+            "id": "GH-L05-sluice",
+            "routeId": "sluice",
+            "x": 3165,
+            "y": 405,
+            "w": 50,
+            "h": 255,
+            "kind": "wall",
+            "baseX": 3165,
+            "baseY": 405,
+            "solid": true,
+            "lock": "sluice"
+          },
+          {
+            "id": "GH-L05-endDoor",
+            "routeId": "endDoor",
+            "x": 4790,
+            "y": 445,
+            "w": 48,
+            "h": 115,
+            "kind": "wall",
+            "baseX": 4790,
+            "baseY": 445,
+            "solid": true,
+            "lock": "drain"
+          }
+        ],
+        "objectives": [
+          {
+            "id": "valve",
+            "label": "Вентиль підняття води",
+            "x": 1320,
+            "y": 357,
+            "done": false,
+            "action": "attack",
+            "water": "first",
+            "waterTarget": 250
+          },
+          {
+            "id": "underwater-lever",
+            "label": "Підводний важіль",
+            "x": 2800,
+            "y": 627,
+            "done": false,
+            "action": "attack",
+            "needs": [
+              "valve"
+            ],
+            "water": "second",
+            "waterTarget": 490,
+            "checkpoint": {
+              "x": 2785,
+              "y": 660,
+              "routeId": "bottom2",
+              "order": 2.5
+            }
+          },
+          {
+            "id": "drain",
+            "label": "Фінальний шлюз",
+            "x": 4180,
+            "y": 377,
+            "done": false,
+            "action": "attack",
+            "needs": [
+              "underwater-lever"
+            ],
+            "water": "third",
+            "waterTarget": 620
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 1145,
+            "y": 390,
+            "routeId": "valveIsland",
+            "order": 1
+          },
+          {
+            "x": 1845,
+            "y": 245,
+            "routeId": "upperBank",
+            "order": 2
+          },
+          {
+            "x": 3235,
+            "y": 410,
+            "routeId": "sluiceBank",
+            "order": 3
+          },
+          {
+            "x": 4025,
+            "y": 410,
+            "routeId": "bank2",
+            "order": 4
+          }
+        ],
+        "hazards": [],
+        "waterZones": [
+          {
+            "id": "first",
+            "x": 540,
+            "w": 1270,
+            "y": 410,
+            "baseY": 410,
+            "targetY": 410,
+            "bottom": 720
+          },
+          {
+            "id": "second",
+            "x": 2080,
+            "w": 1120,
+            "y": 330,
+            "baseY": 330,
+            "targetY": 330,
+            "bottom": 690
+          },
+          {
+            "id": "third",
+            "x": 3575,
+            "w": 1525,
+            "y": 410,
+            "baseY": 410,
+            "targetY": 410,
+            "bottom": 720
+          }
+        ],
+        "interactives": [],
+        "locks": [
+          {
+            "id": "sluice",
+            "needs": [
+              "underwater-lever"
+            ]
+          },
+          {
+            "id": "drain",
+            "needs": [
+              "drain"
+            ]
+          }
+        ],
+        "collectibles": [
+          {
+            "id": "waterfall-cave",
+            "kind": "crystal",
+            "x": 2320,
+            "y": 625,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1310,
+            "y": 390,
+            "routeId": "valveIsland",
+            "name": "Перший резервуар"
+          },
+          {
+            "x": 1965,
+            "y": 245,
+            "routeId": "upperBank",
+            "name": "Підводний прохід"
+          },
+          {
+            "x": 3387.5,
+            "y": 410,
+            "routeId": "sluiceBank",
+            "name": "Шлюз"
+          },
+          {
+            "x": 4177.5,
+            "y": 410,
+            "routeId": "bank2",
+            "name": "Осушення"
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "code": "GH-L06",
+      "title": "Долина стрибучих грибів",
+      "style": {
+        "number": 6,
+        "title": "Напівреалістична фентезійна природа",
+        "palette": [
+          "#e3e7d0",
+          "#a0b88e",
+          "#668a63",
+          "#a68d70",
+          "#bd976e"
+        ],
+        "background": "Глибока світла лісова долина під скляним куполом. Реалістична кора, мох, камені, дрібні струмки та висхідні яруси грибів.",
+        "platforms": "Об'ємні пружні шапинки з матеріальністю, природні виступи та страхувальні листки. Різні форми грибів, не змішувати декоративні з пружними.",
+        "props": "Золотий пружногриб, мох, папороть, роса, краплі.",
+        "motion": "Стиснення й відновлення шапинки в момент наявної події bounce, без зміни сили стрибка.",
+        "avoid": "Однакові гриби, надмірна фотореалістичність, розмиті поверхні опори."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L06",
+      "assets": {
+        "far": "art/reserve/GH-L06/BG-FAR.webp",
+        "mid": "art/reserve/GH-L06/BG-MID.webp",
+        "foreground": "art/reserve/GH-L06/FG.webp",
+        "platformAtlas": "art/reserve/GH-L06/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L06/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L06/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L06/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L06/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 5400,
+        "bounds": {
+          "top": -1650,
+          "bottom": 820
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 5310,
+          "y": -1490,
+          "routeId": "finalIsland"
+        },
+        "platforms": [
+          {
+            "id": "GH-L06-base",
+            "routeId": "base",
+            "x": 0,
+            "y": 410,
+            "w": 600,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L06-small",
+            "routeId": "small",
+            "x": 570,
+            "y": 410,
+            "w": 160,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 570,
+            "baseY": 410,
+            "bounce": 625,
+            "bounceX": 90
+          },
+          {
+            "id": "GH-L06-middle",
+            "routeId": "middle",
+            "x": 775,
+            "y": 335,
+            "w": 180,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 775,
+            "baseY": 335,
+            "bounce": 720,
+            "bounceX": 110
+          },
+          {
+            "id": "GH-L06-large",
+            "routeId": "large",
+            "x": 1030,
+            "y": 245,
+            "w": 200,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 1030,
+            "baseY": 245,
+            "bounce": 850,
+            "bounceX": 140
+          },
+          {
+            "id": "GH-L06-island1",
+            "routeId": "island1",
+            "x": 1380,
+            "y": 0,
+            "w": 290,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1380,
+            "baseY": 0
+          },
+          {
+            "id": "GH-L06-cap1",
+            "routeId": "cap1",
+            "x": 1740,
+            "y": 50,
+            "w": 175,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 1740,
+            "baseY": 50,
+            "bounce": 780,
+            "bounceX": 170
+          },
+          {
+            "id": "GH-L06-cap2",
+            "routeId": "cap2",
+            "x": 2070,
+            "y": -135,
+            "w": 175,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 2070,
+            "baseY": -135,
+            "bounce": 820,
+            "bounceX": 0
+          },
+          {
+            "id": "GH-L06-cap3",
+            "routeId": "cap3",
+            "x": 1870,
+            "y": -350,
+            "w": 180,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 1870,
+            "baseY": -350,
+            "bounce": 820,
+            "bounceX": -120
+          },
+          {
+            "id": "GH-L06-upperLeft",
+            "routeId": "upperLeft",
+            "x": 1480,
+            "y": -545,
+            "w": 280,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1480,
+            "baseY": -545
+          },
+          {
+            "id": "GH-L06-cap4",
+            "routeId": "cap4",
+            "x": 1830,
+            "y": -540,
+            "w": 190,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 1830,
+            "baseY": -540,
+            "bounce": 860,
+            "bounceX": 230
+          },
+          {
+            "id": "GH-L06-upperMid",
+            "routeId": "upperMid",
+            "x": 2200,
+            "y": -755,
+            "w": 390,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2200,
+            "baseY": -755
+          },
+          {
+            "id": "GH-L06-cap5",
+            "routeId": "cap5",
+            "x": 2700,
+            "y": -700,
+            "w": 180,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 2700,
+            "baseY": -700,
+            "bounce": 880,
+            "bounceX": 250
+          },
+          {
+            "id": "GH-L06-cap6",
+            "routeId": "cap6",
+            "x": 3050,
+            "y": -935,
+            "w": 190,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 3050,
+            "baseY": -935,
+            "bounce": 840,
+            "bounceX": 0
+          },
+          {
+            "id": "GH-L06-upperRest",
+            "routeId": "upperRest",
+            "x": 3280,
+            "y": -1125,
+            "w": 350,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 3280,
+            "baseY": -1125
+          },
+          {
+            "id": "GH-L06-finalCap",
+            "routeId": "finalCap",
+            "x": 3710,
+            "y": -1080,
+            "w": 240,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 3710,
+            "baseY": -1080,
+            "bounce": 960,
+            "bounceX": 280
+          },
+          {
+            "id": "GH-L06-midAir",
+            "routeId": "midAir",
+            "x": 4160,
+            "y": -1330,
+            "w": 230,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4160,
+            "baseY": -1330
+          },
+          {
+            "id": "GH-L06-lastCap",
+            "routeId": "lastCap",
+            "x": 4490,
+            "y": -1290,
+            "w": 230,
+            "h": 24,
+            "kind": "mushroom",
+            "baseX": 4490,
+            "baseY": -1290,
+            "bounce": 900,
+            "bounceX": 220
+          },
+          {
+            "id": "GH-L06-finalIsland",
+            "routeId": "finalIsland",
+            "x": 4870,
+            "y": -1490,
+            "w": 510,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 4870,
+            "baseY": -1490
+          },
+          {
+            "id": "GH-L06-catch1",
+            "routeId": "catch1",
+            "x": 700,
+            "y": 370,
+            "w": 100,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 700,
+            "baseY": 370
+          },
+          {
+            "id": "GH-L06-catch2",
+            "routeId": "catch2",
+            "x": 980,
+            "y": 290,
+            "w": 100,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 980,
+            "baseY": 290
+          },
+          {
+            "id": "GH-L06-catch3",
+            "routeId": "catch3",
+            "x": 1290,
+            "y": 140,
+            "w": 130,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1290,
+            "baseY": 140
+          },
+          {
+            "id": "GH-L06-catch4",
+            "routeId": "catch4",
+            "x": 1660,
+            "y": -250,
+            "w": 130,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1660,
+            "baseY": -250
+          },
+          {
+            "id": "GH-L06-catch5",
+            "routeId": "catch5",
+            "x": 1970,
+            "y": -610,
+            "w": 130,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1970,
+            "baseY": -610
+          },
+          {
+            "id": "GH-L06-catch6",
+            "routeId": "catch6",
+            "x": 2580,
+            "y": -835,
+            "w": 120,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 2580,
+            "baseY": -835
+          },
+          {
+            "id": "GH-L06-catch7",
+            "routeId": "catch7",
+            "x": 3550,
+            "y": -1220,
+            "w": 140,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 3550,
+            "baseY": -1220
+          },
+          {
+            "id": "GH-L06-catch8",
+            "routeId": "catch8",
+            "x": 4400,
+            "y": -1390,
+            "w": 90,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 4400,
+            "baseY": -1390
+          }
+        ],
+        "objectives": [
+          {
+            "id": "golden-spore",
+            "label": "Спори золотого пружногриба",
+            "x": 5080,
+            "y": -1520,
+            "done": false
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 1415,
+            "y": 0,
+            "routeId": "island1",
+            "order": 1
+          },
+          {
+            "x": 1515,
+            "y": -545,
+            "routeId": "upperLeft",
+            "order": 2
+          },
+          {
+            "x": 2235,
+            "y": -755,
+            "routeId": "upperMid",
+            "order": 3
+          },
+          {
+            "x": 3315,
+            "y": -1125,
+            "routeId": "upperRest",
+            "order": 4
+          },
+          {
+            "x": 4195,
+            "y": -1330,
+            "routeId": "midAir",
+            "order": 5
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [],
+        "collectibles": [
+          {
+            "id": "high-mushroom-island",
+            "kind": "crystal",
+            "x": 1550,
+            "y": -580,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1525,
+            "y": 0,
+            "routeId": "island1",
+            "name": "Навчальні гриби"
+          },
+          {
+            "x": 1620,
+            "y": -545,
+            "routeId": "upperLeft",
+            "name": "Зворотний відскок"
+          },
+          {
+            "x": 2395,
+            "y": -755,
+            "routeId": "upperMid",
+            "name": "Вертикальний ланцюжок"
+          },
+          {
+            "x": 3455,
+            "y": -1125,
+            "routeId": "upperRest",
+            "name": "Високий острів"
+          },
+          {
+            "x": 4275,
+            "y": -1330,
+            "routeId": "midAir",
+            "name": "Фінальна прірва"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "code": "GH-L07",
+      "title": "Майстерня ботанічних механізмів",
+      "style": {
+        "number": 7,
+        "title": "Світ гігантських рослин",
+        "palette": [
+          "#f0e2bd",
+          "#eab8cc",
+          "#a9cc8a",
+          "#69965c",
+          "#c5a36d"
+        ],
+        "background": "Величезні листки, квіти й стебла формують живу майстерню. Масштаб рослин відчутно більший за героїню; світло з купола, чисті простори.",
+        "platforms": "Гігантська квітка-підйомник, живий міст із листків, довгі широкі тераси й відновлювальні сходинки; зберегти фактичні механічні траєкторії.",
+        "props": "Дві функціональні противаги, механізм підйомника, бронзова ліана; невелика бронзова фурнітура серед рослин.",
+        "motion": "Ліфт рухається за liftControl, міст росте за growth; листя піднімається разом з опорою.",
+        "avoid": "Перетворення всього на металевий завод, зайві механізми без функції, заміна ліфта статичною картинкою."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L07",
+      "assets": {
+        "far": "art/reserve/GH-L07/BG-FAR.webp",
+        "mid": "art/reserve/GH-L07/BG-MID.webp",
+        "foreground": "art/reserve/GH-L07/FG.webp",
+        "platformAtlas": "art/reserve/GH-L07/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L07/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L07/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L07/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L07/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 2050,
+        "bounds": {
+          "top": -600,
+          "bottom": 750
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 1980,
+          "y": 160,
+          "routeId": "landing"
+        },
+        "platforms": [
+          {
+            "id": "GH-L07-workbench",
+            "routeId": "workbench",
+            "x": 0,
+            "y": 410,
+            "w": 500,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L07-lift",
+            "routeId": "lift",
+            "x": 500,
+            "y": 410,
+            "w": 230,
+            "h": 24,
+            "kind": "moving",
+            "baseX": 500,
+            "baseY": 410,
+            "amp": 0,
+            "ampY": 0,
+            "period": 1,
+            "liftTo": 160,
+            "liftControl": "lift-crank",
+            "liftSpeed": 115,
+            "mechanical": true
+          },
+          {
+            "id": "GH-L07-gallery",
+            "routeId": "gallery",
+            "x": 730,
+            "y": 160,
+            "w": 370,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 730,
+            "baseY": 160,
+            "mechanical": true
+          },
+          {
+            "id": "GH-L07-bridge",
+            "routeId": "bridge",
+            "x": 1100,
+            "y": 160,
+            "w": 310,
+            "h": 24,
+            "kind": "growth",
+            "baseX": 1100,
+            "baseY": 160,
+            "growth": 0,
+            "active": false,
+            "revealWith": "bridge-crank",
+            "mechanical": true
+          },
+          {
+            "id": "GH-L07-landing",
+            "routeId": "landing",
+            "x": 1410,
+            "y": 160,
+            "w": 640,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1410,
+            "baseY": 160,
+            "mechanical": true
+          },
+          {
+            "id": "GH-L07-hiddenShelf",
+            "routeId": "hiddenShelf",
+            "x": 1510,
+            "y": 75,
+            "w": 210,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1510,
+            "baseY": 75
+          },
+          {
+            "id": "GH-L07-repair1",
+            "routeId": "repair1",
+            "x": 280,
+            "y": 325,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 280,
+            "baseY": 325
+          },
+          {
+            "id": "GH-L07-repair2",
+            "routeId": "repair2",
+            "x": 350,
+            "y": 245,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 350,
+            "baseY": 245
+          },
+          {
+            "id": "GH-L07-repair3",
+            "routeId": "repair3",
+            "x": 430,
+            "y": 160,
+            "w": 300,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 430,
+            "baseY": 160
+          }
+        ],
+        "objectives": [
+          {
+            "id": "lift-crank",
+            "label": "Механізм підйомника",
+            "x": 610,
+            "y": 377,
+            "done": false,
+            "action": "attack"
+          },
+          {
+            "id": "bridge-crank",
+            "label": "Противага мосту",
+            "x": 990,
+            "y": 127,
+            "done": false,
+            "action": "attack",
+            "needs": [
+              "lift-crank"
+            ]
+          },
+          {
+            "id": "bronze-seed",
+            "label": "Насіння бронзової ліани",
+            "x": 1840,
+            "y": 127,
+            "done": false
+          }
+        ],
+        "climbs": [
+          {
+            "id": "repair-ladder",
+            "x": 420,
+            "y": 145,
+            "w": 100,
+            "h": 265,
+            "top": 160,
+            "bottom": 410,
+            "needs": [
+              "lift-crank"
+            ]
+          }
+        ],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 765,
+            "y": 160,
+            "routeId": "gallery",
+            "order": 1
+          },
+          {
+            "x": 1445,
+            "y": 160,
+            "routeId": "landing",
+            "order": 2
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [],
+        "collectibles": [
+          {
+            "id": "bronze-shelf",
+            "kind": "crystal",
+            "x": 1610,
+            "y": 43,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 915,
+            "y": 160,
+            "routeId": "gallery",
+            "name": "Галерея противаг"
+          },
+          {
+            "x": 1730,
+            "y": 160,
+            "routeId": "landing",
+            "name": "Міст механізмів"
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "code": "GH-L08",
+      "title": "Крижаний сад",
+      "style": {
+        "number": 8,
+        "title": "Кришталево-ботанічна фантазія",
+        "palette": [
+          "#e6f0ee",
+          "#b6dce4",
+          "#a8b8df",
+          "#b9a4d5",
+          "#dfcc9d"
+        ],
+        "background": "Світла крижано-кришталева оранжерея, прозорі грановані кристали, скляні арки, м'яке денне сяйво, морозні рослини.",
+        "platforms": "Кристалічні льодові доріжки, похила поверхня, теплі неслизькі острівці, крижана брама. Чітко розрізняти ice і звичайні опори.",
+        "props": "Сонячний кристал, теплий струмок, морозна троянда, прозорі льодові рослини.",
+        "motion": "Тонке відбиття світла, теплий струмок оживає після відповідної активації; зберегти інерцію.",
+        "avoid": "Неонова перенасиченість, повністю прозорі колізії, темний синій фон."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L08",
+      "assets": {
+        "far": "art/reserve/GH-L08/BG-FAR.webp",
+        "mid": "art/reserve/GH-L08/BG-MID.webp",
+        "foreground": "art/reserve/GH-L08/FG.webp",
+        "platformAtlas": "art/reserve/GH-L08/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L08/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L08/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L08/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L08/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 2630,
+        "bounds": {
+          "top": -400,
+          "bottom": 770
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 2550,
+          "y": 520,
+          "routeId": "warmBank"
+        },
+        "platforms": [
+          {
+            "id": "GH-L08-entry",
+            "routeId": "entry",
+            "x": 0,
+            "y": 410,
+            "w": 430,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L08-frozenLake",
+            "routeId": "frozenLake",
+            "x": 430,
+            "y": 410,
+            "w": 530,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 430,
+            "baseY": 410,
+            "ice": true
+          },
+          {
+            "id": "GH-L08-warmIsland",
+            "routeId": "warmIsland",
+            "x": 960,
+            "y": 410,
+            "w": 280,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 960,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L08-iceSlope",
+            "routeId": "iceSlope",
+            "x": 1240,
+            "y": 410,
+            "w": 440,
+            "h": 24,
+            "kind": "slope",
+            "baseX": 1240,
+            "baseY": 410,
+            "slope": 110,
+            "ice": true
+          },
+          {
+            "id": "GH-L08-frozenBasin",
+            "routeId": "frozenBasin",
+            "x": 1680,
+            "y": 520,
+            "w": 380,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1680,
+            "baseY": 520,
+            "ice": true
+          },
+          {
+            "id": "GH-L08-warmBank",
+            "routeId": "warmBank",
+            "x": 2060,
+            "y": 520,
+            "w": 570,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 2060,
+            "baseY": 520
+          },
+          {
+            "id": "GH-L08-frostShelf",
+            "routeId": "frostShelf",
+            "x": 1010,
+            "y": 330,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1010,
+            "baseY": 330,
+            "ice": true
+          },
+          {
+            "id": "GH-L08-secretShelf",
+            "routeId": "secretShelf",
+            "x": 1090,
+            "y": 250,
+            "w": 175,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1090,
+            "baseY": 250,
+            "ice": true
+          },
+          {
+            "id": "GH-L08-frostDoor",
+            "routeId": "frostDoor",
+            "x": 2310,
+            "y": 394,
+            "w": 48,
+            "h": 126,
+            "kind": "wall",
+            "baseX": 2310,
+            "baseY": 394,
+            "solid": true,
+            "lock": "frost"
+          }
+        ],
+        "objectives": [
+          {
+            "id": "warm-sun",
+            "label": "Сонячний кристал",
+            "x": 1080,
+            "y": 377,
+            "done": false,
+            "action": "attack"
+          },
+          {
+            "id": "warm-water",
+            "label": "Теплий струмок",
+            "x": 2180,
+            "y": 487,
+            "done": false,
+            "action": "attack",
+            "needs": [
+              "warm-sun"
+            ]
+          },
+          {
+            "id": "frost-seed",
+            "label": "Насіння морозної троянди",
+            "x": 2420,
+            "y": 487,
+            "done": false
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 995,
+            "y": 410,
+            "routeId": "warmIsland",
+            "order": 1
+          },
+          {
+            "x": 2095,
+            "y": 520,
+            "routeId": "warmBank",
+            "order": 2
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [
+          {
+            "id": "frost",
+            "needs": [
+              "warm-water"
+            ]
+          }
+        ],
+        "collectibles": [
+          {
+            "id": "frost-window",
+            "kind": "crystal",
+            "x": 1170,
+            "y": 217,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 1100,
+            "y": 410,
+            "routeId": "warmIsland",
+            "name": "Острівець тепла"
+          },
+          {
+            "x": 2345,
+            "y": 520,
+            "routeId": "warmBank",
+            "name": "Теплий струмок"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "code": "GH-L09",
+      "title": "Сад світлячків",
+      "style": {
+        "number": 9,
+        "title": "Механічно-ботанічний стиль",
+        "palette": [
+          "#eadbb6",
+          "#c0a475",
+          "#937955",
+          "#7c9c7d",
+          "#dce2b7"
+        ],
+        "background": "Тепла оранжерея з бронзовими кільцями, дерев'яними рамами, скляними посудинами, рослинами та світлячками. Середовище вечірнє, але світле і читабельне.",
+        "platforms": "Реальні механічно-ботанічні острови, світлові мости, які відсутні до активації; верхні листки для секретної кімнати.",
+        "props": "Дві живі світлові квітки в бронзових світильниках, світлячок-провідник, світлоцвіт.",
+        "motion": "Світіння наростає при активації, видима поява мостів за revealWith, повільний політ світлячків.",
+        "avoid": "Постійно видимий твердий міст до активації, темні тіні, зайві годинникові механізми."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L09",
+      "assets": {
+        "far": "art/reserve/GH-L09/BG-FAR.webp",
+        "mid": "art/reserve/GH-L09/BG-MID.webp",
+        "foreground": "art/reserve/GH-L09/FG.webp",
+        "platformAtlas": "art/reserve/GH-L09/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L09/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L09/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L09/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L09/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 2100,
+        "bounds": {
+          "top": -450,
+          "bottom": 740
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 2020,
+          "y": 410,
+          "routeId": "moonBank"
+        },
+        "platforms": [
+          {
+            "id": "GH-L09-duskGate",
+            "routeId": "duskGate",
+            "x": 0,
+            "y": 410,
+            "w": 450,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L09-lightA",
+            "routeId": "lightA",
+            "x": 450,
+            "y": 410,
+            "w": 340,
+            "h": 24,
+            "kind": "light",
+            "baseX": 450,
+            "baseY": 410,
+            "active": false,
+            "revealWith": "lamp-one"
+          },
+          {
+            "id": "GH-L09-fireflyIsland",
+            "routeId": "fireflyIsland",
+            "x": 790,
+            "y": 410,
+            "w": 380,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 790,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L09-lightB",
+            "routeId": "lightB",
+            "x": 1170,
+            "y": 410,
+            "w": 330,
+            "h": 24,
+            "kind": "light",
+            "baseX": 1170,
+            "baseY": 410,
+            "active": false,
+            "revealWith": "lamp-two"
+          },
+          {
+            "id": "GH-L09-moonBank",
+            "routeId": "moonBank",
+            "x": 1500,
+            "y": 410,
+            "w": 600,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1500,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L09-hiddenLeaf",
+            "routeId": "hiddenLeaf",
+            "x": 890,
+            "y": 325,
+            "w": 170,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 890,
+            "baseY": 325
+          },
+          {
+            "id": "GH-L09-hiddenRoom",
+            "routeId": "hiddenRoom",
+            "x": 1020,
+            "y": 245,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1020,
+            "baseY": 245
+          }
+        ],
+        "objectives": [
+          {
+            "id": "lamp-one",
+            "label": "Пробуди першу світну квітку",
+            "x": 365,
+            "y": 377,
+            "done": false,
+            "action": "attack"
+          },
+          {
+            "id": "firefly",
+            "label": "Світлячок-провідник",
+            "x": 910,
+            "y": 377,
+            "done": false
+          },
+          {
+            "id": "lamp-two",
+            "label": "Друга світна квітка",
+            "x": 1070,
+            "y": 377,
+            "done": false,
+            "action": "attack",
+            "needs": [
+              "firefly"
+            ]
+          },
+          {
+            "id": "light-seed",
+            "label": "Насіння світлоцвіту",
+            "x": 1850,
+            "y": 377,
+            "done": false
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 825,
+            "y": 410,
+            "routeId": "fireflyIsland",
+            "order": 1
+          },
+          {
+            "x": 1535,
+            "y": 410,
+            "routeId": "moonBank",
+            "order": 2
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [],
+        "locks": [],
+        "collectibles": [
+          {
+            "id": "light-hidden-room",
+            "kind": "crystal",
+            "x": 1100,
+            "y": 212,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 980,
+            "y": 410,
+            "routeId": "fireflyIsland",
+            "name": "Острів світлячків"
+          },
+          {
+            "x": 1800,
+            "y": 410,
+            "routeId": "moonBank",
+            "name": "Місячна галерея"
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "code": "GH-L10",
+      "title": "Оранжерея вітрів",
+      "style": {
+        "number": 10,
+        "title": "Давні руїни весняного саду",
+        "palette": [
+          "#f4e3ce",
+          "#e6bdc9",
+          "#b8d3ad",
+          "#82a98d",
+          "#b4a28a"
+        ],
+        "background": "Відкриті весняні руїни під небом, старі світлі арки, квітучі дерева, водоспади вдалині, чіткі вертикальні потоки повітря.",
+        "platforms": "Вивітрені кам'яні тераси з природними краями, гілки й листки на різних висотах.",
+        "props": "Два висхідні потоки, кульбаби, пелюстки, гніздо як секрет. Видимі границі робочих потоків без суцільних непрозорих стовпів.",
+        "motion": "Легкі пелюстки рухаються в напрямку потоку, героїня підіймається за наявною механікою updraft.",
+        "avoid": "Суцільні стіни, однакові блоки, надмір руїн і візуальний шум."
+      },
+      "status": "approved-concept",
+      "assetRoot": "art/reserve/GH-L10",
+      "assets": {
+        "far": "art/reserve/GH-L10/BG-FAR.webp",
+        "mid": "art/reserve/GH-L10/BG-MID.webp",
+        "foreground": "art/reserve/GH-L10/FG.webp",
+        "platformAtlas": "art/reserve/GH-L10/PLATFORMS.webp",
+        "platformAtlasMap": "art/reserve/GH-L10/PLATFORMS.json",
+        "interactiveAtlas": "art/reserve/GH-L10/INTERACTIVES.webp",
+        "interactiveAtlasMap": "art/reserve/GH-L10/INTERACTIVES.json",
+        "preview": "art/reserve/GH-L10/PREVIEW.webp"
+      },
+      "geometry": {
+        "width": 1700,
+        "bounds": {
+          "top": -650,
+          "bottom": 760
+        },
+        "start": {
+          "x": 65,
+          "y": 410
+        },
+        "exit": {
+          "x": 1610,
+          "y": -45,
+          "routeId": "skyGarden"
+        },
+        "platforms": [
+          {
+            "id": "GH-L10-windEntry",
+            "routeId": "windEntry",
+            "x": 0,
+            "y": 410,
+            "w": 560,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 0,
+            "baseY": 410
+          },
+          {
+            "id": "GH-L10-cloudBank",
+            "routeId": "cloudBank",
+            "x": 320,
+            "y": 190,
+            "w": 420,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 320,
+            "baseY": 190
+          },
+          {
+            "id": "GH-L10-breezeWalk",
+            "routeId": "breezeWalk",
+            "x": 740,
+            "y": 190,
+            "w": 370,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 740,
+            "baseY": 190
+          },
+          {
+            "id": "GH-L10-highTerrace",
+            "routeId": "highTerrace",
+            "x": 920,
+            "y": -45,
+            "w": 510,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 920,
+            "baseY": -45
+          },
+          {
+            "id": "GH-L10-skyGarden",
+            "routeId": "skyGarden",
+            "x": 1430,
+            "y": -45,
+            "w": 270,
+            "h": 85,
+            "kind": "ground",
+            "baseX": 1430,
+            "baseY": -45
+          },
+          {
+            "id": "GH-L10-hiddenNest",
+            "routeId": "hiddenNest",
+            "x": 1410,
+            "y": -130,
+            "w": 180,
+            "h": 24,
+            "kind": "leaf",
+            "baseX": 1410,
+            "baseY": -130
+          }
+        ],
+        "objectives": [
+          {
+            "id": "wind-flower",
+            "label": "Збери насіння з першого потоку",
+            "x": 600,
+            "y": 157,
+            "done": false
+          },
+          {
+            "id": "wind-seed",
+            "label": "Вітряна кульбаба",
+            "x": 1280,
+            "y": -78,
+            "done": false,
+            "needs": [
+              "wind-flower"
+            ]
+          }
+        ],
+        "climbs": [],
+        "vines": [],
+        "checkpoints": [
+          {
+            "x": 355,
+            "y": 190,
+            "routeId": "cloudBank",
+            "order": 1
+          },
+          {
+            "x": 955,
+            "y": -45,
+            "routeId": "highTerrace",
+            "order": 2
+          }
+        ],
+        "hazards": [],
+        "waterZones": [],
+        "interactives": [
+          {
+            "kind": "wind",
+            "id": "updraft-a",
+            "x": 350,
+            "y": 60,
+            "w": 160,
+            "h": 350,
+            "lift": 2400
+          },
+          {
+            "kind": "wind",
+            "id": "updraft-b",
+            "x": 940,
+            "y": -175,
+            "w": 155,
+            "h": 365,
+            "lift": 2400
+          }
+        ],
+        "locks": [],
+        "collectibles": [
+          {
+            "id": "wind-birds-nest",
+            "kind": "crystal",
+            "x": 1500,
+            "y": -163,
+            "got": false
+          }
+        ],
+        "sections": [
+          {
+            "x": 530,
+            "y": 190,
+            "routeId": "cloudBank",
+            "name": "Перший повітряний ярус"
+          },
+          {
+            "x": 1175,
+            "y": -45,
+            "routeId": "highTerrace",
+            "name": "Верхня тераса"
+          }
+        ]
+      }
+    }
+  ]
+}
