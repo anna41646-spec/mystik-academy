@@ -47,7 +47,7 @@
         "motion": "Повільне погойдування декоративного плюща, м’який серпанок, окрема анімація чіпкої ліани.",
         "avoid": "Кам'яні блоки з однаковим мохом; чорні силуети без деталей; важкі рами; зайвий декор."
       },
-      "status": "approved-concept",
+      "status": "integrated-vector-first-pass; visual QA pending",
       "assetRoot": "art/reserve/GH-L01",
       "assets": {
         "far": "art/reserve/GH-L01/BG-FAR.webp",
@@ -445,7 +445,18 @@
             "name": "Таємний балкон"
           }
         ]
-      }
+      },
+      "runtimeAssets": [
+        "art/reserve/GH-L01/BG-FAR.svg",
+        "art/reserve/GH-L01/BG-MID.svg",
+        "art/reserve/GH-L01/GROUND.svg",
+        "art/reserve/GH-L01/BRANCH.svg",
+        "art/reserve/GH-L01/BALCONY.svg",
+        "art/reserve/GH-L01/IVY.svg",
+        "art/reserve/GH-L01/LANTERN.svg",
+        "art/reserve/GH-L01/EXIT.svg"
+      ],
+      "implementationNote": "Standalone SVG layers and sprites are a preliminary scalable interpretation of approved panel 3; raster production art and iPhone acceptance remain pending."
     },
     {
       "id": 1,
